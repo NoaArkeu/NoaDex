@@ -91,6 +91,8 @@ public static class CollectorEngine
         if (baseSet.Species == 0)
             throw new ArgumentException("无法识别宝可梦物种名称，请检查格式。");
 
+        bool hasExplicitBall = Regex.IsMatch(normalizedText, @"^Ball:", RegexOptions.Multiline | RegexOptions.IgnoreCase);
+
         // 第一步：防 HOME 追踪码三级容器路由（SWSH .pk8 -> USUM .pk7 -> SV .pk9）
         var (targetSav, containerFormat) = ResolveTargetSave(baseSet.Species, baseSet.Form, forceContainer);
 
@@ -103,7 +105,7 @@ public static class CollectorEngine
         // 第三步：遍历平行宇宙起源（从 CXD 竞技场到当代）生成候选个体并打分
         foreach (var originVer in OriginPriority)
         {
-            if (targetSav.Generation == 7 && originVer.GetGeneration() > 7)
+            if (targetSav.Generation == 7 && GetVersionGeneration(originVer) > 7)
                 continue;
 
             try
@@ -111,14 +113,15 @@ public static class CollectorEngine
                 string candidateText = InjectOriginVersion(processedText, originVer);
                 var set = new ShowdownSet(candidateText);
 
-                var pk = targetSav.GetLegalFromSet(set, out _);
+                var legalRes = targetSav.GetLegalFromSet(set);
+                var pk = legalRes.Created;
                 if (pk.Species == 0) continue;
 
                 // 4. 训练家信息设定：默认 OT="Noa"、女(1)、真实随机 TID/SID；但若为官方配信/NGC固定主角则保留原装合法 OT 与性别
                 ApplyTrainerProfileSafely(pk, originVer);
 
                 // 5. 球种优化：若用户未指定特定球，在当前起源合法的前提下挑选「最高稀有度 + 同级最配外观」的球
-                if (baseSet.Ball == Ball.None)
+                if (!hasExplicitBall)
                 {
                     OptimizeRarestThemeMatchingBall(pk);
                 }
@@ -153,10 +156,11 @@ public static class CollectorEngine
         if (candidates.Count == 0)
         {
             var fallbackSet = new ShowdownSet(processedText);
-            var pk = targetSav.GetLegalFromSet(fallbackSet, out _);
+            var legalRes = targetSav.GetLegalFromSet(fallbackSet);
+            var pk = legalRes.Created;
 
             ApplyTrainerProfileSafely(pk, pk.Version);
-            if (baseSet.Ball == Ball.None) OptimizeRarestThemeMatchingBall(pk);
+            if (!hasExplicitBall) OptimizeRarestThemeMatchingBall(pk);
             MaximizeSizeScalars(pk);
             MaximizeContestStatsFriendshipAndPP(pk);
             ApplyAllLegalRibbonsAndMarks(pk);
@@ -171,6 +175,19 @@ public static class CollectorEngine
 
         return candidates.OrderByDescending(c => c.Score).First();
     }
+
+    private static byte GetVersionGeneration(GameVersion ver) => ver switch
+    {
+        GameVersion.CXD or GameVersion.E or GameVersion.FR or GameVersion.LG or GameVersion.R or GameVersion.S => 3,
+        GameVersion.C or GameVersion.GD or GameVersion.SI => 2,
+        GameVersion.HG or GameVersion.SS or GameVersion.Pt or GameVersion.D or GameVersion.P => 4,
+        GameVersion.B2 or GameVersion.W2 or GameVersion.B or GameVersion.W => 5,
+        GameVersion.X or GameVersion.Y or GameVersion.AS or GameVersion.OR => 6,
+        GameVersion.UM or GameVersion.US or GameVersion.SN or GameVersion.MN => 7,
+        GameVersion.SW or GameVersion.SH or GameVersion.PLA or GameVersion.BD or GameVersion.SP => 8,
+        GameVersion.SL or GameVersion.VL => 9,
+        _ => 9
+    };
 
     /// <summary>
     /// 兼容《宝可梦 冠军（Pokémon Champions）》机制：
@@ -232,7 +249,7 @@ public static class CollectorEngine
 
                 // 判定是否为《宝可梦 冠军》32 制：
                 // 显式标签，或单项 <= 32、总和 <= 66 且存在非 4 倍数（如 15 HP / 10 Atk / 9 SpD / 32 Spe）
-                bool is32Scale = explicitChampionsTag || (max <= 32 && sum <= 66 && (hasNonMultipleOf4 || sum <= 66 && max >= 8));
+                bool is32Scale = explicitChampionsTag || (max <= 32 && sum <= 66 && (hasNonMultipleOf4 || max >= 8));
 
                 if (is32Scale)
                 {
@@ -305,7 +322,7 @@ public static class CollectorEngine
 
     private static SaveFile CreateNoaSave(GameVersion ver)
     {
-        var sav = SaveUtil.GetBlankSAV(ver, "Noa");
+        var sav = BlankSaveFile.Get(ver, "Noa", LanguageID.English);
         sav.Gender = 1; // 女训练家
         sav.TID16 = (ushort)Random.Shared.Next(1000, 65000);
         sav.SID16 = (ushort)Random.Shared.Next(1000, 65000);
@@ -404,6 +421,7 @@ public static class CollectorEngine
     /// 智能攻防 0V 判定（若用户未手动写 IVs 行）：
     /// - 特攻手 -> 自动 0 攻 5V (IVs: 0 Atk)
     /// - 物攻手 -> 自动 0 特攻 5V (IVs: 0 SpA)
+    /// 注：ShowdownSet.EVs 数组顺序为 [HP, ATK, DEF, SPE, SPA, SPD]
     /// </summary>
     private static string InjectSmartIVsIfNotSpecified(string showdownText, ShowdownSet set)
     {
@@ -413,8 +431,11 @@ public static class CollectorEngine
         var specialNatures = new HashSet<Nature> { Nature.Modest, Nature.Timid, Nature.Bold, Nature.Calm };
         var physicalNatures = new HashSet<Nature> { Nature.Adamant, Nature.Jolly, Nature.Impish, Nature.Careful };
 
-        bool isSpecialAttacker = set.EV_SPA > set.EV_ATK || (set.EV_SPA == set.EV_ATK && specialNatures.Contains(set.Nature));
-        bool isPhysicalAttacker = set.EV_ATK > set.EV_SPA || (set.EV_ATK == set.EV_SPA && physicalNatures.Contains(set.Nature));
+        int evAtk = set.EVs.Length > 1 ? set.EVs[1] : 0;
+        int evSpA = set.EVs.Length > 4 ? set.EVs[4] : 0;
+
+        bool isSpecialAttacker = evSpA > evAtk || (evSpA == evAtk && specialNatures.Contains(set.Nature));
+        bool isPhysicalAttacker = evAtk > evSpA || (evAtk == evSpA && physicalNatures.Contains(set.Nature));
 
         string? ivLine = null;
         if (isSpecialAttacker && !isPhysicalAttacker)
@@ -463,7 +484,7 @@ public static class CollectorEngine
         }
     }
 
-    private static List<Ball> GetThemeOrderedBalls(byte colorId)
+    private static List<Ball> GetThemeOrderedBalls(int colorId)
     {
         var apriballsByColor = colorId switch
         {
@@ -513,7 +534,7 @@ public static class CollectorEngine
         pk.Move4_PPUps = pk.Move4 != 0 ? 3 : 0;
         pk.HealPP();
 
-        if (pk is IContestStatsMutable contest)
+        if (pk is IContestStats contest)
         {
             byte origCool = contest.ContestCool;
             byte origBeauty = contest.ContestBeauty;
@@ -638,9 +659,13 @@ public static class CollectorEngine
         var shinyTag = pk.IsShiny ? "_Shiny" : "";
         var fileName = $"{pk.Species:0000}_{speciesName}_Gen{pk.Generation}_{activeRibbons.Count}Ribbons{shinyTag}.{pk.Extension}";
 
+        pk.ForcePartyData();
+        byte[] rawBytes = new byte[pk.SIZE_PARTY];
+        pk.WriteDecryptedDataParty(rawBytes);
+
         return new CollectorResult(
             Pokemon: pk,
-            RawBytes: pk.DecryptedPartyData,
+            RawBytes: rawBytes,
             FileName: fileName,
             ContainerFormat: containerFormat,
             OriginDescription: $"{originVer} (Gen{pk.Generation}) -> 导出为 {containerFormat}",

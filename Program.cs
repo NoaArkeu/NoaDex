@@ -19,7 +19,7 @@ APILegality.Timeout = 20;
 
 var exportDir = Environment.GetEnvironmentVariable("PK_EXPORT_DIR");
 
-app.MapPost("/api/generate", async (GenerateRequest req) =>
+app.MapPost("/api/generate", async (HttpContext httpContext, GenerateRequest req) =>
 {
     if (string.IsNullOrWhiteSpace(req.Text))
         return Results.BadRequest(new { error = "输入内容不能为空" });
@@ -65,7 +65,7 @@ app.MapPost("/api/generate", async (GenerateRequest req) =>
     var summaryList = results.Select(r =>
         $"{r.FileName} | {r.OriginDescription} | 综合评分:{r.Score} | {string.Join(" · ", r.Highlights)}"
     );
-    Response.Headers.Append("X-Pk-Summary", Uri.EscapeDataString(string.Join("\n", summaryList)));
+    httpContext.Response.Headers.Append("X-Pk-Summary", Uri.EscapeDataString(string.Join("\n", summaryList)));
 
     if (results.Count == 1)
     {
