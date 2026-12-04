@@ -204,14 +204,14 @@ public static class CollectorEngine
                 pk = converted;
             }
 
-            // 5. 球种优化：若用户未指定特定球，在当前起源合法的前提下挑选「最高稀有度 + 同级最配外观」的球
+            // 5. 球种优化：若用户未指定特定球，在当前起源合法的前提下挑选「最高稀有度 + 同级最配外观」的球（带合法性回退保护）
             if (!hasExplicitBall)
             {
                 OptimizeRarestThemeMatchingBall(pk);
             }
 
-            // 6. 体型拉满：能大个子就大个子 (Scale / Height / Weight = 255)
-            MaximizeSizeScalars(pk);
+            // 6. 体型拉满：能大个子就大个子 (Scale / Height / Weight = 255)，若野生种子强校验尺寸则自动保留合法原尺寸
+            MaximizeSizeScalarsSafely(pk);
 
             // 7. 华丽大赛状态（帅气/美丽/可爱/聪明/强壮/光泽）合法最大值 + 亲密度满 255 + 4招 PP 提升拉满
             MaximizeContestStatsFriendshipAndPP(pk);
@@ -515,14 +515,18 @@ public static class CollectorEngine
     }
 
     /// <summary>
-    /// 球种能稀有就稀有；在最高合法稀有度梯队内，优先挑选与宝可梦外观色系最契合的球种。
+    /// 球种能稀有就稀有；在最高合法稀有度梯队内，优先挑选与宝可梦外观色系最契合的球种（含完整合法性回退）。
     /// </summary>
     private static void OptimizeRarestThemeMatchingBall(PKM pk)
     {
+        byte safeOriginalBall = pk.Ball;
         var pi = PersonalTable.SV.GetFormEntry(pk.Species, pk.Form);
         var preferredOrder = GetThemeOrderedBalls(pi.Color);
 
         BallApplicator.ApplyBallLegalByColor(pk);
+        if (!new LegalityAnalysis(pk).Valid)
+            pk.Ball = safeOriginalBall;
+
         Ball bestBall = (Ball)pk.Ball;
         int bestRank = BallRarityRank.GetValueOrDefault(bestBall, 10);
 
@@ -536,7 +540,7 @@ public static class CollectorEngine
             if (rank < bestRank) break;
             if (rank == bestRank && candidateBall == bestBall) break;
 
-            byte originalBall = pk.Ball;
+            byte prevBall = pk.Ball;
             pk.Ball = (byte)candidateBall;
             if (new LegalityAnalysis(pk).Valid)
             {
@@ -544,7 +548,7 @@ public static class CollectorEngine
                 bestRank = rank;
                 break;
             }
-            pk.Ball = originalBall;
+            pk.Ball = prevBall;
         }
     }
 
@@ -575,16 +579,28 @@ public static class CollectorEngine
         return result;
     }
 
-    private static void MaximizeSizeScalars(PKM pk)
+    private static void MaximizeSizeScalarsSafely(PKM pk)
     {
         if (pk is IScaledSize size)
         {
+            byte origH = size.HeightScalar;
+            byte origW = size.WeightScalar;
             size.HeightScalar = 255;
             size.WeightScalar = 255;
+            if (!new LegalityAnalysis(pk).Valid)
+            {
+                size.HeightScalar = origH;
+                size.WeightScalar = origW;
+            }
         }
         if (pk is IScaledSize3 size3)
         {
+            byte origS = size3.Scale;
             size3.Scale = 255;
+            if (!new LegalityAnalysis(pk).Valid)
+            {
+                size3.Scale = origS;
+            }
         }
     }
 
@@ -700,7 +716,7 @@ public static class CollectorEngine
             score += 300;
             highlights.Add("♀雌性");
         }
-        if (pk is IScaledSize { HeightScalar: 255 })
+        if (pk is IScaledSize { HeightScalar: 255 } || pk is IScaledSize3 { Scale: 255 })
         {
             score += 200;
             highlights.Add("最大体型(255)");
