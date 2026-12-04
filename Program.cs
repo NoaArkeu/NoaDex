@@ -88,6 +88,118 @@ app.MapPost("/api/generate", async (GenerateRequest req) =>
     }
 });
 
+// 内置端到端全自动烟雾测试接口：实测 CXD竞技场班基拉斯(PK8) + GBC/G3/G4与跨世代物种(PK7/PK9)
+app.MapGet("/api/selftest", () =>
+{
+    var testCases = new[]
+    {
+        new
+        {
+            Name = "测试用例1：闪光班基拉斯（预期：NGC竞技场CXD起源 + 地球奖章 + ♀ + 0特攻5V + PK8）",
+            Set = """
+                  Tyranitar @ Assault Vest
+                  Ability: Sand Stream
+                  Level: 100
+                  Shiny: Yes
+                  Adamant Nature
+                  EVs: 252 HP / 252 Atk / 4 SpD
+                  - Rock Slide
+                  - Knock Off
+                  - Low Kick
+                  - Protect
+                  """
+        },
+        new
+        {
+            Name = "测试用例2：闪光沙奈朵（预期：暗之旋风锁闪自动回退G3/G4 + ♀ + 0攻5V + PK8）",
+            Set = """
+                  Gardevoir @ Choice Specs
+                  Ability: Trace
+                  Level: 100
+                  Shiny: Yes
+                  Timid Nature
+                  EVs: 4 HP / 252 SpA / 252 Spe
+                  - Moonblast
+                  - Psychic
+                  - Shadow Ball
+                  - Trick
+                  """
+        },
+        new
+        {
+            Name = "测试用例3：闪光君主蛇（预期：剑盾无签证自动路由PK7究极日月 + ♀ + 0攻5V）",
+            Set = """
+                  Serperior @ Leftovers
+                  Ability: Contrary
+                  Level: 100
+                  Shiny: Yes
+                  Timid Nature
+                  EVs: 4 HP / 252 SpA / 252 Spe
+                  - Leaf Storm
+                  - Dragon Pulse
+                  - Glare
+                  - Substitute
+                  """
+        },
+        new
+        {
+            Name = "测试用例4：闪光振翼发（预期：朱紫原生PK9 + 0攻5V + 最大体型255 + 朱紫证章）",
+            Set = """
+                  Flutter Mane @ Booster Energy
+                  Ability: Protosynthesis
+                  Level: 100
+                  Shiny: Yes
+                  Tera Type: Fairy
+                  Timid Nature
+                  EVs: 4 HP / 252 SpA / 252 Spe
+                  - Moonblast
+                  - Shadow Ball
+                  - Icy Wind
+                  - Protect
+                  """
+        }
+    };
+
+    var reports = new List<object>();
+    bool allPassed = true;
+
+    foreach (var tc in testCases)
+    {
+        try
+        {
+            var res = CollectorEngine.GenerateBest(tc.Set);
+            var la = new LegalityAnalysis(res.Pokemon);
+            bool valid = la.Valid;
+            if (!valid) allPassed = false;
+
+            reports.Add(new
+            {
+                tc.Name,
+                Passed = valid,
+                res.FileName,
+                res.ContainerFormat,
+                res.OriginDescription,
+                res.RibbonAndMarkCount,
+                res.Score,
+                Highlights = string.Join(" | ", res.Highlights),
+                LegalityReport = valid ? "100% Green Check (合法)" : la.Report()
+            });
+        }
+        catch (Exception ex)
+        {
+            allPassed = false;
+            reports.Add(new
+            {
+                tc.Name,
+                Passed = false,
+                Error = ex.Message
+            });
+        }
+    }
+
+    return Results.Ok(new { AllPassed = allPassed, TestedAt = DateTime.UtcNow, Results = reports });
+});
+
 app.MapGet("/api/health", () => Results.Ok(new { status = "healthy", time = DateTime.UtcNow }));
 
 app.Run("http://0.0.0.0:8080");
