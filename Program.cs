@@ -34,6 +34,7 @@ app.MapPost("/api/generate", async (HttpContext httpContext, GenerateRequest req
     {
         var lines = rawBlock.Split('\n').Select(l => l.Trim()).Where(l => !string.IsNullOrEmpty(l)).ToList();
         string? forceContainer = req.ForceContainer;
+        string honorMode = string.IsNullOrWhiteSpace(req.HonorMode) ? "HighestHonor" : req.HonorMode;
 
         var gameLine = lines.FirstOrDefault(l => l.StartsWith("// Game:", StringComparison.OrdinalIgnoreCase));
         if (gameLine != null)
@@ -43,11 +44,18 @@ app.MapPost("/api/generate", async (HttpContext httpContext, GenerateRequest req
             lines.Remove(gameLine);
         }
 
+        var modeLine = lines.FirstOrDefault(l => l.StartsWith("// Mode:", StringComparison.OrdinalIgnoreCase));
+        if (modeLine != null)
+        {
+            honorMode = modeLine.Split(':')[1].Trim();
+            lines.Remove(modeLine);
+        }
+
         var showdownText = string.Join("\n", lines);
 
         try
         {
-            var result = CollectorEngine.GenerateBest(showdownText, forceContainer);
+            var result = CollectorEngine.GenerateBest(showdownText, forceContainer, honorMode);
 
             if (!string.IsNullOrWhiteSpace(exportDir) && Directory.Exists(exportDir))
             {
@@ -88,14 +96,22 @@ app.MapPost("/api/generate", async (HttpContext httpContext, GenerateRequest req
     }
 });
 
-// 内置端到端全自动烟雾测试接口：实测 5 大核心场景（含《宝可梦 冠军》32 制努力值与进化石自动转换）
+// 查看当前已缓存的物种起源配方（仅记录起源版本路线，绝不保存固定 PID/ID）
+app.MapGet("/api/recipes", () => Results.Ok(new
+{
+    CachedSpeciesCount = OriginRecipeCache.Count,
+    Recipes = OriginRecipeCache.GetAll()
+}));
+
+// 内置端到端全自动烟雾测试接口：实测 6 大核心场景（含两阶段古董出生+现代配招、最高荣誉地球奖章、多只独立 PID/ID 防克隆验证）
 app.MapGet("/api/selftest", () =>
 {
     var testCases = new[]
     {
         new
         {
-            Name = "测试用例1：闪光班基拉斯（含朱紫新增技能拍落 -> 自动路由SV PK9 + ♀ + 0特攻5V）",
+            Name = "测试用例1：闪光班基拉斯（NGC竞技场CXD出生 + 地球奖章 + 现代拍落配招 + ♀）",
+            HonorMode = "HighestHonor",
             Set = """
                   Tyranitar @ Assault Vest
                   Ability: Sand Stream
@@ -111,7 +127,8 @@ app.MapGet("/api/selftest", () =>
         },
         new
         {
-            Name = "测试用例2：闪光沙奈朵（ORAS Gen6起源 -> PK8 + 30枚奖章 + ♀ + 0攻5V）",
+            Name = "测试用例2：沙奈朵最高荣誉版（暗之旋风CXD出生 + 地球奖章 + 现代月亮之力配招 + ♀）",
+            HonorMode = "HighestHonor",
             Set = """
                   Gardevoir @ Choice Specs
                   Ability: Trace
@@ -128,6 +145,7 @@ app.MapGet("/api/selftest", () =>
         new
         {
             Name = "测试用例3：闪光君主蛇（剑盾无签证 -> 自动路由PK7究极日月 + Gen5起源 + ♀）",
+            HonorMode = "HighestHonor",
             Set = """
                   Serperior @ Leftovers
                   Ability: Contrary
@@ -143,7 +161,8 @@ app.MapGet("/api/selftest", () =>
         },
         new
         {
-            Name = "测试用例4：闪光振翼发（朱版限定悖谬种 -> 原生PK9 + 0攻5V + 最大体型255 + 朱紫证章）",
+            Name = "测试用例4：闪光振翼发（朱版限定悖谬种 -> 原生PK9 + 0攻5V + 朱紫证章）",
+            HonorMode = "HighestHonor",
             Set = """
                   Flutter Mane @ Booster Energy
                   Ability: Protosynthesis
@@ -160,7 +179,8 @@ app.MapGet("/api/selftest", () =>
         },
         new
         {
-            Name = "测试用例5：《宝可梦 冠军》32制点数+Mega石自动换算（耿鬼 @ Gengarite -> Gen3 35奖章 PK8）",
+            Name = "测试用例5：《宝可梦 冠军》32制点数+Mega石换算（耿鬼 @ Gengarite -> Gen3 35奖章 PK8）",
+            HonorMode = "HighestHonor",
             Set = """
                   Gengar @ Gengarite
                   Ability: Cursed Body
@@ -183,7 +203,7 @@ app.MapGet("/api/selftest", () =>
     {
         try
         {
-            var res = CollectorEngine.GenerateBest(tc.Set);
+            var res = CollectorEngine.GenerateBest(tc.Set, null, tc.HonorMode);
             var la = new LegalityAnalysis(res.Pokemon);
             bool valid = la.Valid;
             if (!valid) allPassed = false;
@@ -196,7 +216,11 @@ app.MapGet("/api/selftest", () =>
                 res.ContainerFormat,
                 res.OriginDescription,
                 res.RibbonAndMarkCount,
+                res.HasEarthRibbon,
                 res.Score,
+                PID = $"{res.Pokemon.PID:X8}",
+                EC = $"{res.Pokemon.EncryptionConstant:X8}",
+                TID = res.Pokemon.DisplayTID,
                 Highlights = string.Join(" | ", res.Highlights),
                 LegalityReport = valid ? "100% Green Check (合法)" : la.Report()
             });
@@ -213,11 +237,65 @@ app.MapGet("/api/selftest", () =>
         }
     }
 
-    return Results.Ok(new { AllPassed = allPassed, TestedAt = DateTime.UtcNow, Results = reports });
+    // 测试用例6：连续生成两只同种班基拉斯，验证每次重新铸造全新唯一 PID / EC / TID / HOME追踪码（绝非克隆体）
+    try
+    {
+        string tyraSet = """
+                         Tyranitar @ Choice Band
+                         Ability: Sand Stream
+                         Level: 100
+                         Shiny: Yes
+                         Jolly Nature
+                         EVs: 252 Atk / 4 SpD / 252 Spe
+                         - Stone Edge
+                         - Crunch
+                         - Earthquake
+                         - Ice Punch
+                         """;
+        var copy1 = CollectorEngine.GenerateBest(tyraSet, null, "HighestHonor");
+        var copy2 = CollectorEngine.GenerateBest(tyraSet, null, "HighestHonor");
+
+        bool uniqueIdentity =
+            copy1.Pokemon.PID != copy2.Pokemon.PID &&
+            copy1.Pokemon.EncryptionConstant != copy2.Pokemon.EncryptionConstant &&
+            copy1.Pokemon.TID16 != copy2.Pokemon.TID16;
+
+        bool bothLegal = new LegalityAnalysis(copy1.Pokemon).Valid && new LegalityAnalysis(copy2.Pokemon).Valid;
+        bool passed = uniqueIdentity && bothLegal && copy1.HasEarthRibbon && copy2.HasEarthRibbon;
+        if (!passed) allPassed = false;
+
+        reports.Add(new
+        {
+            Name = "测试用例6：多只同种防克隆校验（连续生成2只CXD地球奖章班基拉斯，验证PID/EC/TID全独立）",
+            Passed = passed,
+            Copy1 = $"PID:{copy1.Pokemon.PID:X8} EC:{copy1.Pokemon.EncryptionConstant:X8} TID:{copy1.Pokemon.DisplayTID:D5} Earth:{copy1.HasEarthRibbon}",
+            Copy2 = $"PID:{copy2.Pokemon.PID:X8} EC:{copy2.Pokemon.EncryptionConstant:X8} TID:{copy2.Pokemon.DisplayTID:D5} Earth:{copy2.HasEarthRibbon}",
+            UniqueIdentity = uniqueIdentity,
+            BothLegal = bothLegal
+        });
+    }
+    catch (Exception ex)
+    {
+        allPassed = false;
+        reports.Add(new
+        {
+            Name = "测试用例6：多只同种防克隆校验",
+            Passed = false,
+            Error = ex.Message
+        });
+    }
+
+    return Results.Ok(new
+    {
+        AllPassed = allPassed,
+        CachedRecipes = OriginRecipeCache.Count,
+        TestedAt = DateTime.UtcNow,
+        Results = reports
+    });
 });
 
 app.MapGet("/api/health", () => Results.Ok(new { status = "healthy", time = DateTime.UtcNow }));
 
 app.Run("http://0.0.0.0:8080");
 
-record GenerateRequest(string Text, string? ForceContainer = null);
+record GenerateRequest(string Text, string? ForceContainer = null, string? HonorMode = null);
