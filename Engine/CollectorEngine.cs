@@ -12,6 +12,7 @@ public record CollectorResult(
     string OriginDescription,
     int RibbonAndMarkCount,
     bool HasEarthRibbon,
+    bool FromMasterVault,
     int Score,
     List<string> Highlights
 );
@@ -85,8 +86,10 @@ public static class CollectorEngine
     };
 
     /// <summary>
-    /// 生成最高荣誉合法宝可梦（每次调用均铸造全新唯一 PID、EC、TID/SID 与 HOME 追踪码，绝不克隆复用）。
-    /// 最高荣誉优先级：NGC 地球奖章（CXD） > 闪光 > ♀雌性 > 最古老起源 > 全奖章。
+    /// 全图鉴母版库 + 独立 PID/ID 重铸 + 现代配招一体化入口：
+    /// 1. 优先命中全图鉴持久化母版库（MasterTemplateVault），克隆母版后立即调用 IdentityReroller 重铸全新 PID/EC/TID/SID；
+    /// 2. 注入现代 4 招、TR 招式记录、努力值、性格薄荷、王冠特训与太晶属性；
+    /// 3. 若该物种尚未入库，执行两阶段古董出生检索（CXD 地球奖章优先），验收绿勾后自动写入母版库供后续秒出。
     /// </summary>
     public static CollectorResult GenerateBest(
         string rawShowdownText,
@@ -97,7 +100,6 @@ public static class CollectorEngine
             ? "ForceShiny"
             : "HighestHonor";
 
-        // 预处理：自动兼容《宝可梦 冠军》32 制努力值点数与专属 Mega 进化石替换
         string normalizedText = NormalizeChampionsFormat(rawShowdownText);
 
         var baseSet = new ShowdownSet(normalizedText);
@@ -117,43 +119,43 @@ public static class CollectorEngine
         string smartIvText = InjectSmartIVsIfNotSpecified(femaleText, baseSet);
         var desiredCompetitiveSet = new ShowdownSet(smartIvText);
 
-        var candidates = new List<CollectorResult>();
-
         foreach (var (targetSav, containerFormat) in containerPlans)
         {
-            // 快速通道：若命中已验证的「物种起源配方」，直接用该起源版本重新铸造全新 PID/ID 个体（最多重试 3 组随机 TID/SID 防 RNG 种子波动）
-            if (OriginRecipeCache.TryGet(baseSet.Species, baseSet.Form, containerFormat, normalizedHonorMode, out var cachedRecipe) && cachedRecipe != null)
+            // 【极速通道 <5ms】：命中全图鉴母版库 -> 克隆母版 -> 重铸全新 PID/EC/TID/SID -> 写入现代配招 -> 绿勾验收
+            if (!hasExplicitBall &&
+                MasterTemplateVault.TryLoadTemplate(baseSet.Species, baseSet.Form, containerFormat, normalizedHonorMode, out var templatePk, out var meta) &&
+                templatePk != null && meta != null)
             {
-                CollectorResult? fastResult = null;
-                int maxFastAttempts = cachedRecipe.WinningOrigin == GameVersion.CXD ? 3 : 1;
+                uint templatePid = templatePk.PID;
+                ushort templateTid = templatePk.TID16;
 
-                for (int attempt = 0; attempt < maxFastAttempts; attempt++)
+                // 若用户在强闪模式下请求了闪光而母版非闪，先修正闪光状态再重铸
+                if (normalizedHonorMode == "ForceShiny" && desiredCompetitiveSet.Shiny && !templatePk.IsShiny)
                 {
-                    fastResult = TryGenerateTwoStage(
-                        fullDesiredSet: desiredCompetitiveSet,
-                        explicitBallLine: explicitBallLine,
-                        hasExplicitBall: hasExplicitBall,
-                        originVer: cachedRecipe.WinningOrigin,
-                        targetSav: targetSav,
-                        containerFormat: containerFormat,
-                        tryShiny: cachedRecipe.UseShinyInOrigin,
-                        allowGenderRelaxation: !hasExplicitGender && normalizedHonorMode == "HighestHonor"
-                    );
-                    if (fastResult != null) break;
+                    templatePk.SetShiny();
                 }
 
-                if (fastResult != null)
+                // 强制刷新全新的 PID / EC / TID16 / SID16 / HOME追踪码（绝不与母版或前一只相同）
+                bool rerolled = IdentityReroller.RerollUniqueIdentity(templatePk, templatePid, templateTid);
+
+                // 若用户显式指定了性别且母版允许切换性别
+                if (hasExplicitGender && desiredCompetitiveSet.Gender is 0 or 1 && templatePk.Gender != desiredCompetitiveSet.Gender)
                 {
-                    candidates.Add(fastResult);
-                    break;
+                    templatePk.Gender = desiredCompetitiveSet.Gender;
                 }
-                else
+
+                // 注入现代 4 招、TR 标记、EVs、性格薄荷、王冠特训、道具与太晶
+                ApplyModernCompetitiveBuild(templatePk, desiredCompetitiveSet);
+
+                if (rerolled && new LegalityAnalysis(templatePk).Valid)
                 {
-                    OriginRecipeCache.Invalidate(baseSet.Species, baseSet.Form, containerFormat, normalizedHonorMode);
+                    return ScoreCandidate(templatePk, templatePk.Version, containerFormat, fromMasterVault: true);
                 }
             }
 
-            // 完整平行宇宙起源搜索（CXD 竞技场 -> G3 绿宝石/火红 -> GBC 水晶 -> G4 -> 后续世代）
+            // 【首次建库通道】：该物种母版尚未构建（或当前包含特殊前代教学招），执行完整平行宇宙起源搜索
+            var candidates = new List<CollectorResult>();
+
             foreach (var originVer in OriginPriority)
             {
                 byte originGen = GetVersionGeneration(originVer);
@@ -186,7 +188,6 @@ public static class CollectorEngine
                     }
                 }
 
-                // 若在最高荣誉模式下已拿到带地球奖章的 CXD 天花板个体，直接锁定胜出
                 if (normalizedHonorMode == "HighestHonor" && candidates.Any(c => c.HasEarthRibbon))
                     break;
 
@@ -197,20 +198,25 @@ public static class CollectorEngine
             if (candidates.Count > 0)
             {
                 var bestForContainer = candidates.OrderByDescending(c => c.Score).First();
-                OriginRecipeCache.Save(new OriginRecipe(
-                    Species: baseSet.Species,
-                    Form: baseSet.Form,
-                    ContainerFormat: containerFormat,
-                    HonorMode: normalizedHonorMode,
-                    WinningOrigin: bestForContainer.Pokemon.Version,
-                    UseShinyInOrigin: bestForContainer.Pokemon.IsShiny,
-                    UpdatedAt: DateTime.UtcNow
-                ));
+
+                // 自动将本次赢得最高荣誉的个体保存为该物种的持久化母版（后续所有同类请求全部走 <5ms 极速重铸通道）
+                if (!hasExplicitBall)
+                {
+                    MasterTemplateVault.SaveTemplate(
+                        pk: bestForContainer.Pokemon,
+                        containerFormat: containerFormat,
+                        honorMode: normalizedHonorMode,
+                        hasEarthRibbon: bestForContainer.HasEarthRibbon,
+                        ribbonCount: bestForContainer.RibbonAndMarkCount,
+                        score: bestForContainer.Score
+                    );
+                }
+
                 return bestForContainer;
             }
         }
 
-        // 兜底：现代锁闪配信或特殊限定形态，直接用最终目标存档让 ALM 匹配官方合法来源
+        // 兜底：现代锁闪配信或特殊限定形态
         var (lastSav, lastFormat) = containerPlans.Last();
         var fallback = TryGenerateTwoStage(
             fullDesiredSet: desiredCompetitiveSet,
@@ -224,11 +230,55 @@ public static class CollectorEngine
         );
 
         if (fallback != null)
+        {
+            if (!hasExplicitBall)
+            {
+                MasterTemplateVault.SaveTemplate(
+                    pk: fallback.Pokemon,
+                    containerFormat: lastFormat,
+                    honorMode: normalizedHonorMode,
+                    hasEarthRibbon: fallback.HasEarthRibbon,
+                    ribbonCount: fallback.RibbonAndMarkCount,
+                    score: fallback.Score
+                );
+            }
             return fallback;
+        }
 
         var rawLegalRes = lastSav.GetLegalFromSet(desiredCompetitiveSet);
         var la = new LegalityAnalysis(rawLegalRes.Created);
         throw new InvalidOperationException($"无法生成完全合法的个体（状态：{rawLegalRes.Status}），冲突原因：\n{la.Report()}");
+    }
+
+    /// <summary>
+    /// 后台预构建指定物种（或全图鉴）的最高荣誉母版并存入 MasterTemplateVault。
+    /// </summary>
+    public static (bool Success, string Message, MasterTemplateMeta? Meta) PrebuildSpeciesTemplate(
+        ushort species,
+        byte form = 0,
+        string honorMode = "HighestHonor")
+    {
+        try
+        {
+            string speciesName = species < GameInfo.Strings.Species.Count
+                ? GameInfo.Strings.Species[species]
+                : throw new ArgumentException($"无效的全国图鉴编号: {species}");
+
+            var (targetSav, containerFormat) = ResolveTargetSaves(species, form, null).First();
+            if (MasterTemplateVault.TryLoadTemplate(species, form, containerFormat, honorMode, out _, out var existingMeta) && existingMeta != null)
+            {
+                return (true, "已存在母版，跳过", existingMeta);
+            }
+
+            string showdown = $"{speciesName}\nLevel: 100\nShiny: Yes";
+            var res = GenerateBest(showdown, containerFormat, honorMode);
+            MasterTemplateVault.TryLoadTemplate(species, form, containerFormat, honorMode, out _, out var savedMeta);
+            return (true, $"已构建 {res.OriginDescription} ({res.RibbonAndMarkCount} 奖章)", savedMeta);
+        }
+        catch (Exception ex)
+        {
+            return (false, ex.Message, null);
+        }
     }
 
     private static IEnumerable<bool> BuildShinyAttempts(GameVersion originVer, bool requestedShiny, string honorMode)
@@ -255,7 +305,6 @@ public static class CollectorEngine
         bool tryShiny,
         bool allowGenderRelaxation)
     {
-        // 策略 1：优先保持默认性别（如 ♀）进行两阶段生成
         var res = ExecuteBirthAndModernize(
             fullDesiredSet: fullDesiredSet,
             explicitBallLine: explicitBallLine,
@@ -269,7 +318,6 @@ public static class CollectorEngine
         );
         if (res != null) return res;
 
-        // 策略 2：若 CXD 暗之旋风/竞技场存在 NPC 锁性别（例如暗之旋风拉鲁拉丝/奇鲁莉安），自动放宽性别约束以优先保住地球奖章
         if (allowGenderRelaxation && fullDesiredSet.Gender is 0 or 1)
         {
             var relaxedRes = ExecuteBirthAndModernize(
@@ -286,7 +334,6 @@ public static class CollectorEngine
             if (relaxedRes != null) return relaxedRes;
         }
 
-        // 策略 3：若包含前代独占定点教学招，带完整招式在起源世代直接检索
         if (GetVersionGeneration(originVer) < targetSav.Generation)
         {
             return ExecuteBirthAndModernize(
@@ -336,10 +383,8 @@ public static class CollectorEngine
             if (pk.Species == 0)
                 return null;
 
-            // 1. 在原生世代格式中安全核验主人 Noa 与全新随机 TID/SID
             ApplyTrainerProfileSafely(pk);
 
-            // 2. 跨世代向上传输到目标防追踪码容器
             if (pk.GetType() != targetSav.BlankPKM.GetType())
             {
                 var converted = EntityConverter.ConvertToType(pk, targetSav.BlankPKM.GetType(), out _);
@@ -348,33 +393,22 @@ public static class CollectorEngine
                 pk = converted;
             }
 
-            // 3. 球种优化
             if (!hasExplicitBall)
             {
                 OptimizeRarestThemeMatchingBall(pk);
             }
 
-            // 4. 体型拉满 (Scale / Height / Weight = 255)
             MaximizeSizeScalarsSafely(pk);
-
-            // 5. 华丽大赛状态合法最大值 + 亲密度满 255
             MaximizeContestStatsAndFriendship(pk);
-
-            // 6. 刷满全跨世代合法奖章（含 NGC 地球奖章）+ 朱紫后天证章
             ApplyAllLegalRibbonsAndMarks(pk);
-
-            // 7. 阶段 2：在目标容器内注入现代 4 招、TR 标记、努力值、性格薄荷、特性、王冠特训与太晶
             ApplyModernCompetitiveBuild(pk, fullDesiredSet);
-
-            // 8. 针对 PK8 跨世代精灵填充全新随机非零合法伪追踪码
             EnsureValidDummyTrackerIfNeeded(pk);
 
-            // 9. 最终合法性复核（必须 100% 绿勾）
             var la = new LegalityAnalysis(pk);
             if (!la.Valid)
                 return null;
 
-            return ScoreCandidate(pk, pk.Version, containerFormat);
+            return ScoreCandidate(pk, pk.Version, containerFormat, fromMasterVault: false);
         }
         catch
         {
@@ -453,7 +487,7 @@ public static class CollectorEngine
             pk.EV_SPD = set.EVs[5];
         }
 
-        // 3. 性格设置：调用 PKHeX 内置 SetNature（Gen 8+ 自动使用性格薄荷，不破坏 G3/G4 PID-Nature 绑定）
+        // 3. 性格设置（Gen 8+ 自动走性格薄荷，不破坏 G3/G4 PID-Nature 绑定）
         if (set.Nature != Nature.Random && pk.Nature != set.Nature)
         {
             pk.SetNature(set.Nature);
@@ -496,12 +530,12 @@ public static class CollectorEngine
 
         if (pk is IHyperTrain ht && pk.CurrentLevel == 100 && set.IVs.Length >= 6)
         {
-            if (pk.IV_HP < 31 && set.IVs[0] == 31) ht.HT_HP = true;
-            if (pk.IV_ATK < 31 && set.IVs[1] == 31) ht.HT_ATK = true;
-            if (pk.IV_DEF < 31 && set.IVs[2] == 31) ht.HT_DEF = true;
-            if (pk.IV_SPE < 31 && set.IVs[3] == 31) ht.HT_SPE = true;
-            if (pk.IV_SPA < 31 && set.IVs[4] == 31) ht.HT_SPA = true;
-            if (pk.IV_SPD < 31 && set.IVs[5] == 31) ht.HT_SPD = true;
+            ht.HT_HP = pk.IV_HP < 31 && set.IVs[0] == 31;
+            ht.HT_ATK = pk.IV_ATK < 31 && set.IVs[1] == 31;
+            ht.HT_DEF = pk.IV_DEF < 31 && set.IVs[2] == 31;
+            ht.HT_SPE = pk.IV_SPE < 31 && set.IVs[3] == 31;
+            ht.HT_SPA = pk.IV_SPA < 31 && set.IVs[4] == 31;
+            ht.HT_SPD = pk.IV_SPD < 31 && set.IVs[5] == 31;
         }
 
         // 6. 携带道具与太晶属性（PK9）
@@ -925,10 +959,15 @@ public static class CollectorEngine
         }
     }
 
-    private static CollectorResult ScoreCandidate(PKM pk, GameVersion actualOriginVer, string containerFormat)
+    private static CollectorResult ScoreCandidate(PKM pk, GameVersion actualOriginVer, string containerFormat, bool fromMasterVault)
     {
         int score = 0;
         var highlights = new List<string>();
+
+        if (fromMasterVault)
+        {
+            highlights.Add("⚡母版库秒出+PID重铸");
+        }
 
         if (actualOriginVer == GameVersion.CXD)
         {
@@ -1000,6 +1039,7 @@ public static class CollectorEngine
             OriginDescription: $"{actualOriginVer} (Gen{pk.Generation}) -> 导出为 {containerFormat}",
             RibbonAndMarkCount: activeRibbons.Count,
             HasEarthRibbon: hasEarthRibbon,
+            FromMasterVault: fromMasterVault,
             Score: score,
             Highlights: highlights
         );

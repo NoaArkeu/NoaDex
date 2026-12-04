@@ -19,6 +19,13 @@ APILegality.Timeout = 6;
 
 var exportDir = Environment.GetEnvironmentVariable("PK_EXPORT_DIR");
 
+// 后台全图鉴预生成任务状态
+var prebuildLock = new object();
+bool isPrebuilding = false;
+int prebuildCurrent = 0;
+int prebuildTotal = 0;
+string prebuildStatusText = "空闲";
+
 app.MapPost("/api/generate", async (HttpContext httpContext, GenerateRequest req) =>
 {
     if (string.IsNullOrWhiteSpace(req.Text))
@@ -96,21 +103,77 @@ app.MapPost("/api/generate", async (HttpContext httpContext, GenerateRequest req
     }
 });
 
-// 查看当前已缓存的物种起源配方（仅记录起源版本路线，绝不保存固定 PID/ID）
-app.MapGet("/api/recipes", () => Results.Ok(new
+// 查看全图鉴母版库状态与预构建进度
+app.MapGet("/api/templates", () => Results.Ok(new
 {
-    CachedSpeciesCount = OriginRecipeCache.Count,
-    Recipes = OriginRecipeCache.GetAll()
+    VaultCount = MasterTemplateVault.Count,
+    Prebuild = new
+    {
+        Running = isPrebuilding,
+        Current = prebuildCurrent,
+        Total = prebuildTotal,
+        Status = prebuildStatusText
+    },
+    Templates = MasterTemplateVault.GetAll().Take(100)
 }));
 
-// 内置端到端全自动烟雾测试接口：实测 6 大核心场景（含两阶段古董出生+现代配招、最高荣誉地球奖章、多只独立 PID/ID 防克隆验证）
+// 启动后台全图鉴（1~1025）最高荣誉母版一键预生成（支持按范围分批或全量挂机）
+app.MapPost("/api/templates/prebuild", (PrebuildRequest? req) =>
+{
+    ushort start = req?.StartSpecies ?? 1;
+    ushort end = req?.EndSpecies ?? 1025;
+    string mode = string.IsNullOrWhiteSpace(req?.HonorMode) ? "HighestHonor" : req.HonorMode;
+
+    lock (prebuildLock)
+    {
+        if (isPrebuilding)
+            return Results.Conflict(new { error = "后台全图鉴母版预生成任务已在运行中", prebuildCurrent, prebuildTotal, prebuildStatusText });
+
+        isPrebuilding = true;
+        prebuildCurrent = 0;
+        prebuildTotal = Math.Max(0, end - start + 1);
+        prebuildStatusText = $"正在初始化 #{start} ~ #{end} ({mode})...";
+    }
+
+    _ = Task.Run(() =>
+    {
+        try
+        {
+            for (ushort sp = start; sp <= end; sp++)
+            {
+                var (ok, msg, _) = CollectorEngine.PrebuildSpeciesTemplate(sp, 0, mode);
+                lock (prebuildLock)
+                {
+                    prebuildCurrent = sp - start + 1;
+                    string name = sp < GameInfo.Strings.Species.Count ? GameInfo.Strings.Species[sp] : $"#{sp}";
+                    prebuildStatusText = $"[{prebuildCurrent}/{prebuildTotal}] #{sp:0000} {name}: {(ok ? msg : "跳过(" + msg + ")")}";
+                }
+            }
+            lock (prebuildLock)
+            {
+                prebuildStatusText = $"完成！母版库当前共 {MasterTemplateVault.Count} 个物种母版";
+            }
+        }
+        finally
+        {
+            lock (prebuildLock)
+            {
+                isPrebuilding = false;
+            }
+        }
+    });
+
+    return Results.Accepted("/api/templates", new { Started = true, StartSpecies = start, EndSpecies = end, HonorMode = mode });
+});
+
+// 内置端到端全自动烟雾测试接口：实测 6 大核心场景（含母版库入库、母版二次秒出 + XDRNG/LCRNG 随机 PID/EC/TID/SID 重铸）
 app.MapGet("/api/selftest", () =>
 {
     var testCases = new[]
     {
         new
         {
-            Name = "测试用例1：闪光班基拉斯（NGC竞技场CXD出生 + 地球奖章 + 现代拍落配招 + ♀）",
+            Name = "测试用例1：班基拉斯首次建库（NGC竞技场CXD出生 + 地球奖章 + 现代拍落配招 + 存入母版库）",
             HonorMode = "HighestHonor",
             Set = """
                   Tyranitar @ Assault Vest
@@ -127,7 +190,7 @@ app.MapGet("/api/selftest", () =>
         },
         new
         {
-            Name = "测试用例2：沙奈朵最高荣誉版（暗之旋风CXD出生 + 地球奖章 + 现代月亮之力配招 + ♀）",
+            Name = "测试用例2：沙奈朵（Gen3起源 + 35奖章 + 现代月亮之力配招 + ♀ + 存入母版库）",
             HonorMode = "HighestHonor",
             Set = """
                   Gardevoir @ Choice Specs
@@ -217,6 +280,7 @@ app.MapGet("/api/selftest", () =>
                 res.OriginDescription,
                 res.RibbonAndMarkCount,
                 res.HasEarthRibbon,
+                res.FromMasterVault,
                 res.Score,
                 PID = $"{res.Pokemon.PID:X8}",
                 EC = $"{res.Pokemon.EncryptionConstant:X8}",
@@ -237,39 +301,54 @@ app.MapGet("/api/selftest", () =>
         }
     }
 
-    // 测试用例6：连续生成两只同种班基拉斯，验证每次重新铸造全新唯一 PID / EC / TID / HOME追踪码（绝非克隆体）
+    // 测试用例6：基于已入库的班基拉斯母版，连续秒出 2 只新配招班基拉斯，验证均命中母版库、保住地球奖章且 PID/EC/TID 全独立
     try
     {
-        string tyraSet = """
-                         Tyranitar @ Choice Band
-                         Ability: Sand Stream
-                         Level: 100
-                         Shiny: Yes
-                         Jolly Nature
-                         EVs: 252 Atk / 4 SpD / 252 Spe
-                         - Stone Edge
-                         - Crunch
-                         - Earthquake
-                         - Ice Punch
-                         """;
-        var copy1 = CollectorEngine.GenerateBest(tyraSet, null, "HighestHonor");
-        var copy2 = CollectorEngine.GenerateBest(tyraSet, null, "HighestHonor");
+        string tyraSetA = """
+                          Tyranitar @ Choice Band
+                          Ability: Sand Stream
+                          Level: 100
+                          Shiny: Yes
+                          Jolly Nature
+                          EVs: 252 Atk / 4 SpD / 252 Spe
+                          - Stone Edge
+                          - Crunch
+                          - Earthquake
+                          - Ice Punch
+                          """;
+        string tyraSetB = """
+                          Tyranitar @ Leftovers
+                          Ability: Sand Stream
+                          Level: 100
+                          Shiny: Yes
+                          Careful Nature
+                          EVs: 252 HP / 4 Def / 252 SpD
+                          - Rock Slide
+                          - Knock Off
+                          - Stealth Rock
+                          - Thunder Wave
+                          """;
+
+        var copy1 = CollectorEngine.GenerateBest(tyraSetA, null, "HighestHonor");
+        var copy2 = CollectorEngine.GenerateBest(tyraSetB, null, "HighestHonor");
 
         bool uniqueIdentity =
             copy1.Pokemon.PID != copy2.Pokemon.PID &&
             copy1.Pokemon.EncryptionConstant != copy2.Pokemon.EncryptionConstant &&
             copy1.Pokemon.TID16 != copy2.Pokemon.TID16;
 
+        bool bothFromVault = copy1.FromMasterVault && copy2.FromMasterVault;
         bool bothLegal = new LegalityAnalysis(copy1.Pokemon).Valid && new LegalityAnalysis(copy2.Pokemon).Valid;
-        bool passed = uniqueIdentity && bothLegal && copy1.HasEarthRibbon && copy2.HasEarthRibbon;
+        bool passed = uniqueIdentity && bothLegal && bothFromVault && copy1.HasEarthRibbon && copy2.HasEarthRibbon;
         if (!passed) allPassed = false;
 
         reports.Add(new
         {
-            Name = "测试用例6：多只同种防克隆校验（连续生成2只CXD地球奖章班基拉斯，验证PID/EC/TID全独立）",
+            Name = "测试用例6：母版库秒出 + XDRNG随机PID/EC/TID重铸防克隆校验（连续生成2只不同配招地球奖章班基拉斯）",
             Passed = passed,
-            Copy1 = $"PID:{copy1.Pokemon.PID:X8} EC:{copy1.Pokemon.EncryptionConstant:X8} TID:{copy1.Pokemon.DisplayTID:D5} Earth:{copy1.HasEarthRibbon}",
-            Copy2 = $"PID:{copy2.Pokemon.PID:X8} EC:{copy2.Pokemon.EncryptionConstant:X8} TID:{copy2.Pokemon.DisplayTID:D5} Earth:{copy2.HasEarthRibbon}",
+            Copy1 = $"Vault:{copy1.FromMasterVault} PID:{copy1.Pokemon.PID:X8} EC:{copy1.Pokemon.EncryptionConstant:X8} TID:{copy1.Pokemon.DisplayTID:D5} Earth:{copy1.HasEarthRibbon}",
+            Copy2 = $"Vault:{copy2.FromMasterVault} PID:{copy2.Pokemon.PID:X8} EC:{copy2.Pokemon.EncryptionConstant:X8} TID:{copy2.Pokemon.DisplayTID:D5} Earth:{copy2.HasEarthRibbon}",
+            BothFromVault = bothFromVault,
             UniqueIdentity = uniqueIdentity,
             BothLegal = bothLegal
         });
@@ -279,7 +358,7 @@ app.MapGet("/api/selftest", () =>
         allPassed = false;
         reports.Add(new
         {
-            Name = "测试用例6：多只同种防克隆校验",
+            Name = "测试用例6：母版库秒出 + XDRNG随机PID/EC/TID重铸防克隆校验",
             Passed = false,
             Error = ex.Message
         });
@@ -288,14 +367,15 @@ app.MapGet("/api/selftest", () =>
     return Results.Ok(new
     {
         AllPassed = allPassed,
-        CachedRecipes = OriginRecipeCache.Count,
+        VaultTemplatesCount = MasterTemplateVault.Count,
         TestedAt = DateTime.UtcNow,
         Results = reports
     });
 });
 
-app.MapGet("/api/health", () => Results.Ok(new { status = "healthy", time = DateTime.UtcNow }));
+app.MapGet("/api/health", () => Results.Ok(new { status = "healthy", vaultCount = MasterTemplateVault.Count, time = DateTime.UtcNow }));
 
 app.Run("http://0.0.0.0:8080");
 
 record GenerateRequest(string Text, string? ForceContainer = null, string? HonorMode = null);
+record PrebuildRequest(ushort StartSpecies = 1, ushort EndSpecies = 1025, string? HonorMode = null);
