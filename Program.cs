@@ -15,7 +15,7 @@ APILegality.SetMatchingBalls = true;
 APILegality.ForceSpecifiedBall = true;
 APILegality.UseCompetitiveMarkings = true;
 APILegality.AllowTrainerOverride = true;
-APILegality.Timeout = 20;
+APILegality.Timeout = 6;
 
 var exportDir = Environment.GetEnvironmentVariable("PK_EXPORT_DIR");
 

@@ -111,26 +111,44 @@ public static class CollectorEngine
             if (originGen > targetSav.Generation)
                 continue;
 
-            // 先尝试带智能 0 攻/0 特攻的版本；若该起源存在严格 PID-IV 关联（如 CXD/G3 闪光），则自动回退不强锁 0V 重试
-            var textVariants = (!hasExplicitIVs && smartIvText != femaleText)
-                ? new[] { smartIvText, femaleText }
-                : new[] { smartIvText };
+            var originSav = CreateNoaSave(originVer);
+
+            // 毫秒级预筛：若该物种在当前起源世代尚未登场，直接跳过避免无效检索
+            if (!originSav.Personal.IsPresentInGame(baseSet.Species, baseSet.Form))
+                continue;
+
+            // Gen 3/4 闪光存在严格 PID-IV 乱数种子关联：若未手动指定 IVs，闪光个体在 G3/G4 不强锁 0V 以防超时
+            IEnumerable<string> textVariants;
+            if (!hasExplicitIVs && smartIvText != femaleText)
+            {
+                textVariants = (originGen <= 4 && baseSet.Shiny)
+                    ? new[] { femaleText }
+                    : new[] { smartIvText, femaleText };
+            }
+            else
+            {
+                textVariants = new[] { smartIvText };
+            }
 
             foreach (var variantText in textVariants)
             {
-                var candidate = TryBuildCandidateForOrigin(variantText, originVer, targetSav, containerFormat, hasExplicitBall);
+                var candidate = TryBuildCandidateForOrigin(variantText, originSav, targetSav, containerFormat, hasExplicitBall);
                 if (candidate != null)
                 {
                     candidates.Add(candidate);
                     break;
                 }
             }
+
+            // 已经拿到 CXD 竞技场天花板起源，或已找到前 2 顺位高分古董起源时提前结束，大幅提速
+            if (candidates.Any(c => c.Pokemon.Version == GameVersion.CXD) || candidates.Count >= 2)
+                break;
         }
 
         // 兜底：若所有指定起源均受限（如现代锁闪配信幻兽/神兽），直接用目标存档让 ALM 匹配官方合法配信/原生起源
         if (candidates.Count == 0)
         {
-            var fallback = TryBuildCandidateForOrigin(femaleText, targetSav.Version, targetSav, containerFormat, hasExplicitBall);
+            var fallback = TryBuildCandidateForOrigin(femaleText, targetSav, targetSav, containerFormat, hasExplicitBall);
             if (fallback != null)
             {
                 candidates.Add(fallback);
@@ -149,14 +167,13 @@ public static class CollectorEngine
 
     private static CollectorResult? TryBuildCandidateForOrigin(
         string showdownText,
-        GameVersion originVer,
+        SaveFile originSav,
         SaveFile targetSav,
         string containerFormat,
         bool hasExplicitBall)
     {
         try
         {
-            var originSav = CreateNoaSave(originVer);
             var set = new ShowdownSet(showdownText);
 
             var legalRes = originSav.GetLegalFromSet(set);
@@ -176,7 +193,7 @@ public static class CollectorEngine
                 pk = converted;
             }
 
-            // 4. 训练家信息设定：默认 OT="Noa"、女(1)、真实随机 TID/SID；但若为官方配信/NGC固定主角则保留原装合法 OT 与性别
+            // 4. 训练家信息核验：originSav 已预设 Noa 与合法随机 ID，此处仅在非配信且被覆盖时安全补正，绝不破坏 G3/G4 PID 关联
             ApplyTrainerProfileSafely(pk);
 
             // 5. 球种优化：若用户未指定特定球，在当前起源合法的前提下挑选「最高稀有度 + 同级最配外观」的球
@@ -202,7 +219,7 @@ public static class CollectorEngine
             if (!la.Valid)
                 return null;
 
-            // 11. 计算收藏价值综合得分（使用实际写入的 pk.Version 而非循环预设值）
+            // 11. 计算收藏价值综合得分
             return ScoreCandidate(pk, pk.Version, containerFormat);
         }
         catch
@@ -353,20 +370,28 @@ public static class CollectorEngine
     private static SaveFile CreateNoaSave(GameVersion ver)
     {
         var sav = BlankSaveFile.Get(ver, "Noa", LanguageID.English);
-        sav.Gender = 1; // 女训练家
-        sav.TID16 = (ushort)Random.Shared.Next(1000, 65000);
-        sav.SID16 = (ushort)Random.Shared.Next(1000, 65000);
+        sav.Gender = (byte)(ver == GameVersion.CXD ? 0 : 1); // NGC 竞技场/暗之旋风主角固定为男性，其余版本为女训练家
+
+        ushort randomTid, randomSid;
+        do { randomTid = (ushort)Random.Shared.Next(1024, 65000); } while (IsSuspiciousId(randomTid));
+        do { randomSid = (ushort)Random.Shared.Next(1024, 65000); } while (IsSuspiciousId(randomSid));
+
+        sav.TID16 = randomTid;
+        sav.SID16 = randomSid;
         return sav;
     }
 
     /// <summary>
     /// 训练家设定：常规捕获/孵化使用 Noa（女）与非规律真实随机 TID/SID；
-    /// 若检测为官方配信礼物（FatefulEncounter）或 NGC 强制男主角等固定主人约束，自动保留官方合法主人信息。
+    /// 若检测为官方配信礼物（FatefulEncounter）或 Gen 3/4 已求解合法 PID-IV 的个体，绝不破坏 PID 关联。
     /// </summary>
     private static void ApplyTrainerProfileSafely(PKM pk)
     {
         var laBefore = new LegalityAnalysis(pk);
         if (pk.FatefulEncounter && laBefore.Valid)
+            return;
+
+        if (pk.OriginalTrainerName == "Noa" && laBefore.Valid)
             return;
 
         string origOT = pk.OriginalTrainerName;
@@ -375,30 +400,20 @@ public static class CollectorEngine
         ushort origSid = pk.SID16;
 
         pk.OriginalTrainerName = "Noa";
-        pk.OriginalTrainerGender = 1; // 1 = 女
+        pk.OriginalTrainerGender = (byte)(pk.Version == GameVersion.CXD ? 0 : 1);
 
         ushort randomTid, randomSid;
-        do
-        {
-            randomTid = (ushort)Random.Shared.Next(1024, 65000);
-        } while (IsSuspiciousId(randomTid));
-
-        do
-        {
-            randomSid = (ushort)Random.Shared.Next(1024, 65000);
-        } while (IsSuspiciousId(randomSid));
+        do { randomTid = (ushort)Random.Shared.Next(1024, 65000); } while (IsSuspiciousId(randomTid));
+        do { randomSid = (ushort)Random.Shared.Next(1024, 65000); } while (IsSuspiciousId(randomSid));
 
         pk.TID16 = randomTid;
         pk.SID16 = randomSid;
 
+        // 仅在 Gen 6+（PID 与个体值解耦）且非闪光时安全调整；Gen 3/4/5 若闪光则通过修正 SID 保持闪光而不篡改 PID
         if (pk.IsShiny)
         {
-            pk.PID = EntityPID.GetRandomPID(Random.Shared, pk.Species, pk.Gender, pk.Version, pk.Nature, pk.Form, pk.PID);
-            if (!pk.IsShiny)
-            {
-                uint pidXor = (pk.PID >> 16) ^ (pk.PID & 0xFFFF) ^ pk.TID16;
-                pk.SID16 = (ushort)(pidXor ^ 1);
-            }
+            uint pidXor = (pk.PID >> 16) ^ (pk.PID & 0xFFFF) ^ pk.TID16;
+            pk.SID16 = (ushort)(pidXor ^ 1);
         }
 
         var laAfter = new LegalityAnalysis(pk);
