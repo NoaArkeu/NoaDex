@@ -85,12 +85,6 @@ public static class CollectorEngine
         "Eviolite", "Magnet", "White Herb", "Never-Melt Ice", "Miracle Seed"
     };
 
-    /// <summary>
-    /// 全图鉴母版库 + 独立 PID/ID 重铸 + 现代配招一体化入口：
-    /// 1. 优先命中全图鉴持久化母版库（MasterTemplateVault），克隆母版后立即调用 IdentityReroller 重铸全新 PID/EC/TID/SID；
-    /// 2. 注入现代 4 招、TR 招式记录、努力值、性格薄荷、王冠特训与太晶属性；
-    /// 3. 若该物种尚未入库，执行两阶段古董出生检索（CXD 地球奖章优先），验收绿勾后自动写入母版库供后续秒出。
-    /// </summary>
     public static CollectorResult GenerateBest(
         string rawShowdownText,
         string? forceContainer = null,
@@ -111,17 +105,14 @@ public static class CollectorEngine
         string? explicitBallLine = ballMatch.Success ? $"Ball: {ballMatch.Groups[1].Value.Trim()}" : null;
         bool hasExplicitBall = explicitBallLine != null;
 
-        // 第一步：防 HOME 追踪码三级容器路由（SWSH .pk8 -> USUM .pk7 -> SV .pk9）
         var containerPlans = ResolveTargetSaves(baseSet.Species, baseSet.Form, forceContainer);
 
-        // 第二步：注入「能是 ♀ 就 ♀」与「智能攻防 0V 判定（特攻手 0 攻 / 物攻手 0 特攻）」
         string femaleText = EnforceFemaleIfPossible(normalizedText, baseSet.Species, baseSet.Form);
         string smartIvText = InjectSmartIVsIfNotSpecified(femaleText, baseSet);
         var desiredCompetitiveSet = new ShowdownSet(smartIvText);
 
         foreach (var (targetSav, containerFormat) in containerPlans)
         {
-            // 【极速通道 <5ms】：命中全图鉴母版库 -> 克隆母版 -> 重铸全新 PID/EC/TID/SID -> 写入现代配招 -> 绿勾验收
             if (!hasExplicitBall &&
                 MasterTemplateVault.TryLoadTemplate(baseSet.Species, baseSet.Form, containerFormat, normalizedHonorMode, out var templatePk, out var meta) &&
                 templatePk != null && meta != null)
@@ -129,22 +120,19 @@ public static class CollectorEngine
                 uint templatePid = templatePk.PID;
                 ushort templateTid = templatePk.TID16;
 
-                // 若用户在强闪模式下请求了闪光而母版非闪，先修正闪光状态再重铸
                 if (normalizedHonorMode == "ForceShiny" && desiredCompetitiveSet.Shiny && !templatePk.IsShiny)
                 {
                     templatePk.SetShiny();
                 }
 
-                // 强制刷新全新的 PID / EC / TID16 / SID16 / HOME追踪码（绝不与母版或前一只相同）
                 bool rerolled = IdentityReroller.RerollUniqueIdentity(templatePk, templatePid, templateTid);
 
-                // 若用户显式指定了性别且母版允许切换性别
-                if (hasExplicitGender && desiredCompetitiveSet.Gender is 0 or 1 && templatePk.Gender != desiredCompetitiveSet.Gender)
+                byte explicitGenderVal = desiredCompetitiveSet.Gender == 1 ? (byte)1 : (byte)0;
+                if (hasExplicitGender && desiredCompetitiveSet.Gender is 0 or 1 && templatePk.Gender != explicitGenderVal)
                 {
-                    templatePk.Gender = desiredCompetitiveSet.Gender;
+                    templatePk.Gender = explicitGenderVal;
                 }
 
-                // 注入现代 4 招、TR 标记、EVs、性格薄荷、王冠特训、道具与太晶
                 ApplyModernCompetitiveBuild(templatePk, desiredCompetitiveSet);
 
                 if (rerolled && new LegalityAnalysis(templatePk).Valid)
@@ -153,7 +141,6 @@ public static class CollectorEngine
                 }
             }
 
-            // 【首次建库通道】：该物种母版尚未构建（或当前包含特殊前代教学招），执行完整平行宇宙起源搜索
             var candidates = new List<CollectorResult>();
 
             foreach (var originVer in OriginPriority)
@@ -199,7 +186,6 @@ public static class CollectorEngine
             {
                 var bestForContainer = candidates.OrderByDescending(c => c.Score).First();
 
-                // 自动将本次赢得最高荣誉的个体保存为该物种的持久化母版（后续所有同类请求全部走 <5ms 极速重铸通道）
                 if (!hasExplicitBall)
                 {
                     MasterTemplateVault.SaveTemplate(
@@ -216,7 +202,6 @@ public static class CollectorEngine
             }
         }
 
-        // 兜底：现代锁闪配信或特殊限定形态
         var (lastSav, lastFormat) = containerPlans.Last();
         var fallback = TryGenerateTwoStage(
             fullDesiredSet: desiredCompetitiveSet,
@@ -250,9 +235,6 @@ public static class CollectorEngine
         throw new InvalidOperationException($"无法生成完全合法的个体（状态：{rawLegalRes.Status}），冲突原因：\n{la.Report()}");
     }
 
-    /// <summary>
-    /// 后台预构建指定物种（或全图鉴）的最高荣誉母版并存入 MasterTemplateVault。
-    /// </summary>
     public static (bool Success, string Message, MasterTemplateMeta? Meta) PrebuildSpeciesTemplate(
         ushort species,
         byte form = 0,
@@ -459,7 +441,6 @@ public static class CollectorEngine
 
     private static void ApplyModernCompetitiveBuild(PKM pk, ShowdownSet set)
     {
-        // 1. 注入现代 4 个招式与合法招式记录（TR）标记，并拉满 3 级 PP 提升
         if (set.Moves.Any(m => m != 0))
         {
             pk.SetMoves(set.Moves);
@@ -476,7 +457,6 @@ public static class CollectorEngine
         pk.Move4_PPUps = pk.Move4 != 0 ? 3 : 0;
         pk.HealPP();
 
-        // 2. 注入努力值 EVs（ShowdownSet.EVs 顺序：[HP, ATK, DEF, SPE, SPA, SPD]）
         if (set.EVs.Length >= 6)
         {
             pk.EV_HP = set.EVs[0];
@@ -487,13 +467,11 @@ public static class CollectorEngine
             pk.EV_SPD = set.EVs[5];
         }
 
-        // 3. 性格设置（Gen 8+ 自动走性格薄荷，不破坏 G3/G4 PID-Nature 绑定）
         if (set.Nature != Nature.Random && pk.Nature != set.Nature)
         {
             pk.SetNature(set.Nature);
         }
 
-        // 4. 特性设置
         if (set.Ability != -1 && pk.Ability != set.Ability)
         {
             int origAbility = pk.Ability;
@@ -506,7 +484,6 @@ public static class CollectorEngine
             }
         }
 
-        // 5. 个体值与极限特训（Hyper Training）
         if (pk.Generation >= 6 && set.IVs.Length >= 6)
         {
             int[] origIvs = { pk.IV_HP, pk.IV_ATK, pk.IV_DEF, pk.IV_SPE, pk.IV_SPA, pk.IV_SPD };
@@ -538,7 +515,6 @@ public static class CollectorEngine
             ht.HT_SPD = pk.IV_SPD < 31 && set.IVs[5] == 31;
         }
 
-        // 6. 携带道具与太晶属性（PK9）
         if (set.HeldItem > 0)
         {
             int origItem = pk.HeldItem;
