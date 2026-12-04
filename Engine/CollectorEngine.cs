@@ -39,22 +39,22 @@ public static class CollectorEngine
         GameVersion.VL   // 紫（紫版限定悖谬种如铁包袱、铁臂膀等）
     };
 
-    // 2. 球种稀有度阶梯（同稀有度内再按宝可梦色系/主题匹配）
+    // 2. 球种稀有度阶梯（同色系甘果球最优先，竞赛球降至低顺位备选，避免全员扎堆）
     private static readonly Dictionary<Ball, int> BallRarityRank = new()
     {
-        [Ball.Sport] = 100,   // 竞赛球
-        [Ball.Safari] = 98,   // 狩猎球
-        [Ball.Beast] = 95,    // 究极球
-        [Ball.Dream] = 92,    // 梦境球
-        [Ball.Moon] = 85,     // 月亮球
-        [Ball.Love] = 85,     // 甜蜜球
-        [Ball.Heavy] = 85,    // 沉重球
-        [Ball.Friend] = 85,   // 友友球
-        [Ball.Lure] = 85,     // 诱饵球
-        [Ball.Level] = 85,    // 等级球
-        [Ball.Fast] = 85,     // 速度球
-        [Ball.Luxury] = 70,   // 豪华球（G3/CXD 最高颜值稀有球）
-        [Ball.Premier] = 68,  // 纪念球（G3/CXD 经典白球）
+        [Ball.Moon] = 95,     // 月亮球（甘果球最优先）
+        [Ball.Love] = 95,     // 甜蜜球
+        [Ball.Heavy] = 95,    // 沉重球
+        [Ball.Friend] = 95,   // 友友球
+        [Ball.Lure] = 95,     // 诱饵球
+        [Ball.Level] = 95,    // 等级球
+        [Ball.Fast] = 95,     // 速度球
+        [Ball.Dream] = 88,    // 梦境球
+        [Ball.Beast] = 88,    // 究极球
+        [Ball.Safari] = 80,   // 狩猎球
+        [Ball.Luxury] = 75,   // 豪华球（G3/CXD 最高颜值稀有球）
+        [Ball.Premier] = 72,  // 纪念球（G3/CXD 经典白球）
+        [Ball.Sport] = 60,    // 竞赛球（降权为低顺位备选）
         [Ball.Timer] = 55,    // 计时球
         [Ball.Dive] = 55,     // 潜水球
         [Ball.Nest] = 55,     // 巢穴球
@@ -1304,8 +1304,17 @@ public static class CollectorEngine
             _ => new[] { Ball.Moon, Ball.Love, Ball.Fast }
         };
 
-        var result = new List<Ball> { Ball.Sport, Ball.Safari, Ball.Beast, Ball.Dream };
+        var result = new List<Ball>();
         result.AddRange(apriballsByColor);
+        foreach (var b in new[]
+        {
+            Ball.Moon, Ball.Love, Ball.Heavy, Ball.Friend, Ball.Lure, Ball.Level, Ball.Fast,
+            Ball.Dream, Ball.Beast, Ball.Safari, Ball.Luxury, Ball.Premier, Ball.Sport
+        })
+        {
+            if (!result.Contains(b))
+                result.Add(b);
+        }
         foreach (var b in BallRarityRank.Keys)
         {
             if (!result.Contains(b))
