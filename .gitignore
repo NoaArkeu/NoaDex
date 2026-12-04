@@ -1,6 +1,6 @@
 bin/
 obj/
-external/
-exports/
-.vs/
-*.user
+*.pk9
+*.pk8
+*.pb8
+*.pa8
