@@ -420,7 +420,10 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
       <div class="panel">
         <div class="section-title">
           <span>🗄️ 母版库图鉴浏览（查看出处、球种与状态）</span>
-          <button class="chip" onclick="loadVault(0)">🔄 刷新列表</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="chip" onclick="loadVault(0)">🔄 刷新列表</button>
+            <button class="chip active" onclick="downloadVaultZip()">📦 打包下载当前筛选 (.zip)</button>
+          </div>
         </div>
         <div class="grid-3" style="margin-bottom:12px;">
           <input id="vQInput" type="text" placeholder="搜索中文/英文精灵名、编号、起源、球种..." onkeydown="if(event.key==='Enter')loadVault(0)" />
@@ -955,7 +958,10 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
           <td>${item.isShiny ? '<span class="tag-pill shiny">★ 闪光</span>' : "非闪"}</td>
           <td>${item.ribbonsCount} 枚${earthTag}</td>
           <td style="color:var(--muted);font-size:0.76rem;">${item.fileName}</td>
-          <td><button class="chip" onclick="regenFromRow('${item.speciesName}', ${item.isShiny})">重铸</button></td>
+          <td style="white-space:nowrap;">
+            <button class="chip" onclick="downloadVaultFile('${item.fileName}')">下载</button>
+            <button class="chip" onclick="regenFromRow('${item.speciesName}', ${item.isShiny})">重铸</button>
+          </td>
         `;
         tbody.appendChild(tr);
       }
@@ -967,6 +973,24 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
       document.getElementById("vBallInput").value = "";
       document.getElementById("vShinySelect").value = "";
       loadVault(0);
+    }
+
+    function downloadVaultFile(fileName) {
+      window.location.href = "/api/vault/file/" + encodeURIComponent(fileName);
+    }
+
+    function downloadVaultZip() {
+      const q = document.getElementById("vQInput").value.trim();
+      const gen = document.getElementById("vGenSelect").value;
+      const ball = document.getElementById("vBallInput").value.trim();
+      const shiny = document.getElementById("vShinySelect").value;
+      const params = new URLSearchParams();
+      if (q) params.set("q", q);
+      if (gen) params.set("gen", gen);
+      if (ball) params.set("ball", ball);
+      if (shiny !== "") params.set("shiny", shiny);
+      const qs = params.toString();
+      window.location.href = "/api/vault/download-zip" + (qs ? "?" + qs : "");
     }
 
     function vaultPrevPage() { loadVault(Math.max(0, vaultOffset - vaultPageSize)); }

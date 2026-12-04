@@ -876,6 +876,98 @@ app.MapPost("/api/vault/regenerate", async (HttpRequest req) =>
     }
 });
 
+
+// 下载单个母版文件（原样二进制供 PKHeX 直接对比核查）
+app.MapGet("/api/vault/file/{fileName}", (string fileName) =>
+{
+    var safeName = Path.GetFileName(fileName);
+    if (string.IsNullOrWhiteSpace(safeName) || safeName != fileName)
+        return Results.BadRequest(new { error = "非法文件名" });
+
+    var fullPath = Path.Combine(MasterTemplateVault.StorageDirectory, safeName);
+    if (!File.Exists(fullPath))
+        return Results.NotFound(new { error = $"未找到母版文件: {safeName}" });
+
+    var bytes = File.ReadAllBytes(fullPath);
+    return Results.File(bytes, "application/octet-stream", safeName);
+});
+
+// 一键打包下载母版库（支持沿用当前筛选条件或全量导出 .zip）
+app.MapGet("/api/vault/download-zip", async (string? q, int? gen, string? ball, int? shiny) =>
+{
+    var query = (q ?? string.Empty).Trim();
+    var vaultDir = MasterTemplateVault.StorageDirectory;
+    var zh = GetZhStrings();
+
+    static int InferDexGenZip(int species) => species switch
+    {
+        <= 151 => 1, <= 251 => 2, <= 386 => 3, <= 493 => 4,
+        <= 649 => 5, <= 721 => 6, <= 809 => 7, <= 905 => 8, _ => 9
+    };
+
+    var files = Directory.Exists(vaultDir)
+        ? Directory.GetFiles(vaultDir, "*.*", SearchOption.TopDirectoryOnly)
+            .Where(f => !f.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
+                     && !f.EndsWith(".bak", StringComparison.OrdinalIgnoreCase)
+                     && !f.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase)
+            .ToArray()
+        : Array.Empty<string>();
+
+    using var ms = new MemoryStream();
+    int packed = 0;
+    using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, true))
+    {
+        foreach (var file in files)
+        {
+            var rawName = Path.GetFileName(file);
+            var rawBytes = await File.ReadAllBytesAsync(file);
+            PKM? pkm = null;
+            try { pkm = EntityFormat.GetFromBytes(rawBytes); } catch { }
+            if (pkm == null || pkm.Species == 0) continue;
+
+            var speciesId = pkm.Species;
+            var spEn = speciesId < GameInfo.Strings.Species.Count ? GameInfo.Strings.Species[speciesId] : $"Species_{speciesId}";
+            var spZh = speciesId < zh.Species.Count && !string.IsNullOrWhiteSpace(zh.Species[speciesId]) ? zh.Species[speciesId] : spEn;
+            var itemGen = InferDexGenZip(speciesId);
+            var ballEnum = (Ball)pkm.Ball;
+            var ballEn = ballEnum.ToString();
+            var ballZh = GetBallZh(ballEnum, zh);
+            var originEn = pkm.Version.ToString();
+            var originZh = GetOriginZh(pkm.Version);
+            var isShiny = pkm.IsShiny;
+
+            if (gen.HasValue && gen.Value > 0 && itemGen != gen.Value) continue;
+            if (!string.IsNullOrWhiteSpace(ball) &&
+                !ballEn.Contains(ball.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                !ballZh.Contains(ball.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
+            if (shiny.HasValue && ((shiny.Value == 1) != isShiny)) continue;
+            if (!string.IsNullOrWhiteSpace(query))
+            {
+                bool matched = spZh.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || spEn.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || speciesId.ToString().Equals(query, StringComparison.OrdinalIgnoreCase)
+                    || rawName.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || originZh.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || originEn.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || ballZh.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || ballEn.Contains(query, StringComparison.OrdinalIgnoreCase);
+                if (!matched) continue;
+            }
+
+            string shinyTag = isShiny ? "_闪光" : "_非闪";
+            string entryName = $"{speciesId:0000}_{spZh}_{originEn}_{ballZh}{shinyTag}_{rawName}";
+            var entry = zip.CreateEntry(entryName);
+            using var es = entry.Open();
+            await es.WriteAsync(rawBytes);
+            packed++;
+        }
+    }
+
+    string zipName = $"MasterVault_{packed}pcs_{DateTime.Now:yyyyMMdd_HHmmss}.zip";
+    return Results.File(ms.ToArray(), "application/zip", zipName);
+});
+
 app.MapGet("/api/health", () => Results.Ok(new { status = "healthy", vaultCount = MasterTemplateVault.Count, time = DateTime.UtcNow }));
 
 app.Run("http://0.0.0.0:8080");
