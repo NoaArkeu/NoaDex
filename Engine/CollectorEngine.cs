@@ -125,14 +125,13 @@ public static class CollectorEngine
                     templatePk.SetShiny();
                 }
 
-                bool rerolled = IdentityReroller.RerollUniqueIdentity(templatePk, templatePid, templateTid);
-
                 byte explicitGenderVal = desiredCompetitiveSet.Gender == 1 ? (byte)1 : (byte)0;
                 if (hasExplicitGender && desiredCompetitiveSet.Gender is 0 or 1 && templatePk.Gender != explicitGenderVal)
                 {
                     templatePk.Gender = explicitGenderVal;
                 }
 
+                bool rerolled = IdentityReroller.RerollUniqueIdentity(templatePk, templatePid, templateTid);
                 ApplyModernCompetitiveBuild(templatePk, desiredCompetitiveSet);
 
                 if (rerolled && new LegalityAnalysis(templatePk).Valid)

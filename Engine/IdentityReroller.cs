@@ -54,7 +54,6 @@ public static class IdentityReroller
 
             if (isCxd)
             {
-                // XDRNG.Next(uint seed) 按值返回下一颗种子
                 seed = XDRNG.Next(seed);
                 iv1 = (seed >> 16) & 0x7FFF;
                 seed = XDRNG.Next(seed);
@@ -67,7 +66,6 @@ public static class IdentityReroller
             }
             else
             {
-                // LCRNG.Next(uint seed) Method 1 按值返回下一颗种子
                 seed = LCRNG.Next(seed);
                 uint pidLow = seed >> 16;
                 seed = LCRNG.Next(seed);
@@ -117,10 +115,9 @@ public static class IdentityReroller
                 return true;
         }
 
+        // 若特殊锁定遭遇（如固定 NPC 队锁种子）不允许随意换种子，则尝试仅刷新非规律 TID16 / SID16 与追踪码
         pk.PID = origPid;
         pk.EncryptionConstant = origEc;
-        pk.TID16 = origTid;
-        pk.SID16 = origSid;
         pk.IV_HP = origIvs[0];
         pk.IV_ATK = origIvs[1];
         pk.IV_DEF = origIvs[2];
@@ -130,7 +127,27 @@ public static class IdentityReroller
         pk.Gender = origGender;
         pk.Nature = origNature;
 
+        ushort fallbackTid = newTid;
+        ushort fallbackSid = newSid;
+        uint fallbackXor = (origPid >> 16) ^ (origPid & 0xFFFF) ^ fallbackTid;
+        if (wantShiny)
+        {
+            fallbackSid = (ushort)(fallbackXor ^ 1);
+        }
+        else if (fallbackXor < 16)
+        {
+            fallbackSid = (ushort)(fallbackSid ^ 0x100);
+        }
+
+        pk.TID16 = fallbackTid;
+        pk.SID16 = fallbackSid;
         RerollTrackerOnly(pk);
+
+        if (new LegalityAnalysis(pk).Valid)
+            return true;
+
+        pk.TID16 = origTid;
+        pk.SID16 = origSid;
         return new LegalityAnalysis(pk).Valid;
     }
 
