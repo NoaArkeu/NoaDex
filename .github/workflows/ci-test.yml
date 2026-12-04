@@ -3,7 +3,13 @@ name: Auto Build and SelfTest
 on:
   push:
     branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
   workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
 
 jobs:
   verify:
@@ -17,11 +23,22 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Restore and Build
-        run: dotnet build -c Release
-
-      - name: Run Automated Self-Test (/api/selftest)
+      - name: Build and Run Automated Self-Test
+        id: selftest
         run: |
+          set +e
+          BUILD_OUT=$(dotnet build -c Release 2>&1)
+          BUILD_EXIT=$?
+          if [ $BUILD_EXIT -ne 0 ]; then
+            {
+              echo "### ❌ 编译失败 (Build Failed)"
+              echo '```text'
+              echo "$BUILD_OUT" | tail -n 80
+              echo '```'
+            } > report.md
+            exit 1
+          fi
+
           dotnet run -c Release --no-build &
           SERVER_PID=$!
           for i in {1..20}; do
@@ -30,7 +47,35 @@ jobs:
             fi
             sleep 1
           done
-          RESP=$(curl -f -s http://localhost:8080/api/selftest)
-          echo "$RESP" | python3 -m json.tool
+
+          RESP=$(curl -s http://localhost:8080/api/selftest)
           kill $SERVER_PID || true
-          echo "$RESP" | python3 -c "import sys, json; data = json.load(sys.stdin); sys.exit(0 if data.get('allPassed') else 1)"
+
+          if [ -z "$RESP" ]; then
+            echo "### ❌ 服务启动失败或 /api/selftest 无响应" > report.md
+            exit 1
+          fi
+
+          PASSED=$(echo "$RESP" | python3 -c "import sys, json; print(json.load(sys.stdin).get('allPassed', False))" 2>/dev/null || echo "False")
+          PRETTY=$(echo "$RESP" | python3 -m json.tool 2>/dev/null || echo "$RESP")
+
+          {
+            if [ "$PASSED" = "True" ]; then
+              echo "### ✅ 全自动自检通过 (All 5 Test Cases Passed)"
+            else
+              echo "### ⚠️ 自检未全部通过 (Self-Test Failed)"
+            fi
+            echo '```json'
+            echo "$PRETTY"
+            echo '```'
+          } > report.md
+
+          [ "$PASSED" = "True" ]
+
+      - name: Post Report to Pull Request
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr comment "$PR_NUMBER" --body-file report.md
