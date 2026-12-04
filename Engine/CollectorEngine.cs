@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 using PKHeX.Core;
 using PKHeX.Core.AutoMod;
@@ -73,6 +74,9 @@ public static class CollectorEngine
         ["RibbonTowerMaster"] = 450,      // S: 对战塔大师
         ["RibbonContestStar"] = 450,      // S: 华丽大赛之星
         ["RibbonHisui"] = 400,            // A: 洗翠奖章
+        ["RibbonTwinklingStar"] = 400,    // A: 璀璨之星奖章 (BDSP)
+        ["RibbonChampionGalar"] = 300,    // A: 伽勒尔冠军奖章
+        ["RibbonChampionPaldea"] = 300,   // A: 帕底亚冠军奖章
         ["RibbonMarkJumbo"] = 350,        // A: 大大之证（最大体型专属）
         ["RibbonMarkPartner"] = 200,      // A: 搭档之证
         ["RibbonMarkGourmand"] = 200,     // A: 美食家之证
@@ -85,10 +89,253 @@ public static class CollectorEngine
         "Eviolite", "Magnet", "White Herb", "Never-Melt Ice", "Miracle Seed"
     };
 
+    // 4. 全勤跨世代 NGC 净化名单（42+ 枚奖章全贯家族 -> 映射至 Gen3 CXD 暗黑出生种）
+    private static readonly Dictionary<ushort, ushort> CxdShadowBirthSpeciesMap = new()
+    {
+        // 六尾 / 九尾
+        [37] = 37, [38] = 37,
+        // 哥达鸭（XD 暗黑哥达鸭）
+        [55] = 55,
+        // 三合一磁怪 / 自爆磁怪
+        [82] = 82, [462] = 82,
+        // 吉利蛋 / 幸福蛋
+        [113] = 113, [242] = 113,
+        // 飞天螳螂 / 巨钳螳螂 / 劈斧螳螂
+        [123] = 123, [212] = 123, [900] = 123,
+        // 卡比兽
+        [143] = 143,
+        // 树才怪
+        [185] = 185,
+        // 赫拉克罗斯
+        [214] = 214,
+        // 狃拉 / 玛狃拉
+        [215] = 215, [461] = 215,
+        // 小山猪 / 长毛猪 / 象牙猪
+        [220] = 220, [221] = 220, [473] = 220,
+        // 拉鲁拉丝 / 奇鲁莉安 / 沙奈朵 / 艾路雷朵
+        [280] = 280, [281] = 280, [282] = 280, [475] = 280,
+        // 夜巡灵 / 彷徨夜灵 / 黑夜魔灵
+        [355] = 355, [356] = 355, [477] = 355,
+        // 雪童子 / 冰鬼护 / 雪妖女
+        [361] = 361, [362] = 361, [478] = 361,
+    };
+
+    private static readonly EvolutionTree[] AllEvolutionTrees =
+    {
+        EvolutionTree.Evolves9,
+        EvolutionTree.Evolves8a,
+        EvolutionTree.Evolves8,
+        EvolutionTree.Evolves7,
+        EvolutionTree.Evolves6,
+        EvolutionTree.Evolves4
+    };
+
+    private sealed record CxdOriginInfo(
+        bool Eligible,
+        bool HasShadow,
+        bool HasColoShadow,
+        ushort ShadowBirthSpecies,
+        byte ShadowBirthForm,
+        bool HasShinyNonShadow,
+        ushort NonShadowBirthSpecies,
+        byte NonShadowBirthForm
+    );
+
+    private static readonly ConcurrentDictionary<(ushort, byte), CxdOriginInfo> CxdOriginCache = new();
+    private static readonly ConcurrentDictionary<(ushort, byte), List<(ushort Species, byte Form)>> PreEvoCache = new();
+
+    private static List<(ushort Species, byte Form)> GetAllPreEvolutions(ushort species, byte form)
+    {
+        return PreEvoCache.GetOrAdd((species, form), key =>
+        {
+            var visited = new HashSet<(ushort, byte)> { key };
+            var order = new List<(ushort, byte)> { key };
+            var q = new Queue<(ushort, byte)>();
+            q.Enqueue(key);
+            while (q.Count > 0)
+            {
+                var cur = q.Dequeue();
+                foreach (var tree in AllEvolutionTrees)
+                {
+                    foreach (var pre in tree.Reverse.GetPreEvolutions(cur.Item1, cur.Item2))
+                    {
+                        if (pre.Species != 0 && visited.Add((pre.Species, pre.Form)))
+                        {
+                            order.Add((pre.Species, pre.Form));
+                            q.Enqueue((pre.Species, pre.Form));
+                        }
+                    }
+                }
+            }
+            return order;
+        });
+    }
+
+    private static CxdOriginInfo GetCxdOriginInfo(ushort species, byte form)
+    {
+        return CxdOriginCache.GetOrAdd((species, form), key =>
+        {
+            var preEvos = GetAllPreEvolutions(key.Item1, key.Item2);
+            var savCxd = BlankSaveFile.Get(GameVersion.CXD, "Noa", LanguageID.English);
+
+            bool hasShadow = false, hasColoShadow = false;
+            ushort shadowSp = 0; byte shadowForm = 0;
+            bool hasShinyNonShadow = false;
+            int bestNonShadowPriority = -1;
+            ushort nonShadowSp = 0; byte nonShadowForm = 0;
+
+            foreach (var (ps, pf) in preEvos)
+            {
+                if (ps > 386 || !savCxd.Personal.IsPresentInGame(ps, pf))
+                    continue;
+
+                var encs = EncounterMovesetGenerator
+                    .GenerateEncounters(new PK3 { Species = ps, Form = pf, Version = GameVersion.CXD }, savCxd, Array.Empty<ushort>(), GameVersion.CXD)
+                    .Where(e => e.Species == ps && e.Form == pf && e.Version is GameVersion.CXD or GameVersion.XD or GameVersion.COLO)
+                    .ToList();
+
+                foreach (var enc in encs)
+                {
+                    if (enc is EncounterShadow3XD or EncounterShadow3Colo)
+                    {
+                        bool isColo = enc is EncounterShadow3Colo;
+                        if (!hasShadow || (isColo && !hasColoShadow))
+                        {
+                            hasShadow = true;
+                            shadowSp = ps;
+                            shadowForm = pf;
+                            if (isColo) hasColoShadow = true;
+                        }
+                    }
+                    else
+                    {
+                        int prio = enc switch
+                        {
+                            EncounterStatic3XD => 4,
+                            EncounterStarter3Colo => 3,
+                            EncounterSlot3XD => 2,
+                            EncounterTrade3XD => 1,
+                            _ => 0
+                        };
+                        bool shinyPossible = enc is not EncounterStarter3Colo;
+                        if (prio > bestNonShadowPriority)
+                        {
+                            bestNonShadowPriority = prio;
+                            nonShadowSp = ps;
+                            nonShadowForm = pf;
+                        }
+                        if (shinyPossible)
+                            hasShinyNonShadow = true;
+                    }
+                }
+            }
+
+            if (key.Item2 == 0 && CxdShadowBirthSpeciesMap.TryGetValue(key.Item1, out var mapped))
+            {
+                hasShadow = true;
+                if (shadowSp == 0)
+                {
+                    shadowSp = mapped;
+                    shadowForm = 0;
+                }
+            }
+
+            return new CxdOriginInfo(
+                Eligible: hasShadow || nonShadowSp != 0,
+                HasShadow: hasShadow,
+                HasColoShadow: hasColoShadow,
+                ShadowBirthSpecies: shadowSp,
+                ShadowBirthForm: shadowForm,
+                HasShinyNonShadow: hasShinyNonShadow,
+                NonShadowBirthSpecies: nonShadowSp,
+                NonShadowBirthForm: nonShadowForm
+            );
+        });
+    }
+
+    public static bool IsNgcFullAttendanceSpecies(ushort species, byte form)
+        => GetCxdOriginInfo(species, form).HasShadow;
+
+    public static bool IsCxdOriginEligible(ushort species, byte form)
+        => GetCxdOriginInfo(species, form).Eligible;
+
+    private static string GetVaultHonorMode(string normalizedHonorMode, bool isShiny)
+        => isShiny ? normalizedHonorMode : $"{normalizedHonorMode}_NonShiny";
+
+    private static ushort GetMaxSpeciesForGen(byte gen) => gen switch
+    {
+        1 => 151,
+        2 => 251,
+        3 => 386,
+        4 => 493,
+        5 => 649,
+        6 => 721,
+        7 => 809,
+        8 => 905,
+        _ => 1025
+    };
+
+    private static bool TryResolveBirthInOrigin(
+        SaveFile originSav,
+        ushort desiredSpecies,
+        byte desiredForm,
+        bool tryShiny,
+        out ushort birthSpecies,
+        out byte birthForm,
+        out bool isCxdShadowBirth)
+    {
+        birthSpecies = 0;
+        birthForm = 0;
+        isCxdShadowBirth = false;
+
+        if (originSav.Version is GameVersion.CXD or GameVersion.XD or GameVersion.COLO)
+        {
+            var cxd = GetCxdOriginInfo(desiredSpecies, desiredForm);
+            if (!cxd.Eligible) return false;
+
+            if (cxd.HasShadow && (!tryShiny || cxd.HasColoShadow || cxd.NonShadowBirthSpecies == 0))
+            {
+                birthSpecies = cxd.ShadowBirthSpecies;
+                birthForm = cxd.ShadowBirthForm;
+                isCxdShadowBirth = true;
+                return true;
+            }
+            if (cxd.NonShadowBirthSpecies != 0)
+            {
+                birthSpecies = cxd.NonShadowBirthSpecies;
+                birthForm = cxd.NonShadowBirthForm;
+                isCxdShadowBirth = false;
+                return true;
+            }
+            if (cxd.HasShadow)
+            {
+                birthSpecies = cxd.ShadowBirthSpecies;
+                birthForm = cxd.ShadowBirthForm;
+                isCxdShadowBirth = true;
+                return true;
+            }
+            return false;
+        }
+
+        ushort maxSp = GetMaxSpeciesForGen(GetVersionGeneration(originSav.Version));
+        foreach (var (ps, pf) in GetAllPreEvolutions(desiredSpecies, desiredForm))
+        {
+            if (ps <= maxSp && originSav.Personal.IsPresentInGame(ps, pf))
+            {
+                birthSpecies = ps;
+                birthForm = pf;
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static CollectorResult GenerateBest(
         string rawShowdownText,
         string? forceContainer = null,
-        string honorMode = "HighestHonor")
+        string honorMode = "HighestHonor",
+        string? targetTrainerName = null,
+        string? targetLanguage = null)
     {
         string normalizedHonorMode = string.Equals(honorMode, "ForceShiny", StringComparison.OrdinalIgnoreCase)
             ? "ForceShiny"
@@ -105,17 +352,43 @@ public static class CollectorEngine
         string? explicitBallLine = ballMatch.Success ? $"Ball: {ballMatch.Groups[1].Value.Trim()}" : null;
         bool hasExplicitBall = explicitBallLine != null;
 
-        var containerPlans = ResolveTargetSaves(baseSet.Species, baseSet.Form, forceContainer);
+        var containerPlans = ResolveTargetSaves(baseSet.Species, baseSet.Form, forceContainer, normalizedHonorMode);
 
         string femaleText = EnforceFemaleIfPossible(normalizedText, baseSet.Species, baseSet.Form);
         string smartIvText = InjectSmartIVsIfNotSpecified(femaleText, baseSet);
         var desiredCompetitiveSet = new ShowdownSet(smartIvText);
 
+        bool requestCherishBall = explicitBallLine != null &&
+                                  explicitBallLine.Contains("Cherish", StringComparison.OrdinalIgnoreCase);
+
+        if (requestCherishBall && string.IsNullOrWhiteSpace(forceContainer))
+        {
+            // 若显式要求贵重球礼物（如 Wolfe 炽焰咆哮虎 / Wei Chyr 轰擂金刚猩），优先检索 PK9/PK8 配信
+            containerPlans = containerPlans
+                .OrderByDescending(x => x.format == "PK9")
+                .ThenByDescending(x => x.format == "PK8")
+                .ToList();
+        }
+
+        string vaultHonorMode = GetVaultHonorMode(normalizedHonorMode, desiredCompetitiveSet.Shiny);
+
         foreach (var (targetSav, containerFormat) in containerPlans)
         {
+            if (requestCherishBall)
+            {
+                var giftCandidate = TryGenerateCherishEventGift(
+                    desiredCompetitiveSet, targetSav, containerFormat, requestCherishBall, targetTrainerName, targetLanguage);
+                if (giftCandidate != null)
+                    return giftCandidate;
+            }
+
             if (!hasExplicitBall &&
-                MasterTemplateVault.TryLoadTemplate(baseSet.Species, baseSet.Form, containerFormat, normalizedHonorMode, out var templatePk, out var meta) &&
-                templatePk != null && meta != null)
+                MasterTemplateVault.TryLoadTemplate(baseSet.Species, baseSet.Form, containerFormat, vaultHonorMode, out var templatePk, out var meta) &&
+                templatePk != null && meta != null &&
+                (desiredCompetitiveSet.Shiny || !meta.IsShiny) &&
+                !(normalizedHonorMode == "HighestHonor" && IsCxdOriginEligible(baseSet.Species, baseSet.Form) && meta.OriginVersion != GameVersion.CXD) &&
+                !(normalizedHonorMode == "HighestHonor" && IsNgcFullAttendanceSpecies(baseSet.Species, baseSet.Form) && !meta.HasEarthRibbon) &&
+                !(desiredCompetitiveSet.Shiny && !meta.IsShiny && !IsNgcFullAttendanceSpecies(baseSet.Species, baseSet.Form)))
             {
                 uint templatePid = templatePk.PID;
                 ushort templateTid = templatePk.TID16;
@@ -134,9 +407,11 @@ public static class CollectorEngine
                 bool rerolled = IdentityReroller.RerollUniqueIdentity(templatePk, templatePid, templateTid);
                 ApplyModernCompetitiveBuild(templatePk, desiredCompetitiveSet);
 
-                if (rerolled && new LegalityAnalysis(templatePk).Valid)
+                if (rerolled)
                 {
-                    return ScoreCandidate(templatePk, templatePk.Version, containerFormat, fromMasterVault: true);
+                    ApplyTargetHandlerProfile(templatePk, targetTrainerName, targetLanguage);
+                    if (new LegalityAnalysis(templatePk).Valid)
+                        return ScoreCandidate(templatePk, templatePk.Version, containerFormat, fromMasterVault: true);
                 }
             }
 
@@ -149,7 +424,8 @@ public static class CollectorEngine
                     continue;
 
                 var probeSav = CreateFreshNoaSave(originVer);
-                if (!probeSav.Personal.IsPresentInGame(baseSet.Species, baseSet.Form))
+                bool canBirthInOrigin = TryResolveBirthInOrigin(probeSav, baseSet.Species, baseSet.Form, desiredCompetitiveSet.Shiny, out _, out _, out _);
+                if (!canBirthInOrigin)
                     continue;
 
                 var shinyAttempts = BuildShinyAttempts(originVer, desiredCompetitiveSet.Shiny, normalizedHonorMode);
@@ -190,14 +466,15 @@ public static class CollectorEngine
                     MasterTemplateVault.SaveTemplate(
                         pk: bestForContainer.Pokemon,
                         containerFormat: containerFormat,
-                        honorMode: normalizedHonorMode,
+                        honorMode: vaultHonorMode,
                         hasEarthRibbon: bestForContainer.HasEarthRibbon,
                         ribbonCount: bestForContainer.RibbonAndMarkCount,
                         score: bestForContainer.Score
                     );
                 }
 
-                return bestForContainer;
+                ApplyTargetHandlerProfile(bestForContainer.Pokemon, targetTrainerName, targetLanguage);
+                return ScoreCandidate(bestForContainer.Pokemon, bestForContainer.Pokemon.Version, containerFormat, bestForContainer.FromMasterVault);
             }
         }
 
@@ -220,13 +497,14 @@ public static class CollectorEngine
                 MasterTemplateVault.SaveTemplate(
                     pk: fallback.Pokemon,
                     containerFormat: lastFormat,
-                    honorMode: normalizedHonorMode,
+                    honorMode: vaultHonorMode,
                     hasEarthRibbon: fallback.HasEarthRibbon,
                     ribbonCount: fallback.RibbonAndMarkCount,
                     score: fallback.Score
                 );
             }
-            return fallback;
+            ApplyTargetHandlerProfile(fallback.Pokemon, targetTrainerName, targetLanguage);
+            return ScoreCandidate(fallback.Pokemon, fallback.Pokemon.Version, lastFormat, fallback.FromMasterVault);
         }
 
         var rawLegalRes = lastSav.GetLegalFromSet(desiredCompetitiveSet);
@@ -246,14 +524,17 @@ public static class CollectorEngine
                 : throw new ArgumentException($"无效的全国图鉴编号: {species}");
 
             var (targetSav, containerFormat) = ResolveTargetSaves(species, form, null).First();
-            if (MasterTemplateVault.TryLoadTemplate(species, form, containerFormat, honorMode, out _, out var existingMeta) && existingMeta != null)
+            string normalizedMode = string.Equals(honorMode, "ForceShiny", StringComparison.OrdinalIgnoreCase) ? "ForceShiny" : "HighestHonor";
+            string vaultKeyMode = GetVaultHonorMode(normalizedMode, true);
+            if (MasterTemplateVault.TryLoadTemplate(species, form, containerFormat, vaultKeyMode, out _, out var existingMeta) && existingMeta != null &&
+                !(normalizedMode == "HighestHonor" && IsCxdOriginEligible(species, form) && existingMeta.OriginVersion != GameVersion.CXD))
             {
                 return (true, "已存在母版，跳过", existingMeta);
             }
 
             string showdown = $"{speciesName}\nLevel: 100\nShiny: Yes";
-            var res = GenerateBest(showdown, containerFormat, honorMode);
-            MasterTemplateVault.TryLoadTemplate(species, form, containerFormat, honorMode, out _, out var savedMeta);
+            var res = GenerateBest(showdown, containerFormat, normalizedMode);
+            MasterTemplateVault.TryLoadTemplate(species, form, containerFormat, vaultKeyMode, out _, out var savedMeta);
             return (true, $"已构建 {res.OriginDescription} ({res.RibbonAndMarkCount} 奖章)", savedMeta);
         }
         catch (Exception ex)
@@ -346,25 +627,69 @@ public static class CollectorEngine
     {
         try
         {
+            ushort birthSpecies = fullDesiredSet.Species;
+            byte birthForm = fullDesiredSet.Form;
+            bool isCxdShadowBirth = false;
+            if (TryResolveBirthInOrigin(originSav, fullDesiredSet.Species, fullDesiredSet.Form, tryShiny, out var resolvedSp, out var resolvedForm, out isCxdShadowBirth))
+            {
+                birthSpecies = resolvedSp;
+                birthForm = resolvedForm;
+            }
+
+            bool isCxdOrigin = originSav.Version is GameVersion.CXD or GameVersion.XD or GameVersion.COLO;
+            var targetPi = PersonalTable.SV.GetFormEntry(fullDesiredSet.Species, fullDesiredSet.Form);
+            bool effectiveRelaxGender = relaxGenderToAny && !targetPi.OnlyMale && !targetPi.OnlyFemale;
+
             string birthText = BuildOriginBirthShowdownText(
                 fullDesiredSet,
+                birthSpecies,
+                birthForm,
                 explicitBallLine,
                 targetSav.Generation,
                 tryShiny,
                 includeMovesInOriginBirth,
-                relaxGenderToAny
+                effectiveRelaxGender
             );
 
             var birthSet = new ShowdownSet(birthText);
             var legalRes = originSav.GetLegalFromSet(birthSet);
-            if (legalRes.Status != LegalizationResult.Regenerated)
-                return null;
+            PKM? pk = (legalRes.Status == LegalizationResult.Regenerated && legalRes.Created.Species != 0)
+                ? legalRes.Created
+                : null;
 
-            var pk = legalRes.Created;
-            if (pk.Species == 0)
+            // CXD 起源绝不允许静默回退成 LG/E 孵蛋：若 tryShiny=true 被锁闪回退了，直接返回 null 让外部尝试 tryShiny=false
+            if (isCxdOrigin && pk != null && pk.Version != GameVersion.CXD)
+                pk = null;
+
+            // 若 AutoMod 对 XD/Colo 非指定进化或特殊暗黑形态未命中 Shadow，在 !tryShiny 时兜底直取暗黑遭遇确保拿到地球奖章
+            if (pk == null && isCxdOrigin && !tryShiny && isCxdShadowBirth)
+            {
+                var probe = new PK3 { Species = birthSpecies, Form = birthForm, Version = GameVersion.CXD };
+                var shadowEnc = EncounterMovesetGenerator
+                    .GenerateEncounters(probe, originSav, Array.Empty<ushort>(), GameVersion.CXD)
+                    .FirstOrDefault(e => e is EncounterShadow3XD or EncounterShadow3Colo);
+                if (shadowEnc != null)
+                {
+                    pk = shadowEnc.ConvertToPKM(originSav);
+                    if (pk.Species == 0 || pk.Version != GameVersion.CXD)
+                        pk = null;
+                }
+            }
+
+            // 对于非 CXD 的“非闪光/普通孵蛋”遭遇，若显式指定了特定球种但 AutoMod 没拿到该球，尝试从同起源非孵蛋遭遇获取
+            if (pk != null && !isCxdOrigin && !hasExplicitBall && pk.Ball == (byte)Ball.Poke)
+            {
+                var wildUpgraded = TryUpgradeFromPokeBallWildEncounter(originSav, birthSpecies, birthForm, targetSav, fullDesiredSet, tryShiny);
+                if (wildUpgraded != null)
+                    pk = wildUpgraded;
+            }
+
+            if (pk == null)
                 return null;
 
             ApplyTrainerProfileSafely(pk);
+            if (isCxdOrigin)
+                IdentityReroller.RerollUniqueIdentity(pk);
 
             if (pk.GetType() != targetSav.BlankPKM.GetType())
             {
@@ -374,7 +699,29 @@ public static class CollectorEngine
                 pk = converted;
             }
 
-            if (!hasExplicitBall)
+            // 跨世代进化（伊布->仙子伊布/叶伊布/冰伊布、圈圈熊->月月熊、飞天螳螂->劈斧螳螂、惊角鹿->诡角鹿等）
+            if (pk.Species != fullDesiredSet.Species || pk.Form != fullDesiredSet.Form)
+            {
+                pk.Species = fullDesiredSet.Species;
+                pk.Form = fullDesiredSet.Form;
+                pk.ClearNickname();
+                pk.RefreshAbility(pk.AbilityNumber > 0 ? pk.AbilityNumber - 1 : 0);
+            }
+
+            // 必须先补全跨世代特定进化的 FormArgument，再补全 HOME 追踪码，否则 Tracker 会因合法性暂未通过而回滚为 0
+            ApplyRequiredEvolutionFormArgument(pk, birthSpecies);
+            EnsureValidDummyTrackerIfNeeded(pk);
+
+            if (hasExplicitBall)
+            {
+                if (TryParseExplicitBall(explicitBallLine, out var reqBall) && pk.Ball != (byte)reqBall)
+                {
+                    pk.Ball = (byte)reqBall;
+                    if (!new LegalityAnalysis(pk).Valid)
+                        return null;
+                }
+            }
+            else
             {
                 OptimizeRarestThemeMatchingBall(pk);
             }
@@ -383,7 +730,9 @@ public static class CollectorEngine
             MaximizeContestStatsAndFriendship(pk);
             ApplyAllLegalRibbonsAndMarks(pk);
             ApplyModernCompetitiveBuild(pk, fullDesiredSet);
-            EnsureValidDummyTrackerIfNeeded(pk);
+
+            if (tryShiny && !pk.IsShiny)
+                return null;
 
             var la = new LegalityAnalysis(pk);
             if (!la.Valid)
@@ -399,6 +748,8 @@ public static class CollectorEngine
 
     private static string BuildOriginBirthShowdownText(
         ShowdownSet set,
+        ushort birthSpecies,
+        byte birthForm,
         string? explicitBallLine,
         byte targetGen,
         bool tryShiny,
@@ -406,9 +757,11 @@ public static class CollectorEngine
         bool relaxGenderToAny)
     {
         var lines = new List<string>();
-        string speciesName = GameInfo.Strings.Species[set.Species];
-        string formSuffix = string.IsNullOrWhiteSpace(set.FormName) ? "" : $"-{set.FormName}";
-        string genderSuffix = relaxGenderToAny ? "" : set.Gender switch
+        string speciesName = GameInfo.Strings.Species[birthSpecies];
+        string formSuffix = (birthSpecies == set.Species && !string.IsNullOrWhiteSpace(set.FormName)) ? $"-{set.FormName}" : "";
+        var targetFormPi = PersonalTable.SV.GetFormEntry(set.Species, set.Form);
+        int desiredBirthGender = targetFormPi.OnlyMale ? 0 : (targetFormPi.OnlyFemale ? 1 : (set.Gender ?? -1));
+        string genderSuffix = relaxGenderToAny ? "" : desiredBirthGender switch
         {
             1 => " (F)",
             0 => " (M)",
@@ -458,12 +811,28 @@ public static class CollectorEngine
 
         if (set.EVs.Length >= 6)
         {
-            pk.EV_HP = set.EVs[0];
-            pk.EV_ATK = set.EVs[1];
-            pk.EV_DEF = set.EVs[2];
-            pk.EV_SPE = set.EVs[3];
-            pk.EV_SPA = set.EVs[4];
-            pk.EV_SPD = set.EVs[5];
+            int[] evs = { set.EVs[0], set.EVs[1], set.EVs[2], set.EVs[3], set.EVs[4], set.EVs[5] };
+            int evSum = evs.Sum();
+            if (evSum is 508 or 509)
+            {
+                int rem = 510 - evSum;
+                // 优先补到非 0 且 < 252 的属性（避免污染 0Atk/0SpA/0Spe），否则补到 HP/Def/SpD
+                int targetIdx = Array.FindIndex(evs, e => e > 0 && e + rem <= 252);
+                if (targetIdx < 0)
+                {
+                    foreach (int idx in new[] { 0, 2, 5 })
+                    {
+                        if (evs[idx] + rem <= 252) { targetIdx = idx; break; }
+                    }
+                }
+                if (targetIdx >= 0) evs[targetIdx] += rem;
+            }
+            pk.EV_HP = evs[0];
+            pk.EV_ATK = evs[1];
+            pk.EV_DEF = evs[2];
+            pk.EV_SPE = evs[3];
+            pk.EV_SPA = evs[4];
+            pk.EV_SPD = evs[5];
         }
 
         if (set.Nature != Nature.Random && pk.Nature != set.Nature)
@@ -637,7 +1006,7 @@ public static class CollectorEngine
         _ => raw
     };
 
-    private static List<(SaveFile sav, string format)> ResolveTargetSaves(ushort species, byte form, string? forceContainer)
+    private static List<(SaveFile sav, string format)> ResolveTargetSaves(ushort species, byte form, string? forceContainer, string honorMode = "HighestHonor")
     {
         if (!string.IsNullOrWhiteSpace(forceContainer))
         {
@@ -646,7 +1015,7 @@ public static class CollectorEngine
                 "PK8" or "SWSH" => new() { (CreateFreshNoaSave(GameVersion.SW), "PK8") },
                 "PK7" or "USUM" => new() { (CreateFreshNoaSave(GameVersion.UM), "PK7") },
                 "PK9" or "SV"   => new() { (CreateFreshNoaSave(GameVersion.SL), "PK9") },
-                _               => ResolveTargetSaves(species, form, null)
+                _               => ResolveTargetSaves(species, form, null, honorMode)
             };
         }
 
@@ -683,7 +1052,8 @@ public static class CollectorEngine
     private static void ApplyTrainerProfileSafely(PKM pk)
     {
         var laBefore = new LegalityAnalysis(pk);
-        if (pk.FatefulEncounter && laBefore.Valid)
+        bool isEventGift = pk.FatefulEncounter && pk.Version != GameVersion.CXD;
+        if (isEventGift && laBefore.Valid)
             return;
 
         if (pk.OriginalTrainerName == "Noa" && !IsSuspiciousId(pk.DisplayTID) && laBefore.Valid)
@@ -701,10 +1071,11 @@ public static class CollectorEngine
         do { randomTid = (ushort)Random.Shared.Next(1024, 65000); } while (IsSuspiciousId(randomTid));
         do { randomSid = (ushort)Random.Shared.Next(1024, 65000); } while (IsSuspiciousId(randomSid));
 
+        bool wasShiny = pk.IsShiny;
         pk.TID16 = randomTid;
         pk.SID16 = randomSid;
 
-        if (pk.IsShiny)
+        if (wasShiny)
         {
             uint pidXor = (pk.PID >> 16) ^ (pk.PID & 0xFFFF) ^ pk.TID16;
             pk.SID16 = (ushort)(pidXor ^ 1);
@@ -716,10 +1087,13 @@ public static class CollectorEngine
             pk.OriginalTrainerGender = 0;
             if (!new LegalityAnalysis(pk).Valid)
             {
-                pk.OriginalTrainerName = origOT;
-                pk.OriginalTrainerGender = origGender;
                 pk.TID16 = origTid;
                 pk.SID16 = origSid;
+                if (!new LegalityAnalysis(pk).Valid)
+                {
+                    pk.OriginalTrainerName = origOT;
+                    pk.OriginalTrainerGender = origGender;
+                }
             }
         }
     }
@@ -779,6 +1153,97 @@ public static class CollectorEngine
         var lines = showdownText.Split('\n').ToList();
         lines.Add(ivLine);
         return string.Join("\n", lines);
+    }
+
+    private static bool TryParseExplicitBall(string? explicitBallLine, out Ball ball)
+    {
+        ball = Ball.None;
+        if (string.IsNullOrWhiteSpace(explicitBallLine)) return false;
+        string raw = explicitBallLine.Replace("Ball:", "", StringComparison.OrdinalIgnoreCase)
+            .Replace("Ball", "", StringComparison.OrdinalIgnoreCase)
+            .Trim();
+        return Enum.TryParse<Ball>(raw, true, out ball) && ball != Ball.None;
+    }
+
+    private static PKM? TryUpgradeFromPokeBallWildEncounter(
+        SaveFile originSav,
+        ushort birthSpecies,
+        byte birthForm,
+        SaveFile targetSav,
+        ShowdownSet fullDesiredSet,
+        bool tryShiny)
+    {
+        try
+        {
+            var probe = originSav.BlankPKM.Clone();
+            probe.Species = birthSpecies;
+            probe.Form = birthForm;
+            probe.Version = originSav.Version;
+
+            var nonEggEncs = EncounterMovesetGenerator
+                .GenerateEncounters(probe, originSav, Array.Empty<ushort>(), originSav.Version)
+                .Where(e => !e.GetType().Name.StartsWith("EncounterEgg", StringComparison.Ordinal))
+                .ToList();
+
+            foreach (var enc in nonEggEncs)
+            {
+                if (tryShiny && enc.Shiny == Shiny.Never)
+                    continue;
+
+                var candidate = enc.ConvertToPKM(originSav);
+                if (candidate.Species == 0 || candidate.Version != originSav.Version)
+                    continue;
+
+                if (tryShiny && !candidate.IsShiny)
+                {
+                    candidate.SetShiny();
+                    if (!new LegalityAnalysis(candidate).Valid)
+                    {
+                        IdentityReroller.RerollUniqueIdentity(candidate);
+                    }
+                }
+
+                var pi = PersonalTable.SV.GetFormEntry(fullDesiredSet.Species, fullDesiredSet.Form);
+                if (!pi.Genderless)
+                {
+                    byte desiredG = pi.OnlyMale ? (byte)0 : (pi.OnlyFemale ? (byte)1 : (byte)(fullDesiredSet.Gender ?? (pi.OnlyFemale ? 1 : 0)));
+                    if (candidate.Gender != desiredG)
+                        candidate.SetGender(desiredG);
+                }
+
+                // 检查进化前合法且能在目标端进化
+                var testTarget = candidate.GetType() != targetSav.BlankPKM.GetType()
+                    ? EntityConverter.ConvertToType(candidate, targetSav.BlankPKM.GetType(), out _)
+                    : candidate.Clone();
+                if (testTarget == null) continue;
+
+                if (testTarget.Species != fullDesiredSet.Species || testTarget.Form != fullDesiredSet.Form)
+                {
+                    testTarget.Species = fullDesiredSet.Species;
+                    testTarget.Form = fullDesiredSet.Form;
+                    testTarget.ClearNickname();
+                    testTarget.RefreshAbility(testTarget.AbilityNumber > 0 ? testTarget.AbilityNumber - 1 : 0);
+                }
+                ApplyRequiredEvolutionFormArgument(testTarget, birthSpecies);
+                EnsureValidDummyTrackerIfNeeded(testTarget);
+                OptimizeRarestThemeMatchingBall(testTarget);
+
+                if (testTarget.Ball != (byte)Ball.Poke &&
+                    BallRarityRank.GetValueOrDefault((Ball)testTarget.Ball, 10) > BallRarityRank[Ball.Poke] &&
+                    new LegalityAnalysis(testTarget).Valid &&
+                    (!tryShiny || testTarget.IsShiny))
+                {
+                    // Return the pre-converted origin candidate with optimal legal ball applied if legal in origin
+                    candidate.Ball = testTarget.Ball;
+                    return new LegalityAnalysis(candidate).Valid ? candidate : null;
+                }
+            }
+        }
+        catch
+        {
+            // 回退默认遭遇
+        }
+        return null;
     }
 
     private static void OptimizeRarestThemeMatchingBall(PKM pk)
@@ -908,12 +1373,63 @@ public static class CollectorEngine
     {
         RibbonApplicator.SetAllValidRibbons(pk);
 
+        // 1. 逐项尝试所有非证章类历代奖章（含地球奖章 RibbonNational、洗翠 RibbonHisui、BDSP 璀璨之星、伽勒尔/帕底亚冠军、对战塔大师等）
+        var ribbonList = RibbonInfo.GetRibbonInfo(pk);
+        foreach (var r in ribbonList)
+        {
+            if (r.HasRibbon)
+                continue;
+
+            if (r.Type == RibbonValueType.Byte)
+            {
+                byte orig = Convert.ToByte(ReflectUtil.GetValue(pk, r.Name) ?? 0);
+                byte maxCount = r.Name.Contains("Contest", StringComparison.Ordinal) ? (byte)40 : (byte)8;
+                for (byte v = maxCount; v >= 1; v--)
+                {
+                    ReflectUtil.SetValue(pk, r.Name, v);
+                    if (new LegalityAnalysis(pk).Valid)
+                        break;
+                    if (v == 1)
+                        ReflectUtil.SetValue(pk, r.Name, orig);
+                }
+            }
+            else if (!r.Name.StartsWith("RibbonMark", StringComparison.Ordinal))
+            {
+                ReflectUtil.SetValue(pk, r.Name, true);
+                if (!new LegalityAnalysis(pk).Valid)
+                    ReflectUtil.SetValue(pk, r.Name, false);
+            }
+        }
+
+        // 2. 朱紫可并发获取的 4 项后天证章
         if (pk is IRibbonSetMark9 mark9)
         {
             TryEnableMark(() => mark9.RibbonMarkJumbo = true, () => mark9.RibbonMarkJumbo = false, pk);
             TryEnableMark(() => mark9.RibbonMarkPartner = true, () => mark9.RibbonMarkPartner = false, pk);
             TryEnableMark(() => mark9.RibbonMarkGourmand = true, () => mark9.RibbonMarkGourmand = false, pk);
             TryEnableMark(() => mark9.RibbonMarkItemfinder = true, () => mark9.RibbonMarkItemfinder = false, pk);
+        }
+
+        // 3. 若为 8/9 世代原生野外遭遇且尚未携带任何野生证章，尝试常见高价值野生证章
+        if (pk.Generation >= 8)
+        {
+            bool hasWildMark = RibbonInfo.GetRibbonInfo(pk)
+                .Any(r => r.HasRibbon && r.Name.StartsWith("RibbonMark", StringComparison.Ordinal) &&
+                          r.Name is not ("RibbonMarkJumbo" or "RibbonMarkPartner" or "RibbonMarkGourmand" or "RibbonMarkItemfinder"));
+            if (!hasWildMark)
+            {
+                foreach (var markName in new[] { "RibbonMarkRare", "RibbonMarkDestiny", "RibbonMarkAlpha", "RibbonMarkTitan", "RibbonMarkMini" })
+                {
+                    var prop = RibbonInfo.GetRibbonInfo(pk).FirstOrDefault(r => r.Name == markName);
+                    if (prop != null && !prop.HasRibbon)
+                    {
+                        ReflectUtil.SetValue(pk, markName, true);
+                        if (new LegalityAnalysis(pk).Valid)
+                            break;
+                        ReflectUtil.SetValue(pk, markName, false);
+                    }
+                }
+            }
         }
     }
 
@@ -922,6 +1438,25 @@ public static class CollectorEngine
         enable();
         if (!new LegalityAnalysis(pk).Valid)
             revert();
+    }
+
+    private static void ApplyRequiredEvolutionFormArgument(PKM pk, ushort birthSpecies)
+    {
+        if (pk is IFormArgument fa && pk.Species != birthSpecies)
+        {
+            uint minArg = pk.Species switch
+            {
+                899 => 20,  // 诡角鹿 (屏障猛攻20次)
+                979 => 20,  // 弃世猴 (愤怒之拳20次)
+                983 => 3,   // 仆斩将军 (击败3只持有领袖之证的劈斩司令)
+                904 => 20,  // 万针鱼 (毒千针20次)
+                902 => 294, // 幽尾玄鱼
+                867 => 49,  // 死神板
+                _ => 0
+            };
+            if (fa.FormArgument < minArg)
+                fa.FormArgument = minArg;
+        }
     }
 
     private static void EnsureValidDummyTrackerIfNeeded(PKM pk)
@@ -933,6 +1468,100 @@ public static class CollectorEngine
                 homeTrack.Tracker = 0;
         }
     }
+
+    private static CollectorResult? TryGenerateCherishEventGift(
+        ShowdownSet fullDesiredSet,
+        SaveFile targetSav,
+        string containerFormat,
+        bool requireCherish,
+        string? targetTrainerName,
+        string? targetLanguage)
+    {
+        try
+        {
+            var probe = targetSav.BlankPKM.Clone();
+            probe.Species = fullDesiredSet.Species;
+            probe.Form = fullDesiredSet.Form;
+            var gifts = EncounterMovesetGenerator
+                .GenerateEncounters(probe, targetSav, Array.Empty<ushort>())
+                .OfType<MysteryGift>()
+                .Where(g => g.FixedBall == Ball.Cherish)
+                .ToList();
+
+            foreach (var gift in gifts)
+            {
+                if (fullDesiredSet.Shiny && !gift.IsShiny)
+                    continue;
+
+                var pk = gift.ConvertToPKM(targetSav);
+                if (pk.Species == 0) continue;
+
+                MaximizeSizeScalarsSafely(pk);
+                MaximizeContestStatsAndFriendship(pk);
+                ApplyAllLegalRibbonsAndMarks(pk);
+                ApplyModernCompetitiveBuild(pk, fullDesiredSet);
+                ApplyTargetHandlerProfile(pk, targetTrainerName, targetLanguage);
+
+                if (new LegalityAnalysis(pk).Valid)
+                    return ScoreCandidate(pk, pk.Version, containerFormat, fromMasterVault: false);
+            }
+        }
+        catch
+        {
+            // 回退至常规生成
+        }
+        return null;
+    }
+
+    private static void ApplyTargetHandlerProfile(PKM pk, string? targetTrainerName, string? targetLanguage)
+    {
+        string htName = string.IsNullOrWhiteSpace(targetTrainerName) ? "PKHeX" : targetTrainerName.Trim();
+        LanguageID htLang = ParseLanguageId(targetLanguage);
+
+        if (pk.Format < 6) return;
+
+        // 若目标训练家与 OT 不同或为跨世代传入个体，将当前持有训练家 (HT) 设为目标存档并清空 HT 记忆，确保在对应存档或空白 PKHeX 下 100% 绿勾
+        if (pk.CurrentHandler == 1 || !string.Equals(pk.OriginalTrainerName, htName, StringComparison.Ordinal))
+        {
+            string origHt = pk.HandlingTrainerName;
+            byte origHandler = pk.CurrentHandler;
+            byte origHtLang = pk is IHandlerLanguage hl0 ? hl0.HandlingTrainerLanguage : (byte)0;
+
+            pk.CurrentHandler = 1;
+            pk.HandlingTrainerName = htName;
+            if (pk is IHandlerLanguage hl)
+                hl.HandlingTrainerLanguage = (byte)htLang;
+            if (pk is IMemoryHT mem)
+            {
+                mem.HandlingTrainerMemory = 0;
+                mem.HandlingTrainerMemoryIntensity = 0;
+                mem.HandlingTrainerMemoryFeeling = 0;
+                mem.HandlingTrainerMemoryVariable = 0;
+            }
+            pk.HandlingTrainerFriendship = pk.CurrentFriendship;
+
+            if (!new LegalityAnalysis(pk).Valid)
+            {
+                pk.CurrentHandler = origHandler;
+                pk.HandlingTrainerName = origHt;
+                if (pk is IHandlerLanguage hlRev)
+                    hlRev.HandlingTrainerLanguage = origHtLang;
+            }
+        }
+    }
+
+    private static LanguageID ParseLanguageId(string? raw) => (raw ?? "").Trim().ToUpperInvariant() switch
+    {
+        "CHS" or "ZH-CN" or "CHINESES" => LanguageID.ChineseS,
+        "CHT" or "ZH-TW" or "CHINESET" => LanguageID.ChineseT,
+        "JPN" or "JA" or "JAPANESE"     => LanguageID.Japanese,
+        "KOR" or "KO" or "KOREAN"       => LanguageID.Korean,
+        "FRE" or "FR" or "FRENCH"       => LanguageID.French,
+        "GER" or "DE" or "GERMAN"       => LanguageID.German,
+        "ITA" or "IT" or "ITALIAN"      => LanguageID.Italian,
+        "SPA" or "ES" or "SPANISH"      => LanguageID.Spanish,
+        _                               => LanguageID.English
+    };
 
     private static CollectorResult ScoreCandidate(PKM pk, GameVersion actualOriginVer, string containerFormat, bool fromMasterVault)
     {

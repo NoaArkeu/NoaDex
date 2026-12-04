@@ -1,4 +1,5 @@
 using PKHeX.Core;
+using PKHeX.Core.AutoMod;
 
 namespace PkGenerator.Engine;
 
@@ -11,7 +12,9 @@ public static class IdentityReroller
 {
     public static bool RerollUniqueIdentity(PKM pk, uint? avoidPid = null, ushort? avoidTid = null)
     {
-        if (pk.FatefulEncounter)
+        // 仅真正配信礼物锁身份；XD 暗黑净化精灵（虽带 FatefulEncounter 标志）仍允许独立重铸 XDRNG 身份
+        bool isEventGift = pk.FatefulEncounter && pk.Version != GameVersion.CXD;
+        if (isEventGift)
         {
             RerollTrackerOnly(pk);
             return new LegalityAnalysis(pk).Valid;
@@ -37,6 +40,9 @@ public static class IdentityReroller
         int[] origIvs = { pk.IV_HP, pk.IV_ATK, pk.IV_DEF, pk.IV_SPE, pk.IV_SPA, pk.IV_SPD };
         byte origGender = pk.Gender;
         Nature origNature = pk.Nature;
+        bool[] origHt = pk is IHyperTrain ht0
+            ? new[] { ht0.HT_HP, ht0.HT_ATK, ht0.HT_DEF, ht0.HT_SPE, ht0.HT_SPA, ht0.HT_SPD }
+            : Array.Empty<bool>();
 
         var origAnalysis = new LegalityAnalysis(pk);
         var origPidType = origAnalysis.Info.PIDIV.Type;
@@ -45,8 +51,104 @@ public static class IdentityReroller
         var pi = pk.PersonalInfo;
         bool wantShiny = pk.IsShiny;
         byte targetGender = pk.Gender;
+        bool mustPreserveNature = pk.Format < 8;
 
-        for (int attempt = 0; attempt < 4000; attempt++)
+        // XD 开局伊布家族（EncounterStatic3XD）闪光需关联 TID/SID 与 XDRNG，重生成全新独立 TID/PID
+        if (isCxd && origAnalysis.EncounterMatch is EncounterStatic3XD)
+        {
+            var cxdSav = BlankSaveFile.Get(GameVersion.CXD, pk.OriginalTrainerName, (LanguageID)pk.Language);
+            cxdSav.Gender = 0;
+            ushort birthSp = origAnalysis.EncounterMatch.Species;
+            string birthName = GameInfo.Strings.Species[birthSp];
+            string gTag = targetGender == 1 ? " (F)" : (targetGender == 0 ? " (M)" : "");
+            string sTag = wantShiny ? "\nShiny: Yes" : "";
+            string nTag = (mustPreserveNature && origNature != Nature.Random) ? $"\n{origNature} Nature" : "";
+
+            for (int i = 0; i < 8; i++)
+            {
+                ushort tidTry = GenerateRandomValidId(origTid);
+                ushort sidTry = GenerateRandomValidId(null);
+                cxdSav.TID16 = tidTry;
+                cxdSav.SID16 = sidTry;
+                var lres = cxdSav.GetLegalFromSet(new ShowdownSet($"{birthName}{gTag}\nLevel: 100{sTag}{nTag}"));
+                if (lres.Status != LegalizationResult.Regenerated) continue;
+                var fresh = lres.Created;
+                if (fresh.Version != GameVersion.CXD || fresh.PID == origPid || (avoidPid.HasValue && fresh.PID == avoidPid.Value))
+                    continue;
+                if (mustPreserveNature && fresh.Nature != origNature)
+                    continue;
+
+                pk.PID = fresh.PID;
+                pk.EncryptionConstant = fresh.PID;
+                pk.TID16 = fresh.TID16;
+                pk.SID16 = fresh.SID16;
+                pk.Gender = fresh.Gender;
+                pk.IV_HP = fresh.IV_HP;
+                pk.IV_ATK = fresh.IV_ATK;
+                pk.IV_DEF = fresh.IV_DEF;
+                pk.IV_SPE = fresh.IV_SPE;
+                pk.IV_SPA = fresh.IV_SPA;
+                pk.IV_SPD = fresh.IV_SPD;
+                pk.Nature = fresh.Nature;
+                pk.StatAlignment = fresh.Nature;
+                ClearImpossibleHyperTrainFlags(pk);
+                RerollTrackerOnly(pk);
+
+                if (new LegalityAnalysis(pk).Valid && pk.IsShiny == wantShiny)
+                    return true;
+            }
+            RestoreOriginalIdentity(pk, origPid, origEc, origTid, origSid, origIvs, origGender, origNature, origHt);
+        }
+
+        // 优先使用原生遭遇重生成（完美绕过 XD/Colosseum 队锁如暗黑夜巡灵等）
+        if (isCxd && origAnalysis.EncounterMatch is EncounterShadow3XD or EncounterShadow3Colo)
+        {
+            var enc = origAnalysis.EncounterMatch;
+            var cxdSav = BlankSaveFile.Get(GameVersion.CXD, pk.OriginalTrainerName, (LanguageID)pk.Language);
+            for (int i = 0; i < 40; i++)
+            {
+                ushort tidTry = GenerateRandomValidId(origTid);
+                ushort sidTry = GenerateRandomValidId(null);
+                cxdSav.TID16 = tidTry;
+                cxdSav.SID16 = sidTry;
+
+                var fresh = enc.ConvertToPKM(cxdSav);
+                if (fresh.PID == origPid || (avoidPid.HasValue && fresh.PID == avoidPid.Value))
+                    continue;
+                if (fresh.Gender != targetGender)
+                    continue;
+                if (mustPreserveNature && fresh.Nature != origNature)
+                    continue;
+
+                ushort finalSid = fresh.SID16;
+                if (wantShiny)
+                {
+                    uint xor = (fresh.PID >> 16) ^ (fresh.PID & 0xFFFF) ^ tidTry;
+                    finalSid = (ushort)(xor ^ 1);
+                }
+
+                pk.PID = fresh.PID;
+                pk.EncryptionConstant = fresh.PID;
+                pk.TID16 = tidTry;
+                pk.SID16 = finalSid;
+                pk.IV_HP = fresh.IV_HP;
+                pk.IV_ATK = fresh.IV_ATK;
+                pk.IV_DEF = fresh.IV_DEF;
+                pk.IV_SPE = fresh.IV_SPE;
+                pk.IV_SPA = fresh.IV_SPA;
+                pk.IV_SPD = fresh.IV_SPD;
+                pk.Nature = fresh.Nature;
+                pk.StatAlignment = fresh.Nature;
+                ClearImpossibleHyperTrainFlags(pk);
+                RerollTrackerOnly(pk);
+
+                if (new LegalityAnalysis(pk).Valid && pk.IsShiny == wantShiny)
+                    return true;
+            }
+            RestoreOriginalIdentity(pk, origPid, origEc, origTid, origSid, origIvs, origGender, origNature, origHt);
+        }
+
+        for (int attempt = 0; attempt < 6000; attempt++)
         {
             uint seed = (uint)Random.Shared.NextInt64(1, 0xFFFFFFFF);
             uint newPid;
@@ -58,6 +160,7 @@ public static class IdentityReroller
                 iv1 = (seed >> 16) & 0x7FFF;
                 seed = XDRNG.Next(seed);
                 iv2 = (seed >> 16) & 0x7FFF;
+                seed = XDRNG.Next(seed); // CXD ability slot frame
                 seed = XDRNG.Next(seed);
                 uint pidHigh = seed & 0xFFFF0000;
                 seed = XDRNG.Next(seed);
@@ -78,6 +181,10 @@ public static class IdentityReroller
             }
 
             if (newPid == origPid || (avoidPid.HasValue && newPid == avoidPid.Value))
+                continue;
+
+            Nature derivedNature = (Nature)(newPid % 25);
+            if (mustPreserveNature && derivedNature != origNature)
                 continue;
 
             byte derivedGender = EntityGender.GetFromPIDAndRatio(newPid, pi.Gender);
@@ -107,25 +214,17 @@ public static class IdentityReroller
             pk.IV_SPA = (int)((iv2 >> 5) & 0x1F);
             pk.IV_SPD = (int)((iv2 >> 10) & 0x1F);
 
-            pk.Nature = (Nature)(newPid % 25);
-
+            pk.Nature = derivedNature;
+            pk.StatAlignment = derivedNature;
+            ClearImpossibleHyperTrainFlags(pk);
             RerollTrackerOnly(pk);
 
             if (new LegalityAnalysis(pk).Valid)
                 return true;
         }
 
-        // 若特殊锁定遭遇（如固定 NPC 队锁种子）不允许随意换种子，则尝试仅刷新非规律 TID16 / SID16 与追踪码
-        pk.PID = origPid;
-        pk.EncryptionConstant = origEc;
-        pk.IV_HP = origIvs[0];
-        pk.IV_ATK = origIvs[1];
-        pk.IV_DEF = origIvs[2];
-        pk.IV_SPE = origIvs[3];
-        pk.IV_SPA = origIvs[4];
-        pk.IV_SPD = origIvs[5];
-        pk.Gender = origGender;
-        pk.Nature = origNature;
+        // 若特殊锁定遭遇无法换 PID，至少刷新合法随机 TID16/SID16 与追踪码
+        RestoreOriginalIdentity(pk, origPid, origEc, origTid, origSid, origIvs, origGender, origNature, origHt);
 
         ushort fallbackTid = newTid;
         ushort fallbackSid = newSid;
@@ -148,7 +247,45 @@ public static class IdentityReroller
 
         pk.TID16 = origTid;
         pk.SID16 = origSid;
-        return new LegalityAnalysis(pk).Valid;
+        return (pk.PID != origPid || pk.TID16 != origTid) && new LegalityAnalysis(pk).Valid;
+    }
+
+    private static void ClearImpossibleHyperTrainFlags(PKM pk)
+    {
+        if (pk is not IHyperTrain ht) return;
+        if (pk.IV_HP == 31) ht.HT_HP = false;
+        if (pk.IV_ATK == 31) ht.HT_ATK = false;
+        if (pk.IV_DEF == 31) ht.HT_DEF = false;
+        if (pk.IV_SPE == 31) ht.HT_SPE = false;
+        if (pk.IV_SPA == 31) ht.HT_SPA = false;
+        if (pk.IV_SPD == 31) ht.HT_SPD = false;
+    }
+
+    private static void RestoreOriginalIdentity(
+        PKM pk, uint origPid, uint origEc, ushort origTid, ushort origSid,
+        int[] origIvs, byte origGender, Nature origNature, bool[] origHt)
+    {
+        pk.PID = origPid;
+        pk.EncryptionConstant = origEc;
+        pk.TID16 = origTid;
+        pk.SID16 = origSid;
+        pk.IV_HP = origIvs[0];
+        pk.IV_ATK = origIvs[1];
+        pk.IV_DEF = origIvs[2];
+        pk.IV_SPE = origIvs[3];
+        pk.IV_SPA = origIvs[4];
+        pk.IV_SPD = origIvs[5];
+        pk.Gender = origGender;
+        pk.Nature = origNature;
+        if (pk is IHyperTrain ht && origHt.Length == 6)
+        {
+            ht.HT_HP = origHt[0];
+            ht.HT_ATK = origHt[1];
+            ht.HT_DEF = origHt[2];
+            ht.HT_SPE = origHt[3];
+            ht.HT_SPA = origHt[4];
+            ht.HT_SPD = origHt[5];
+        }
     }
 
     private static bool RerollModernGen5PlusIdentity(PKM pk, ushort newTid, ushort newSid, uint? avoidPid)
@@ -200,7 +337,7 @@ public static class IdentityReroller
         pk.EncryptionConstant = origEc;
         pk.TID16 = origTid;
         pk.SID16 = origSid;
-        return new LegalityAnalysis(pk).Valid;
+        return (pk.PID != origPid || pk.TID16 != origTid) && new LegalityAnalysis(pk).Valid;
     }
 
     private static void RerollTrackerOnly(PKM pk)

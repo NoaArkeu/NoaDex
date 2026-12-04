@@ -62,7 +62,7 @@ app.MapPost("/api/generate", async (HttpContext httpContext, GenerateRequest req
 
         try
         {
-            var result = CollectorEngine.GenerateBest(showdownText, forceContainer, honorMode);
+            var result = CollectorEngine.GenerateBest(showdownText, forceContainer, honorMode, req.TargetTrainerName, req.TargetLanguage);
 
             if (!string.IsNullOrWhiteSpace(exportDir) && Directory.Exists(exportDir))
             {
@@ -190,7 +190,7 @@ app.MapGet("/api/selftest", () =>
         },
         new
         {
-            Name = "测试用例2：沙奈朵（Gen3起源 + 35奖章 + 现代月亮之力配招 + ♀ + 存入母版库）",
+            Name = "测试用例2：沙奈朵（NGC暗黑净化CXD起源 + 地球奖章 + 全奖章PK8 + 现代月亮之力配招 + ♀ + 存入母版库）",
             HonorMode = "HighestHonor",
             Set = """
                   Gardevoir @ Choice Specs
@@ -312,7 +312,7 @@ app.MapGet("/api/selftest", () =>
                           Jolly Nature
                           EVs: 252 Atk / 4 SpD / 252 Spe
                           - Stone Edge
-                          - Crunch
+                          - Knock Off
                           - Earthquake
                           - Ice Punch
                           """;
@@ -364,6 +364,47 @@ app.MapGet("/api/selftest", () =>
         });
     }
 
+    // 测试用例7：全勤跨世代 NGC 净化名单（42+ 枚奖章全贯 + 连续生成 PID/EC/TID 独立校验）
+    try
+    {
+        var ngcSamples = new[] { "Snorlax", "Heracross", "Mamoswine", "Gallade", "Froslass", "Magnezone", "Dusknoir", "Golduck" };
+        var ngcDetails = new List<string>();
+        bool ngcPassed = true;
+
+        foreach (var sp in ngcSamples)
+        {
+            var r1 = CollectorEngine.GenerateBest($"{sp}\nLevel: 100\nShiny: Yes", null, "HighestHonor");
+            var r2 = CollectorEngine.GenerateBest($"{sp}\nLevel: 100\nShiny: Yes", null, "HighestHonor");
+            bool v1 = new LegalityAnalysis(r1.Pokemon).Valid;
+            bool v2 = new LegalityAnalysis(r2.Pokemon).Valid;
+            bool uniq = r1.Pokemon.PID != r2.Pokemon.PID &&
+                        r1.Pokemon.EncryptionConstant != r2.Pokemon.EncryptionConstant &&
+                        r1.Pokemon.TID16 != r2.Pokemon.TID16;
+            int minRibbons = r1.ContainerFormat == "PK9" ? 42 : 37;
+            bool ok = v1 && v2 && uniq && r1.HasEarthRibbon && r2.HasEarthRibbon && r1.RibbonAndMarkCount >= minRibbons && r2.RibbonAndMarkCount >= minRibbons;
+            if (!ok) ngcPassed = false;
+            ngcDetails.Add($"{sp}:{r1.ContainerFormat}/{r1.RibbonAndMarkCount}R/Earth={r1.HasEarthRibbon}/Valid={v1}&{v2}/Uniq={uniq}");
+        }
+
+        if (!ngcPassed) allPassed = false;
+        reports.Add(new
+        {
+            Name = "测试用例7：42枚奖章全贯NGC净化名单（卡比兽/赫拉克罗斯/象牙猪/艾路雷朵/雪妖女/自爆磁怪/黑夜魔灵/哥达鸭）",
+            Passed = ngcPassed,
+            Details = string.Join(" | ", ngcDetails)
+        });
+    }
+    catch (Exception ex)
+    {
+        allPassed = false;
+        reports.Add(new
+        {
+            Name = "测试用例7：42枚奖章全贯NGC净化名单",
+            Passed = false,
+            Error = ex.Message
+        });
+    }
+
     return Results.Ok(new
     {
         AllPassed = allPassed,
@@ -373,9 +414,151 @@ app.MapGet("/api/selftest", () =>
     });
 });
 
+
+// 自动化批量回归校验接口（校验绿勾、球种规则、NGC/远古起源、进化链回溯、32制510满值、独立PID/EC/TID）
+app.MapPost("/api/audit", () =>
+{
+    var sw = System.Diagnostics.Stopwatch.StartNew();
+    var auditCases = new List<(string Group, string Name, string Set, string? ForceContainer, string HonorMode, string? ExpectedOrigin, bool? ExpectedEarth, bool? ExpectedShiny, Ball? ExpectedBall, Ball? ForbiddenBall, int? ExpectedEvSum, bool CheckUnique)>
+    {
+        // A. 伊布家族全进化链（非闪与闪光均走 XD CXD，绝不劫持为贵重球/ORAS孵蛋，且每次独立 TID/PID）
+        ("Eevee-CXD", "Eevee (Non-Shiny)", "Eevee\nLevel: 100", null, "HighestHonor", "CXD", null, false, null, Ball.Cherish, null, true),
+        ("Eevee-CXD", "Eevee (Shiny)", "Eevee\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", null, true, null, Ball.Cherish, null, true),
+        ("Eevee-CXD", "Vaporeon (Shiny)", "Vaporeon\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", null, true, null, Ball.Cherish, null, true),
+        ("Eevee-CXD", "Jolteon (Shiny)", "Jolteon\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", null, true, null, Ball.Cherish, null, false),
+        ("Eevee-CXD", "Flareon (Shiny)", "Flareon\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", null, true, null, Ball.Cherish, null, false),
+        ("Eevee-CXD", "Espeon (Shiny)", "Espeon\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", null, true, null, Ball.Cherish, null, true),
+        ("Eevee-CXD", "Umbreon (Shiny)", "Umbreon\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", null, true, null, Ball.Cherish, null, true),
+        ("Eevee-CXD", "Leafeon (Shiny)", "Leafeon\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", null, true, null, Ball.Cherish, null, true),
+        ("Eevee-CXD", "Glaceon (Shiny)", "Glaceon\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", null, true, null, Ball.Cherish, null, true),
+        ("Eevee-CXD", "Sylveon (Shiny)", "Sylveon\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", null, true, null, Ball.Cherish, null, true),
+
+        // B. 跨世代 NGC 暗黑净化进化链（含 Gen4/8/9 新增进化型 -> 回溯 CXD 拿地球奖章 + 稀有球）
+        ("NGC-Evo", "Ursaluna (Shadow Teddiursa)", "Ursaluna\nAbility: Guts\nLevel: 100\nShiny: Yes\nEVs: 252 HP / 252 Atk / 4 SpD\n- Facade", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, 510, true),
+        ("NGC-Evo", "Kleavor (Shadow Scyther)", "Kleavor\nAbility: Sharpness\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, true),
+        ("NGC-Evo", "Wyrdeer (Colo Stantler)", "Wyrdeer\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, true, null, Ball.Cherish, null, true),
+        ("NGC-Evo", "Annihilape (Shadow Primeape)", "Annihilape\nAbility: Defiant\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Dudunsparce (Colo Dunsparce)", "Dudunsparce\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, true, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Togekiss (Shadow Togepi)", "Togekiss\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Electivire (Shadow Electabuzz)", "Electivire\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Magmortar (Shadow Magmar)", "Magmortar\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Rhyperior (Shadow Rhydon)", "Rhyperior\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Tangrowth (Shadow Tangela)", "Tangrowth\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Lickilicky (Shadow Lickitung)", "Lickilicky\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Honchkrow (Colo Murkrow)", "Honchkrow\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, true, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Mismagius (Colo Misdreavus)", "Mismagius\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, true, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Ambipom (Colo Aipom)", "Ambipom\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, true, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Yanmega (Colo Yanma)", "Yanmega\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, true, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Gliscor (Colo Gligar)", "Gliscor\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, true, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Probopass (Shadow Nosepass)", "Probopass\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Roserade (Shadow Roselia)", "Roserade\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Magnezone (Shadow Magneton)", "Magnezone\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, true),
+        ("NGC-Evo", "Gallade (Shadow Ralts M)", "Gallade\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Froslass (Shadow Snorunt F)", "Froslass\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Mamoswine (Shadow Swinub)", "Mamoswine\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Dusknoir (Shadow Duskull)", "Dusknoir\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Weavile (Colo Sneasel)", "Weavile\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, true, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Snorlax (Shadow Non-Shiny Req)", "Snorlax\nLevel: 100", null, "HighestHonor", "CXD", true, false, null, Ball.Cherish, null, true),
+        ("NGC-Evo", "Tyranitar (Colo Pupitar)", "Tyranitar\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, true, null, Ball.Cherish, null, true),
+
+        // C. 非 CXD 跨世代远古进化（奇麒麟 -> Gen3绿宝石, 仆斩将军 -> Gen5黑2）
+        ("Ancient-Evo", "Farigiraf (Gen3 Girafarig)", "Farigiraf\nLevel: 100\nShiny: Yes", null, "HighestHonor", "E|FR|LG", null, true, null, Ball.Cherish, null, false),
+        ("Ancient-Evo", "Kingambit (Gen5/6 Pawniard)", "Kingambit\nLevel: 100\nShiny: Yes", null, "HighestHonor", "B2|W2|X|Y|OR|AS", null, true, null, Ball.Cherish, null, false),
+
+        // D. 球种约定、不劫持非闪、显式贵重球礼物与 32制/510满值校验
+        ("Ball-Rules", "Rillaboom Non-Shiny (Not Cherish/Not Shiny)", "Rillaboom\nAbility: Grassy Surge\nLevel: 100\n- Fake Out", null, "HighestHonor", null, null, false, null, Ball.Cherish, null, false),
+        ("Ball-Rules", "Incineroar Non-Shiny (Not Cherish/Not Shiny)", "Incineroar\nAbility: Intimidate\nLevel: 100\n- Fake Out", null, "HighestHonor", null, null, false, null, Ball.Cherish, null, false),
+        ("Ball-Rules", "Incineroar Explicit Ball: Cherish (Wolfe WC9)", "Incineroar\nAbility: Intimidate\nLevel: 100\nBall: Cherish\n- Fake Out\n- Flare Blitz\n- Parting Shot\n- Knock Off", null, "HighestHonor", null, null, false, Ball.Cherish, null, null, false),
+        ("Ball-Rules", "Rillaboom Explicit Ball: Cherish (Wei Chyr WC9)", "Rillaboom\nAbility: Grassy Surge\nLevel: 100\nBall: Cherish\n- Fake Out\n- Grassy Glide\n- Wood Hammer\n- High Horsepower", null, "HighestHonor", null, null, false, Ball.Cherish, null, null, false),
+        ("Ball-Rules", "Gengar 32-pt + Gengarite (Not Poke, 510 EVs)", "Gengar @ Gengarite\nAbility: Cursed Body\nLevel: 100\nShiny: Yes\nTimid Nature\nEVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe\n- Shadow Ball\n- Sludge Bomb\n- Perish Song\n- Protect", null, "HighestHonor", null, null, true, null, Ball.Poke, 510, false),
+        ("Ball-Rules", "Gengar Explicit Ball: Moon (HG/SS)", "Gengar\nLevel: 100\nShiny: Yes\nBall: Moon", null, "HighestHonor", "HG|SS", null, true, Ball.Moon, null, null, false),
+        ("Ball-Rules", "Flutter Mane (PK9)", "Flutter Mane @ Booster Energy\nAbility: Protosynthesis\nLevel: 100\nShiny: Yes\nTera Type: Fairy\nTimid Nature\nEVs: 4 HP / 252 SpA / 252 Spe\n- Moonblast\n- Shadow Ball\n- Icy Wind\n- Protect", null, "HighestHonor", "SL|VL", null, true, null, Ball.Poke, 510, false)
+    };
+
+    int passed = 0;
+    var failures = new List<object>();
+    var groupStats = new Dictionary<string, int[]>();
+
+    foreach (var tc in auditCases)
+    {
+        if (!groupStats.TryGetValue(tc.Group, out var gs)) { gs = new int[2]; groupStats[tc.Group] = gs; }
+        gs[0]++;
+        try
+        {
+            var r1 = CollectorEngine.GenerateBest(tc.Set, tc.ForceContainer, tc.HonorMode, "Noa", "ENG");
+            var pk = r1.Pokemon;
+            var la = new LegalityAnalysis(pk);
+            var errs = new List<string>();
+
+            if (!la.Valid) errs.Add($"Invalid: {la.Report().Replace("\n", "; ")}");
+            if (tc.ExpectedOrigin != null && !tc.ExpectedOrigin.Split('|').Any(v => string.Equals(pk.Version.ToString(), v, StringComparison.OrdinalIgnoreCase)))
+                errs.Add($"Origin expected {tc.ExpectedOrigin}, got {pk.Version}");
+            if (tc.ExpectedEarth.HasValue && r1.HasEarthRibbon != tc.ExpectedEarth.Value)
+                errs.Add($"Earth expected {tc.ExpectedEarth.Value}, got {r1.HasEarthRibbon}");
+            if (tc.ExpectedShiny.HasValue && pk.IsShiny != tc.ExpectedShiny.Value)
+                errs.Add($"Shiny expected {tc.ExpectedShiny.Value}, got {pk.IsShiny}");
+            if (tc.ExpectedBall.HasValue && (Ball)pk.Ball != tc.ExpectedBall.Value)
+                errs.Add($"Ball expected {tc.ExpectedBall.Value}, got {(Ball)pk.Ball}");
+            if (tc.ForbiddenBall.HasValue && (Ball)pk.Ball == tc.ForbiddenBall.Value)
+                errs.Add($"Forbidden ball {(Ball)pk.Ball} chosen");
+            if (tc.ExpectedEvSum.HasValue && pk.EVTotal != tc.ExpectedEvSum.Value)
+                errs.Add($"EVSum expected {tc.ExpectedEvSum.Value}, got {pk.EVTotal}");
+
+            if (tc.CheckUnique)
+            {
+                var r2 = CollectorEngine.GenerateBest(tc.Set, tc.ForceContainer, tc.HonorMode, "Noa", "ENG");
+                if (!new LegalityAnalysis(r2.Pokemon).Valid)
+                    errs.Add("2nd generation Invalid");
+                if (r1.Pokemon.PID == r2.Pokemon.PID || r1.Pokemon.EncryptionConstant == r2.Pokemon.EncryptionConstant || r1.Pokemon.TID16 == r2.Pokemon.TID16)
+                    errs.Add($"Identity collision on repeat: R1({r1.Pokemon.PID:X8}/{r1.Pokemon.DisplayTID}) vs R2({r2.Pokemon.PID:X8}/{r2.Pokemon.DisplayTID})");
+            }
+
+            if (errs.Count == 0)
+            {
+                passed++;
+                gs[1]++;
+            }
+            else
+            {
+                failures.Add(new
+                {
+                    tc.Group,
+                    tc.Name,
+                    Origin = pk.Version.ToString(),
+                    Container = r1.ContainerFormat,
+                    Ball = ((Ball)pk.Ball).ToString(),
+                    Shiny = pk.IsShiny,
+                    Ribbons = r1.RibbonAndMarkCount,
+                    Earth = r1.HasEarthRibbon,
+                    OT = pk.OriginalTrainerName,
+                    Reasons = errs
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            failures.Add(new { tc.Group, tc.Name, Reasons = new[] { ex.Message } });
+        }
+    }
+
+    sw.Stop();
+    int total = auditCases.Count;
+    return Results.Ok(new
+    {
+        Total = total,
+        Passed = passed,
+        Failed = total - passed,
+        PassRate = $"{(passed * 100.0 / total):F1}%",
+        ElapsedMs = sw.ElapsedMilliseconds,
+        VaultTemplatesCount = MasterTemplateVault.Count,
+        GroupSummary = groupStats.ToDictionary(kv => kv.Key, kv => $"{kv.Value[1]}/{kv.Value[0]}"),
+        Failures = failures
+    });
+});
+
 app.MapGet("/api/health", () => Results.Ok(new { status = "healthy", vaultCount = MasterTemplateVault.Count, time = DateTime.UtcNow }));
 
 app.Run("http://0.0.0.0:8080");
 
-record GenerateRequest(string Text, string? ForceContainer = null, string? HonorMode = null);
+record GenerateRequest(string Text, string? ForceContainer = null, string? HonorMode = null, string? TargetTrainerName = null, string? TargetLanguage = null);
 record PrebuildRequest(ushort StartSpecies = 1, ushort EndSpecies = 1025, string? HonorMode = null);
