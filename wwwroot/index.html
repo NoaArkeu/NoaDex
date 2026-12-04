@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PKHeX 极品传世宝可梦秒出器 (Noa 定制版)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0b1120; color: #f8fafc; max-width: 820px; margin: 36px auto; padding: 0 20px; }
+    h1 { font-size: 1.5rem; margin-bottom: 6px; color: #38bdf8; }
+    p.sub { color: #94a3b8; font-size: 0.9rem; margin-bottom: 18px; line-height: 1.5; }
+    .options { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 14px; background: #1e293b; padding: 12px 16px; border-radius: 10px; border: 1px solid #334155; align-items: center; }
+    select, button { padding: 9px 14px; border-radius: 8px; border: 1px solid #475569; font-size: 0.92rem; }
+    select { background: #0f172a; color: #f8fafc; }
+    textarea { width: 100%; height: 270px; background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 10px; padding: 14px; font-family: ui-monospace, monospace; font-size: 0.92rem; box-sizing: border-box; resize: vertical; }
+    textarea:focus { outline: none; border-color: #38bdf8; }
+    .actions { display: flex; gap: 12px; margin-top: 14px; }
+    button.primary { background: linear-gradient(135deg, #0284c7, #2563eb); color: white; border: none; font-weight: 600; cursor: pointer; flex: 1; }
+    button.primary:hover { opacity: 0.92; }
+    button.secondary { background: #334155; color: #e2e8f0; border: none; cursor: pointer; }
+    .status { margin-top: 16px; padding: 14px; border-radius: 8px; display: none; white-space: pre-wrap; font-size: 0.9rem; line-height: 1.6; }
+    .status.ok { display: block; background: #064e3b; border: 1px solid #10b981; color: #a7f3d0; }
+    .status.err { display: block; background: #7f1d1d; border: 1px solid #ef4444; color: #fecaca; }
+  </style>
+</head>
+<body>
+  <h1>🏆 PKHeX 极品传世宝可梦秒出器</h1>
+  <p class="sub">
+    自动路由：<b>剑盾 (.pk8) → 究极日月 (.pk7 走银行) → 朱紫 (.pk9)</b> 完美规避 HOME 追踪码<br/>
+    内置规则：NGC竞技场/最古老起源优先 · 稀有主题配球 · 优先 ♀ · 最大体型(255) · 智能 0攻/0特攻 · 满PP/满亲密/合法全奖章 · OT: Noa(♀)
+  </p>
+
+  <div class="options">
+    <div>
+      <label for="forceContainer">导出格式策略：</label>
+      <select id="forceContainer">
+        <option value="" selected>🛡️ 智能防追踪码路由（推荐：PK8 → PK7 → PK9）</option>
+        <option value="PK8">强制剑/盾格式 (.pk8)</option>
+        <option value="PK7">强制究极日月格式 (.pk7)</option>
+        <option value="PK9">强制朱/紫格式 (.pk9)</option>
+      </select>
+    </div>
+  </div>
+
+  <textarea id="input" placeholder="Tyranitar @ Assault Vest&#10;Ability: Sand Stream&#10;Level: 100&#10;Shiny: Yes&#10;Tera Type: Flying&#10;Adamant Nature&#10;EVs: 252 HP / 252 Atk / 4 SpD&#10;- Rock Slide&#10;- Knock Off&#10;- Low Kick&#10;- Tera Blast"></textarea>
+
+  <div class="actions">
+    <button class="secondary" onclick="pasteFromClipboard()">📋 粘贴剪贴板</button>
+    <button class="primary" onclick="generate()">⚡ 一键生成极品绿勾文件</button>
+  </div>
+
+  <div id="status" class="status"></div>
+
+  <script>
+    async function pasteFromClipboard() {
+      try {
+        document.getElementById('input').value = await navigator.clipboard.readText();
+      } catch (e) {
+        showStatus('浏览器限制自动读取剪贴板，请直接在框内按 Ctrl+V / 粘贴', true);
+      }
+    }
+
+    async function generate() {
+      const text = document.getElementById('input').value;
+      const forceContainer = document.getElementById('forceContainer').value || null;
+      const statusEl = document.getElementById('status');
+      statusEl.className = 'status';
+
+      try {
+        const res = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, forceContainer })
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          showStatus('❌ ' + (err.error || '生成失败'), true);
+          return;
+        }
+
+        const disposition = res.headers.get('Content-Disposition') || '';
+        const match = disposition.match(/filename="?([^"]+)"?/);
+        const filename = match ? match[1] : 'pokemon.pk8';
+        const summaryRaw = res.headers.get('X-Pk-Summary');
+        const summary = summaryRaw ? decodeURIComponent(summaryRaw) : '';
+
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+
+        showStatus(`✅ 100% 绿勾合法校验通过！\n📦 已下载：${filename}\n📊 履历详情：\n${summary}`, false);
+      } catch (err) {
+        showStatus('❌ 网络或服务异常：' + err.message, true);
+      }
+    }
+
+    function showStatus(msg, isErr) {
+      const el = document.getElementById('status');
+      el.textContent = msg;
+      el.className = 'status ' + (isErr ? 'err' : 'ok');
+    }
+  </script>
+</body>
+</html>
