@@ -76,9 +76,18 @@ public static class CollectorEngine
         ["RibbonMarkItemfinder"] = 200    // A: 物拾之证
     };
 
+    // 合法但名称以 "ite" 结尾的常规对战道具白名单（防止与 Mega 进化石混淆）
+    private static readonly HashSet<string> ValidIteItems = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Eviolite", "Magnet", "White Herb", "Never-Melt Ice", "Miracle Seed"
+    };
+
     public static CollectorResult GenerateBest(string rawShowdownText, string? forceContainer = null)
     {
-        var baseSet = new ShowdownSet(rawShowdownText);
+        // 预处理：自动兼容《宝可梦 冠军》32 制努力值点数与专属 Mega 进化石替换
+        string normalizedText = NormalizeChampionsFormat(rawShowdownText);
+
+        var baseSet = new ShowdownSet(normalizedText);
         if (baseSet.Species == 0)
             throw new ArgumentException("无法识别宝可梦物种名称，请检查格式。");
 
@@ -86,7 +95,7 @@ public static class CollectorEngine
         var (targetSav, containerFormat) = ResolveTargetSave(baseSet.Species, baseSet.Form, forceContainer);
 
         // 第二步：注入「能是 ♀ 就 ♀」与「智能攻防 0V 优化（特攻手 0 攻 5V / 物攻手 0 特攻）」
-        string processedText = EnforceFemaleIfPossible(rawShowdownText, baseSet.Species, baseSet.Form);
+        string processedText = EnforceFemaleIfPossible(normalizedText, baseSet.Species, baseSet.Form);
         processedText = InjectSmartIVsIfNotSpecified(processedText, baseSet);
 
         var candidates = new List<CollectorResult>();
@@ -164,6 +173,109 @@ public static class CollectorEngine
     }
 
     /// <summary>
+    /// 兼容《宝可梦 冠军（Pokémon Champions）》机制：
+    /// 1. 自动识别 32 制点数（P=0 -> 0 EV; P>=1 -> 8P-4 EV）并规范化至总和 <= 510；
+    /// 2. 自动将正作非法的 Mega 进化石（如 Gengarite / Tatsugirinite / 耿鬼进化石）替换为合法对战道具。
+    /// </summary>
+    public static string NormalizeChampionsFormat(string rawText)
+    {
+        var lines = rawText.Split('\n').Select(l => l.TrimEnd('\r')).ToList();
+        if (lines.Count == 0) return rawText;
+
+        // 1. 首行携带道具检测：替换 Mega 进化石为正作合规道具
+        string firstLine = lines[0].Trim();
+        if (firstLine.Contains('@'))
+        {
+            var parts = firstLine.Split('@', 2);
+            string speciesPart = parts[0].Trim();
+            string itemPart = parts[1].Trim();
+
+            bool isMegaStone =
+                itemPart.Contains("进化石", StringComparison.OrdinalIgnoreCase) ||
+                itemPart.Contains("Mega", StringComparison.OrdinalIgnoreCase) ||
+                (Regex.IsMatch(itemPart, @"ite(\s+[XY])?$", RegexOptions.IgnoreCase) && !ValidIteItems.Contains(itemPart));
+
+            if (isMegaStone)
+            {
+                string replacement = itemPart.Contains("Gengar", StringComparison.OrdinalIgnoreCase) || itemPart.Contains("耿鬼")
+                    ? "Black Sludge"
+                    : "Leftovers";
+                lines[0] = $"{speciesPart} @ {replacement}";
+            }
+        }
+
+        // 2. 努力值行检测：识别 Champions 32 制并换算为 252 制
+        for (int i = 0; i < lines.Count; i++)
+        {
+            string trimmed = lines[i].Trim();
+            bool explicitChampionsTag =
+                trimmed.StartsWith("Champions EVs:", StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("32-EVs:", StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("SP:", StringComparison.OrdinalIgnoreCase);
+
+            if (explicitChampionsTag || trimmed.StartsWith("EVs:", StringComparison.OrdinalIgnoreCase))
+            {
+                int colonIdx = trimmed.IndexOf(':');
+                string payload = trimmed[(colonIdx + 1)..].Trim();
+                var statMatches = Regex.Matches(payload, @"(\d+)\s*(HP|Atk|Def|SpA|SpD|Spe)", RegexOptions.IgnoreCase);
+                if (statMatches.Count == 0) continue;
+
+                var stats = new List<(string Stat, int Val)>();
+                foreach (Match m in statMatches)
+                {
+                    stats.Add((NormalizeStatName(m.Groups[2].Value), int.Parse(m.Groups[1].Value)));
+                }
+
+                int sum = stats.Sum(s => s.Val);
+                int max = stats.Max(s => s.Val);
+                bool hasNonMultipleOf4 = stats.Any(s => s.Val % 4 != 0);
+
+                // 判定是否为《宝可梦 冠军》32 制：
+                // 显式标签，或单项 <= 32、总和 <= 66 且存在非 4 倍数（如 15 HP / 10 Atk / 9 SpD / 32 Spe）
+                bool is32Scale = explicitChampionsTag || (max <= 32 && sum <= 66 && (hasNonMultipleOf4 || sum <= 66 && max >= 8));
+
+                if (is32Scale)
+                {
+                    var converted = stats
+                        .Select(s => (s.Stat, Ev: s.Val <= 0 ? 0 : Math.Min(252, 8 * s.Val - 4)))
+                        .Where(s => s.Ev > 0)
+                        .ToList();
+
+                    // 若多项同时分配导致总和超过 510，从最小项每次削减 4 点直至 <= 510
+                    while (converted.Sum(x => x.Ev) > 510)
+                    {
+                        int minIdx = converted
+                            .Select((x, idx) => (x.Ev, idx))
+                            .Where(x => x.Ev >= 4)
+                            .OrderBy(x => x.Ev)
+                            .First().idx;
+                        converted[minIdx] = (converted[minIdx].Stat, converted[minIdx].Ev - 4);
+                    }
+
+                    converted = converted.Where(x => x.Ev > 0).ToList();
+                    if (converted.Count > 0)
+                    {
+                        lines[i] = "EVs: " + string.Join(" / ", converted.Select(c => $"{c.Ev} {c.Stat}"));
+                    }
+                }
+            }
+        }
+
+        return string.Join("\n", lines);
+    }
+
+    private static string NormalizeStatName(string raw) => raw.ToUpperInvariant() switch
+    {
+        "HP" => "HP",
+        "ATK" => "Atk",
+        "DEF" => "Def",
+        "SPA" => "SpA",
+        "SPD" => "SpD",
+        "SPE" => "Spe",
+        _ => raw
+    };
+
+    /// <summary>
     /// 防 HOME 追踪码三级容器路由：
     /// 1. 剑盾签证内 -> SWSH (.pk8)
     /// 2. 剑盾没有但 G1-G7 存在 -> USUM (.pk7) 走银行传 HOME 生成真追踪码
@@ -207,7 +319,6 @@ public static class CollectorEngine
     private static void ApplyTrainerProfileSafely(PKM pk, GameVersion originVer)
     {
         var laBefore = new LegalityAnalysis(pk);
-        // 官方配信礼物通常带有 FatefulEncounter 标志，其 OT/TID/SID/性别由官方配信卡片严格锁定，绝不覆盖
         if (pk.FatefulEncounter && laBefore.Valid)
             return;
 
@@ -216,7 +327,6 @@ public static class CollectorEngine
         ushort origTid = pk.TID16;
         ushort origSid = pk.SID16;
 
-        // 尝试写入自定义主人 Noa (女) 与自然随机 ID（避免 12345 / 00000 等规律魔法数字）
         pk.OriginalTrainerName = "Noa";
         pk.OriginalTrainerGender = 1; // 1 = 女
 
@@ -234,27 +344,22 @@ public static class CollectorEngine
         pk.TID16 = randomTid;
         pk.SID16 = randomSid;
 
-        // 若是闪光，重新计算合法闪光 XOR 对应的 SID，防止修改 ID 后闪光失效或 PID 报错
         if (pk.IsShiny)
         {
             pk.PID = EntityPID.GetRandomPID(Random.Shared, pk.Species, pk.Gender, pk.Version, pk.Nature, pk.Form, pk.PID);
             if (!pk.IsShiny)
             {
-                // 保持 PID 不变，微调 SID 使其合法闪光
                 uint pidXor = (pk.PID >> 16) ^ (pk.PID & 0xFFFF) ^ pk.TID16;
                 pk.SID16 = (ushort)(pidXor ^ 1);
             }
         }
 
-        // 校验修改主人后是否仍然 100% 合法（例如 NGC 竞技场主角强制为男性，或特定固定相遇锁定 OT）
         var laAfter = new LegalityAnalysis(pk);
         if (!laAfter.Valid)
         {
-            // 先尝试仅保留性别为男（适配 NGC 竞技场/暗之旋风主角强制男性但可自定义名字 Noa 的情况）
             pk.OriginalTrainerGender = 0;
             if (!new LegalityAnalysis(pk).Valid)
             {
-                // 若连名字都锁定（如游戏内 NPC 交换或固定事件），完整还原官方合法主人信息
                 pk.OriginalTrainerName = origOT;
                 pk.OriginalTrainerGender = origGender;
                 pk.TID16 = origTid;
@@ -297,18 +402,15 @@ public static class CollectorEngine
 
     /// <summary>
     /// 智能攻防 0V 判定（若用户未手动写 IVs 行）：
-    /// - 特攻手（特攻努力值 > 物攻努力值，或减物攻性格如内敛/胆小/温和/冷静）-> 自动 0 攻 5V (IVs: 0 Atk)
-    /// - 物攻手（物攻努力值 > 特攻努力值，或减特攻性格如固执/爽朗/淘气/慎重）-> 自动 0 特攻 5V (IVs: 0 SpA)
-    /// - 双刀/未明确倾向 -> 保持 6V
+    /// - 特攻手 -> 自动 0 攻 5V (IVs: 0 Atk)
+    /// - 物攻手 -> 自动 0 特攻 5V (IVs: 0 SpA)
     /// </summary>
     private static string InjectSmartIVsIfNotSpecified(string showdownText, ShowdownSet set)
     {
         if (Regex.IsMatch(showdownText, @"^IVs:", RegexOptions.Multiline | RegexOptions.IgnoreCase))
             return showdownText;
 
-        // 常见减物攻性格（特攻向）：Modest(内敛), Timid(胆小), Bold(大胆), Calm(温和)
         var specialNatures = new HashSet<Nature> { Nature.Modest, Nature.Timid, Nature.Bold, Nature.Calm };
-        // 常见减特攻性格（物攻向）：Adamant(固执), Jolly(爽朗), Impish(淘气), Careful(慎重)
         var physicalNatures = new HashSet<Nature> { Nature.Adamant, Nature.Jolly, Nature.Impish, Nature.Careful };
 
         bool isSpecialAttacker = set.EV_SPA > set.EV_ATK || (set.EV_SPA == set.EV_ATK && specialNatures.Contains(set.Nature));
@@ -328,21 +430,17 @@ public static class CollectorEngine
     }
 
     /// <summary>
-    /// 球种能稀有就稀有；在最高合法稀有度梯队内（如速度球/月亮球/甜蜜球/友友球/沉重球/诱饵球/等级球等），
-    /// 优先挑选与宝可梦外观色系或主题最契合的球种。
+    /// 球种能稀有就稀有；在最高合法稀有度梯队内，优先挑选与宝可梦外观色系最契合的球种。
     /// </summary>
     private static void OptimizeRarestThemeMatchingBall(PKM pk)
     {
-        // 获取物种颜色，构建同稀有度梯队的主题偏好序列
         var pi = PersonalTable.SV.GetFormEntry(pk.Species, pk.Form);
         var preferredOrder = GetThemeOrderedBalls(pi.Color);
 
-        // 先让 ALM 按自身颜色库挑一颗合法球作为保底基准
         BallApplicator.ApplyBallLegalByColor(pk);
         Ball bestBall = (Ball)pk.Ball;
         int bestRank = BallRarityRank.GetValueOrDefault(bestBall, 10);
 
-        // 按「稀有度梯队从高到低 -> 同梯队内按主题色系契合度优先」逐一验证合法性
         var sortedCandidates = preferredOrder
             .OrderByDescending(b => BallRarityRank.GetValueOrDefault(b, 10))
             .ToList();
@@ -367,20 +465,18 @@ public static class CollectorEngine
 
     private static List<Ball> GetThemeOrderedBalls(byte colorId)
     {
-        // PKHeX PersonalInfo.Color:
-        // 0=Red, 1=Blue, 2=Yellow, 3=Green, 4=Black, 5=Brown, 6=Purple, 7=Gray, 8=White, 9=Pink
         var apriballsByColor = colorId switch
         {
-            0 => new[] { Ball.Level, Ball.Fast, Ball.Love },          // 红：等级球/速度球/甜蜜球
-            1 => new[] { Ball.Lure, Ball.Moon, Ball.Heavy },          // 蓝：诱饵球/月亮球/沉重球
-            2 => new[] { Ball.Fast, Ball.Level, Ball.Moon },          // 黄：速度球/等级球
-            3 => new[] { Ball.Friend, Ball.Safari, Ball.Lure },       // 绿：友友球/狩猎球
-            4 => new[] { Ball.Moon, Ball.Heavy, Ball.Luxury },        // 黑：月亮球/沉重球/豪华球
-            5 => new[] { Ball.Level, Ball.Heavy, Ball.Friend },       // 棕：等级球/沉重球
-            6 => new[] { Ball.Dream, Ball.Moon, Ball.Love },          // 紫：梦境球/月亮球
-            7 => new[] { Ball.Heavy, Ball.Moon, Ball.Premier },       // 灰：沉重球/月亮球
-            8 => new[] { Ball.Premier, Ball.Moon, Ball.Love },        // 白：纪念球/月亮球
-            9 => new[] { Ball.Love, Ball.Dream, Ball.Heal },          // 粉：甜蜜球/梦境球
+            0 => new[] { Ball.Level, Ball.Fast, Ball.Love },          // 红
+            1 => new[] { Ball.Lure, Ball.Moon, Ball.Heavy },          // 蓝
+            2 => new[] { Ball.Fast, Ball.Level, Ball.Moon },          // 黄
+            3 => new[] { Ball.Friend, Ball.Safari, Ball.Lure },       // 绿
+            4 => new[] { Ball.Moon, Ball.Heavy, Ball.Luxury },        // 黑
+            5 => new[] { Ball.Level, Ball.Heavy, Ball.Friend },       // 棕
+            6 => new[] { Ball.Dream, Ball.Moon, Ball.Love },          // 紫
+            7 => new[] { Ball.Heavy, Ball.Moon, Ball.Premier },       // 灰
+            8 => new[] { Ball.Premier, Ball.Moon, Ball.Love },        // 白
+            9 => new[] { Ball.Love, Ball.Dream, Ball.Heal },          // 粉
             _ => new[] { Ball.Moon, Ball.Love, Ball.Fast }
         };
 
@@ -394,9 +490,6 @@ public static class CollectorEngine
         return result;
     }
 
-    /// <summary>
-    /// 能大个子就大个子（锁定最大尺寸 255）
-    /// </summary>
     private static void MaximizeSizeScalars(PKM pk)
     {
         if (pk is IScaledSize size)
@@ -410,22 +503,16 @@ public static class CollectorEngine
         }
     }
 
-    /// <summary>
-    /// 合法条件下最大化华丽大赛五维（帅气/美丽/可爱/聪明/强壮）与光泽度、亲密度拉满 255、4 个招式 PP 全部拉满
-    /// </summary>
     private static void MaximizeContestStatsFriendshipAndPP(PKM pk)
     {
-        // 1. 亲密度拉满 255
         pk.CurrentFriendship = 255;
 
-        // 2. 4 个招式 PP 提升拉满（最大 3 次 PP Up）并回满当前 PP
         pk.Move1_PPUps = pk.Move1 != 0 ? 3 : 0;
         pk.Move2_PPUps = pk.Move2 != 0 ? 3 : 0;
         pk.Move3_PPUps = pk.Move3 != 0 ? 3 : 0;
         pk.Move4_PPUps = pk.Move4 != 0 ? 3 : 0;
         pk.HealPP();
 
-        // 3. 华丽大赛五维与光泽度（Sheen）：在 100% 合法前提下推至最大值
         if (pk is IContestStatsMutable contest)
         {
             byte origCool = contest.ContestCool;
@@ -444,7 +531,6 @@ public static class CollectorEngine
 
             if (!new LegalityAnalysis(pk).Valid)
             {
-                // 若 G3/G4 起源存在能量方块总和上限限制，安全还原为合法基线并至少保证美丽度达标（适配丑丑鱼进化等）
                 contest.ContestCool = origCool;
                 contest.ContestBeauty = origBeauty;
                 contest.ContestCute = origCute;
@@ -459,9 +545,6 @@ public static class CollectorEngine
         }
     }
 
-    /// <summary>
-    /// 打满全世代合法奖章 + 允许跨世代持有的朱紫后天证章
-    /// </summary>
     private static void ApplyAllLegalRibbonsAndMarks(PKM pk)
     {
         RibbonApplicator.SetAllValidRibbons(pk);
@@ -482,9 +565,6 @@ public static class CollectorEngine
             revert();
     }
 
-    /// <summary>
-    /// 若是从前代传进剑盾 (.pk8) 的精灵，填充非零伪追踪码以满足跨世代结构合法校验
-    /// </summary>
     private static void EnsureValidDummyTrackerIfNeeded(PKM pk)
     {
         if (pk is IHomeTrack homeTrack && pk.Generation < 8 && homeTrack.Tracker == 0)

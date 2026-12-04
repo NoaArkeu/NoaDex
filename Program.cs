@@ -88,7 +88,7 @@ app.MapPost("/api/generate", async (GenerateRequest req) =>
     }
 });
 
-// 内置端到端全自动烟雾测试接口：实测 CXD竞技场班基拉斯(PK8) + GBC/G3/G4与跨世代物种(PK7/PK9)
+// 内置端到端全自动烟雾测试接口：实测 5 大核心场景（含《宝可梦 冠军》32 制努力值与进化石自动转换）
 app.MapGet("/api/selftest", () =>
 {
     var testCases = new[]
@@ -155,6 +155,22 @@ app.MapGet("/api/selftest", () =>
                   - Moonblast
                   - Shadow Ball
                   - Icy Wind
+                  - Protect
+                  """
+        },
+        new
+        {
+            Name = "测试用例5：《宝可梦 冠军》32制点数+Mega石自动换算（耿鬼 @ Gengarite + 32制点数）",
+            Set = """
+                  Gengar @ Gengarite
+                  Ability: Cursed Body
+                  Level: 100
+                  Shiny: Yes
+                  Timid Nature
+                  EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
+                  - Shadow Ball
+                  - Sludge Bomb
+                  - Perish Song
                   - Protect
                   """
         }
