@@ -925,6 +925,26 @@ public static class CollectorEngine
         if (lines.Count == 0) return rawText;
 
         string firstLine = lines[0].Trim();
+        var zhStrings = GameInfo.GetStrings("zh-Hans");
+        if (zhStrings != null)
+        {
+            string headOnly = firstLine.Split('@', 2)[0].Trim();
+            string cleanHead = Regex.Replace(headOnly, @"\s*\((M|F)\)$", "", RegexOptions.IgnoreCase).Trim();
+            var suffixMatch = Regex.Match(headOnly, @"(\s*\((M|F)\))$", RegexOptions.IgnoreCase);
+            string genderTail = suffixMatch.Success ? suffixMatch.Value : "";
+            string itemTail = firstLine.Contains('@') ? " @ " + firstLine.Split('@', 2)[1].Trim() : "";
+
+            for (int i = 1; i < zhStrings.Species.Count && i < GameInfo.Strings.Species.Count; i++)
+            {
+                if (string.Equals(zhStrings.Species[i], cleanHead, StringComparison.OrdinalIgnoreCase))
+                {
+                    firstLine = $"{GameInfo.Strings.Species[i]}{genderTail}{itemTail}";
+                    lines[0] = firstLine;
+                    break;
+                }
+            }
+        }
+
         if (firstLine.Contains('@'))
         {
             var parts = firstLine.Split('@', 2);
@@ -1574,10 +1594,12 @@ public static class CollectorEngine
         {
             string origHt = pk.HandlingTrainerName;
             byte origHandler = pk.CurrentHandler;
+            byte origHtGender = pk.HandlingTrainerGender;
             byte origHtLang = pk is IHandlerLanguage hl0 ? hl0.HandlingTrainerLanguage : (byte)0;
 
             pk.CurrentHandler = 1;
             pk.HandlingTrainerName = htName;
+            pk.HandlingTrainerGender = 1; // 默认女性 (♀)，与桌面端空白 PKHeX 默认持有人性别一致
             if (pk is IHandlerLanguage hl)
                 hl.HandlingTrainerLanguage = (byte)htLang;
             if (pk is IMemoryHT mem)
@@ -1593,6 +1615,7 @@ public static class CollectorEngine
             {
                 pk.CurrentHandler = origHandler;
                 pk.HandlingTrainerName = origHt;
+                pk.HandlingTrainerGender = origHtGender;
                 if (pk is IHandlerLanguage hlRev)
                     hlRev.HandlingTrainerLanguage = origHtLang;
             }

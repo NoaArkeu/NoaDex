@@ -148,7 +148,7 @@
         </div>
       </div>
       <div class="grid-2" style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);gap:10px;">
-        <label class="field">接收存档训练家名 (HT，留空默认 PKHeX 避免单开报错)
+        <label class="field">接收存档训练家名 (持有人 HT，留空默认 PKHeX · ♀女性)
           <input id="targetTrainerName" type="text" placeholder="如你的 Switch 存档名（留空默认 PKHeX）" oninput="saveTargetProfile()" />
         </label>
         <label class="field">接收存档语言 (匹配 PKHeX 期望语言)
@@ -176,19 +176,7 @@
     <div id="visualPanel">
       <div class="panel">
         <div class="section-title">
-          <span>1. 物种、形态与导出策略</span>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="chip" onclick="loadQuickSample('Tyranitar')">班基拉斯</button>
-            <button class="chip" onclick="loadQuickSample('Gardevoir')">沙奈朵</button>
-            <button class="chip" onclick="loadQuickSample('Heracross')">赫拉克罗斯</button>
-            <button class="chip" onclick="loadQuickSample('Snorlax')">卡比兽</button>
-            <button class="chip" onclick="loadQuickSample('Eevee')">伊布(XD闪光)</button>
-            <button class="chip" onclick="loadQuickSample('IncineroarShiny')">咆哮虎(闪光)</button>
-            <button class="chip" onclick="loadQuickSample('IncineroarEvent')">咆哮虎(贵重球)</button>
-            <button class="chip" onclick="loadQuickSample('RillaboomShiny')">金刚猩(闪光)</button>
-            <button class="chip" onclick="loadQuickSample('RillaboomEvent')">金刚猩(贵重球)</button>
-            <button class="chip" onclick="loadQuickSample('Gengar')">耿鬼(Mega换算)</button>
-          </div>
+          <span>1. 物种、形态与导出策略（支持全部 1,025 只中文或英文名直接输入）</span>
         </div>
         <div class="grid-3">
           <label class="field">宝可梦物种（支持中文或英文名）
