@@ -1171,6 +1171,25 @@ public static class CollectorEngine
         return Enum.TryParse<Ball>(raw, true, out ball) && ball != Ball.None;
     }
 
+    private static GameVersion ResolveConcreteVersion(GameVersion v, GameVersion fallback) => v switch
+    {
+        GameVersion.FRLG => fallback is GameVersion.FR or GameVersion.LG ? fallback : GameVersion.FR,
+        GameVersion.RSE  => fallback is GameVersion.R or GameVersion.S or GameVersion.E ? fallback : GameVersion.E,
+        GameVersion.DP   => fallback is GameVersion.D or GameVersion.P ? fallback : GameVersion.D,
+        GameVersion.DPPt => fallback is GameVersion.D or GameVersion.P or GameVersion.Pt ? fallback : GameVersion.Pt,
+        GameVersion.HGSS => fallback is GameVersion.HG or GameVersion.SS ? fallback : GameVersion.HG,
+        GameVersion.BW   => fallback is GameVersion.B or GameVersion.W ? fallback : GameVersion.B,
+        GameVersion.B2W2 => fallback is GameVersion.B2 or GameVersion.W2 ? fallback : GameVersion.B2,
+        GameVersion.XY   => fallback is GameVersion.X or GameVersion.Y ? fallback : GameVersion.X,
+        GameVersion.ORAS => fallback is GameVersion.OR or GameVersion.AS ? fallback : GameVersion.OR,
+        GameVersion.SM   => fallback is GameVersion.SN or GameVersion.MN ? fallback : GameVersion.SN,
+        GameVersion.USUM => fallback is GameVersion.US or GameVersion.UM ? fallback : GameVersion.UM,
+        GameVersion.SWSH => fallback is GameVersion.SW or GameVersion.SH ? fallback : GameVersion.SW,
+        GameVersion.BDSP => fallback is GameVersion.BD or GameVersion.SP ? fallback : GameVersion.BD,
+        GameVersion.SV   => fallback is GameVersion.SL or GameVersion.VL ? fallback : GameVersion.SL,
+        _                => v
+    };
+
     private static PKM? TryUpgradeFromPokeBallWildEncounter(
         SaveFile originSav,
         ushort birthSpecies,
@@ -1187,37 +1206,50 @@ public static class CollectorEngine
             probe.Version = originSav.Version;
 
             var nonEggEncs = EncounterMovesetGenerator
-                .GenerateEncounters(probe, originSav, Array.Empty<ushort>(), originSav.Version)
-                .Where(e => !e.GetType().Name.StartsWith("EncounterEgg", StringComparison.Ordinal))
+                .GenerateEncounters(probe, originSav, Array.Empty<ushort>())
+                .Where(e => e.Generation == originSav.Generation &&
+                            e.Version != GameVersion.CXD &&
+                            !e.GetType().Name.StartsWith("EncounterEgg", StringComparison.Ordinal) &&
+                            e.FixedBall == Ball.None)
+                .OrderByDescending(e => e.GetType().Name.StartsWith("EncounterSlot", StringComparison.Ordinal) ? 2 : 1)
                 .ToList();
 
-            foreach (var enc in nonEggEncs)
+            var piTarget = PersonalTable.SV.GetFormEntry(fullDesiredSet.Species, fullDesiredSet.Form);
+            bool strictGender = piTarget.OnlyMale || piTarget.OnlyFemale;
+            byte? strictGenderVal = piTarget.OnlyMale ? (byte)0 : (piTarget.OnlyFemale ? (byte)1 : (fullDesiredSet.Gender is 0 or 1 ? (byte)fullDesiredSet.Gender.Value : null));
+
+            foreach (var enc in nonEggEncs.Take(12))
             {
                 if (tryShiny && enc.Shiny == Shiny.Never)
                     continue;
 
-                var candidate = enc.ConvertToPKM(originSav);
-                if (candidate.Species == 0 || candidate.Version != originSav.Version)
+                var concreteVer = ResolveConcreteVersion(enc.Version, originSav.Version);
+                var encSav = CreateFreshNoaSave(concreteVer);
+                var candidate = enc.ConvertToPKM(encSav);
+                if (candidate.Species == 0)
                     continue;
+
+                if (candidate.CurrentLevel < 100)
+                    candidate.CurrentLevel = 100;
+
+                if (candidate.Generation >= 6 && !piTarget.Genderless)
+                {
+                    byte desiredG = strictGenderVal ?? (byte)1;
+                    if (candidate.Gender != desiredG)
+                        candidate.SetGender(desiredG);
+                }
 
                 if (tryShiny && !candidate.IsShiny)
                 {
                     candidate.SetShiny();
                     if (!new LegalityAnalysis(candidate).Valid)
-                    {
                         IdentityReroller.RerollUniqueIdentity(candidate);
-                    }
                 }
 
-                var pi = PersonalTable.SV.GetFormEntry(fullDesiredSet.Species, fullDesiredSet.Form);
-                if (!pi.Genderless)
-                {
-                    byte desiredG = pi.OnlyMale ? (byte)0 : (pi.OnlyFemale ? (byte)1 : (byte)(fullDesiredSet.Gender ?? (pi.OnlyFemale ? 1 : 0)));
-                    if (candidate.Gender != desiredG)
-                        candidate.SetGender(desiredG);
-                }
+                if (strictGender && strictGenderVal.HasValue && candidate.Gender != strictGenderVal.Value)
+                    continue;
 
-                // 检查进化前合法且能在目标端进化
+                // 先试算目标容器进化与最配高稀有度球种
                 var testTarget = candidate.GetType() != targetSav.BlankPKM.GetType()
                     ? EntityConverter.ConvertToType(candidate, targetSav.BlankPKM.GetType(), out _)
                     : candidate.Clone();
@@ -1233,15 +1265,17 @@ public static class CollectorEngine
                 ApplyRequiredEvolutionFormArgument(testTarget, birthSpecies);
                 EnsureValidDummyTrackerIfNeeded(testTarget);
                 OptimizeRarestThemeMatchingBall(testTarget);
+                ApplyModernCompetitiveBuild(testTarget, fullDesiredSet);
+                ApplyTargetHandlerProfile(testTarget, null, null);
 
                 if (testTarget.Ball != (byte)Ball.Poke &&
                     BallRarityRank.GetValueOrDefault((Ball)testTarget.Ball, 10) > BallRarityRank[Ball.Poke] &&
                     new LegalityAnalysis(testTarget).Valid &&
                     (!tryShiny || testTarget.IsShiny))
                 {
-                    // Return the pre-converted origin candidate with optimal legal ball applied if legal in origin
                     candidate.Ball = testTarget.Ball;
-                    return new LegalityAnalysis(candidate).Valid ? candidate : null;
+                    if (new LegalityAnalysis(candidate).Valid)
+                        return candidate;
                 }
             }
         }
