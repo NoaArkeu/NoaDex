@@ -342,6 +342,12 @@ public static class CollectorEngine
             : "HighestHonor";
 
         string normalizedText = NormalizeChampionsFormat(rawShowdownText);
+        if (normalizedHonorMode == "ForceShiny" &&
+            !Regex.IsMatch(normalizedText, @"^Shiny:", RegexOptions.Multiline | RegexOptions.IgnoreCase) &&
+            !Regex.IsMatch(normalizedText, @"^Ball:\s*Cherish", RegexOptions.Multiline | RegexOptions.IgnoreCase))
+        {
+            normalizedText += "\nShiny: Yes";
+        }
 
         var baseSet = new ShowdownSet(normalizedText);
         if (baseSet.Species == 0)

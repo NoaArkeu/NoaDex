@@ -365,6 +365,12 @@
           </select>
         </label>
       </div>
+      <div class="toggle-row" style="margin-top:0;margin-bottom:10px;">
+        <label class="switch-label">
+          <input id="rawDefaultShiny" type="checkbox" checked />
+          ✨ 整队默认闪光（未写 Shiny: No 且非贵重球配信时自动按闪光生成，自动复用闪光母版）
+        </label>
+      </div>
       <textarea id="inputSet" placeholder="直接粘贴 AI 识图输出的多只 Showdown 文本（空行分隔）或导入 .txt 文件...">Gengar @ Gengarite
 Ability: Cursed Body
 Level: 100
@@ -1154,7 +1160,7 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
         const resp = await fetch("/api/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, forceContainer, honorMode, targetTrainerName, targetLanguage })
+          body: JSON.stringify({ text, forceContainer, honorMode, targetTrainerName, targetLanguage, defaultShiny: activeTab === "raw" ? document.getElementById("rawDefaultShiny").checked : null })
         });
 
         if (!resp.ok) {

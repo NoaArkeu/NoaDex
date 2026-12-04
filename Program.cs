@@ -59,6 +59,14 @@ app.MapPost("/api/generate", async (HttpContext httpContext, GenerateRequest req
             lines.Remove(modeLine);
         }
 
+        bool hasExplicitShinyLine = lines.Any(l => l.StartsWith("Shiny:", StringComparison.OrdinalIgnoreCase));
+        bool hasCherishBall = lines.Any(l => l.StartsWith("Ball:", StringComparison.OrdinalIgnoreCase) && l.Contains("Cherish", StringComparison.OrdinalIgnoreCase));
+        if (!hasExplicitShinyLine && !hasCherishBall &&
+            (req.DefaultShiny == true || string.Equals(honorMode, "ForceShiny", StringComparison.OrdinalIgnoreCase)))
+        {
+            lines.Add("Shiny: Yes");
+        }
+
         var showdownText = string.Join("\n", lines);
 
         try
@@ -972,5 +980,5 @@ app.MapGet("/api/health", () => Results.Ok(new { status = "healthy", vaultCount 
 
 app.Run("http://0.0.0.0:8080");
 
-record GenerateRequest(string Text, string? ForceContainer = null, string? HonorMode = null, string? TargetTrainerName = null, string? TargetLanguage = null);
+record GenerateRequest(string Text, string? ForceContainer = null, string? HonorMode = null, string? TargetTrainerName = null, string? TargetLanguage = null, bool? DefaultShiny = null);
 record PrebuildRequest(ushort StartSpecies = 1, ushort EndSpecies = 1025, string? HonorMode = null);
