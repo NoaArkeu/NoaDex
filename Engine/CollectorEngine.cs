@@ -841,9 +841,23 @@ public static class CollectorEngine
             pk.EV_SPD = evs[5];
         }
 
-        if (set.Nature != Nature.Random && pk.Nature != set.Nature)
+        if (set.Nature != Nature.Random && (pk.StatAlignment != set.Nature || pk.Nature != set.Nature))
         {
+            var origStatAlign = pk.StatAlignment;
+            var origNature = pk.Nature;
             pk.SetNature(set.Nature);
+            if (!new LegalityAnalysis(pk).Valid)
+            {
+                if (set.Nature is Nature.Hardy or Nature.Docile or Nature.Bashful or Nature.Quirky)
+                {
+                    pk.SetNature(Nature.Serious);
+                }
+                if (!new LegalityAnalysis(pk).Valid)
+                {
+                    pk.Nature = origNature;
+                    pk.StatAlignment = origStatAlign;
+                }
+            }
         }
 
         if (set.Ability != -1 && pk.Ability != set.Ability)
@@ -968,6 +982,31 @@ public static class CollectorEngine
         for (int i = 0; i < lines.Count; i++)
         {
             string trimmed = lines[i].Trim();
+
+            // 兼容 "Nature: Careful"、"性格: 慎重"、"Careful · 慎重 Nature"、"慎重性格" 等非标准写法
+            var natPrefix = Regex.Match(trimmed, @"^(?:Nature|性格)\s*[:：]\s*(.+)$", RegexOptions.IgnoreCase);
+            var natSuffix = Regex.Match(trimmed, @"^([A-Za-z\u4e00-\u9fa5]+)(?:\s*[·(（].*)?\s*(?:Nature|性格)$", RegexOptions.IgnoreCase);
+            string? rawNatCandidate = null;
+            if (natPrefix.Success)
+                rawNatCandidate = Regex.Split(natPrefix.Groups[1].Value.Trim(), @"[\s·(（]+")[0].Trim();
+            else if (natSuffix.Success)
+                rawNatCandidate = natSuffix.Groups[1].Value.Trim();
+
+            if (!string.IsNullOrEmpty(rawNatCandidate))
+            {
+                var enNatures = GameInfo.Strings.Natures;
+                var zhNatures = zhStrings?.Natures;
+                for (int n = 0; n < enNatures.Count; n++)
+                {
+                    if (string.Equals(enNatures[n], rawNatCandidate, StringComparison.OrdinalIgnoreCase) ||
+                        (zhNatures != null && n < zhNatures.Count && string.Equals(zhNatures[n], rawNatCandidate, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        lines[i] = $"{enNatures[n]} Nature";
+                        trimmed = lines[i];
+                        break;
+                    }
+                }
+            }
             bool explicitChampionsTag =
                 trimmed.StartsWith("Champions EVs:", StringComparison.OrdinalIgnoreCase) ||
                 trimmed.StartsWith("32-EVs:", StringComparison.OrdinalIgnoreCase) ||
@@ -1683,6 +1722,7 @@ public static class CollectorEngine
         var ball = (Ball)pk.Ball;
         score += BallRarityRank.GetValueOrDefault(ball, 10) * 5;
         highlights.Add($"{ball}球");
+        highlights.Add($"性格:{pk.StatAlignment}");
 
         if (pk.Gender == 1)
         {
