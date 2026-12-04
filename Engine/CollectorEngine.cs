@@ -17,7 +17,7 @@ public record CollectorResult(
 
 public static class CollectorEngine
 {
-    // 1. 起源回溯优先级：NGC竞技场/暗之旋风 -> G3绿宝石/火红 -> GBC水晶 -> G4心金/白金 -> 后续世代
+    // 1. 起源回溯优先级：NGC竞技场/暗之旋风 -> G3绿宝石/火红 -> GBC水晶 -> G4心金/白金 -> 后续世代（含朱/紫双版本）
     private static readonly GameVersion[] OriginPriority =
     {
         GameVersion.CXD, // NGC 竞技场 / 暗之旋风（地球奖章 + G3全缎带）
@@ -32,7 +32,8 @@ public static class CollectorEngine
         GameVersion.UM,  // 究极之月
         GameVersion.SW,  // 剑
         GameVersion.PLA, // 传说 阿尔宙斯
-        GameVersion.SL   // 紫
+        GameVersion.SN,  // 朱（朱版限定悖谬种如振翼发、轰鸣月等）
+        GameVersion.SL   // 紫（紫版限定悖谬种如铁包袱、铁臂膀等）
     };
 
     // 2. 球种稀有度阶梯（同稀有度内再按宝可梦色系/主题匹配）
@@ -92,88 +93,122 @@ public static class CollectorEngine
             throw new ArgumentException("无法识别宝可梦物种名称，请检查格式。");
 
         bool hasExplicitBall = Regex.IsMatch(normalizedText, @"^Ball:", RegexOptions.Multiline | RegexOptions.IgnoreCase);
+        bool hasExplicitIVs = Regex.IsMatch(normalizedText, @"^IVs:", RegexOptions.Multiline | RegexOptions.IgnoreCase);
 
         // 第一步：防 HOME 追踪码三级容器路由（SWSH .pk8 -> USUM .pk7 -> SV .pk9）
         var (targetSav, containerFormat) = ResolveTargetSave(baseSet.Species, baseSet.Form, forceContainer);
 
         // 第二步：注入「能是 ♀ 就 ♀」与「智能攻防 0V 优化（特攻手 0 攻 5V / 物攻手 0 特攻）」
-        string processedText = EnforceFemaleIfPossible(normalizedText, baseSet.Species, baseSet.Form);
-        processedText = InjectSmartIVsIfNotSpecified(processedText, baseSet);
+        string femaleText = EnforceFemaleIfPossible(normalizedText, baseSet.Species, baseSet.Form);
+        string smartIvText = InjectSmartIVsIfNotSpecified(femaleText, baseSet);
 
         var candidates = new List<CollectorResult>();
 
         // 第三步：遍历平行宇宙起源（从 CXD 竞技场到当代）生成候选个体并打分
         foreach (var originVer in OriginPriority)
         {
-            if (targetSav.Generation == 7 && GetVersionGeneration(originVer) > 7)
+            byte originGen = GetVersionGeneration(originVer);
+            if (originGen > targetSav.Generation)
                 continue;
 
-            try
+            // 先尝试带智能 0 攻/0 特攻的版本；若该起源存在严格 PID-IV 关联（如 CXD/G3 闪光），则自动回退不强锁 0V 重试
+            var textVariants = (!hasExplicitIVs && smartIvText != femaleText)
+                ? new[] { smartIvText, femaleText }
+                : new[] { smartIvText };
+
+            foreach (var variantText in textVariants)
             {
-                string candidateText = InjectOriginVersion(processedText, originVer);
-                var set = new ShowdownSet(candidateText);
-
-                var legalRes = targetSav.GetLegalFromSet(set);
-                var pk = legalRes.Created;
-                if (pk.Species == 0) continue;
-
-                // 4. 训练家信息设定：默认 OT="Noa"、女(1)、真实随机 TID/SID；但若为官方配信/NGC固定主角则保留原装合法 OT 与性别
-                ApplyTrainerProfileSafely(pk, originVer);
-
-                // 5. 球种优化：若用户未指定特定球，在当前起源合法的前提下挑选「最高稀有度 + 同级最配外观」的球
-                if (!hasExplicitBall)
+                var candidate = TryBuildCandidateForOrigin(variantText, originVer, targetSav, containerFormat, hasExplicitBall);
+                if (candidate != null)
                 {
-                    OptimizeRarestThemeMatchingBall(pk);
+                    candidates.Add(candidate);
+                    break;
                 }
-
-                // 6. 体型拉满：能大个子就大个子 (Scale / Height / Weight = 255)
-                MaximizeSizeScalars(pk);
-
-                // 7. 华丽大赛状态（帅气/美丽/可爱/聪明/强壮/光泽）合法最大值 + 亲密度满 255 + 4招 PP 提升拉满
-                MaximizeContestStatsFriendshipAndPP(pk);
-
-                // 8. 刷满全合法奖章 + 允许跨世代持有的朱紫后天证章
-                ApplyAllLegalRibbonsAndMarks(pk);
-
-                // 9. 针对 PK8 跨世代精灵填充非零合法伪追踪码（确保 PKHeX 绿勾通过，进 HOME 自动分配真码）
-                EnsureValidDummyTrackerIfNeeded(pk);
-
-                // 10. 最终合法性复核（必须 100% 绿勾）
-                var la = new LegalityAnalysis(pk);
-                if (!la.Valid) continue;
-
-                // 11. 计算收藏价值综合得分
-                var scored = ScoreCandidate(pk, originVer, containerFormat);
-                candidates.Add(scored);
-            }
-            catch
-            {
-                // 当前起源与条件冲突（如 CXD 锁闪、或物种在该世代未登场），静默跳过尝试下一顺位
             }
         }
 
-        // 兜底：若所有指定起源均受限（如现代锁闪配信幻兽/神兽），让 ALM 自由选择官方合法配信/原生起源
+        // 兜底：若所有指定起源均受限（如现代锁闪配信幻兽/神兽），直接用目标存档让 ALM 匹配官方合法配信/原生起源
         if (candidates.Count == 0)
         {
-            var fallbackSet = new ShowdownSet(processedText);
-            var legalRes = targetSav.GetLegalFromSet(fallbackSet);
-            var pk = legalRes.Created;
-
-            ApplyTrainerProfileSafely(pk, pk.Version);
-            if (!hasExplicitBall) OptimizeRarestThemeMatchingBall(pk);
-            MaximizeSizeScalars(pk);
-            MaximizeContestStatsFriendshipAndPP(pk);
-            ApplyAllLegalRibbonsAndMarks(pk);
-            EnsureValidDummyTrackerIfNeeded(pk);
-
-            var la = new LegalityAnalysis(pk);
-            if (!la.Valid)
-                throw new InvalidOperationException($"无法生成完全合法的个体，冲突原因：\n{la.Report()}");
-
-            candidates.Add(ScoreCandidate(pk, pk.Version, containerFormat));
+            var fallback = TryBuildCandidateForOrigin(femaleText, targetSav.Version, targetSav, containerFormat, hasExplicitBall);
+            if (fallback != null)
+            {
+                candidates.Add(fallback);
+            }
+            else
+            {
+                var fallbackSet = new ShowdownSet(femaleText);
+                var legalRes = targetSav.GetLegalFromSet(fallbackSet);
+                var la = new LegalityAnalysis(legalRes.Created);
+                throw new InvalidOperationException($"无法生成完全合法的个体（状态：{legalRes.Status}），冲突原因：\n{la.Report()}");
+            }
         }
 
         return candidates.OrderByDescending(c => c.Score).First();
+    }
+
+    private static CollectorResult? TryBuildCandidateForOrigin(
+        string showdownText,
+        GameVersion originVer,
+        SaveFile targetSav,
+        string containerFormat,
+        bool hasExplicitBall)
+    {
+        try
+        {
+            var originSav = CreateNoaSave(originVer);
+            var set = new ShowdownSet(showdownText);
+
+            var legalRes = originSav.GetLegalFromSet(set);
+            if (legalRes.Status != LegalizationResult.Regenerated)
+                return null;
+
+            var pk = legalRes.Created;
+            if (pk.Species == 0)
+                return null;
+
+            // 跨世代向上传输到目标防追踪码容器（如 PK3 CXD -> PK8 SWSH 或 PK7 USUM）
+            if (pk.GetType() != targetSav.BlankPKM.GetType())
+            {
+                var converted = EntityConverter.ConvertToType(pk, targetSav.BlankPKM.GetType(), out _);
+                if (converted == null)
+                    return null;
+                pk = converted;
+            }
+
+            // 4. 训练家信息设定：默认 OT="Noa"、女(1)、真实随机 TID/SID；但若为官方配信/NGC固定主角则保留原装合法 OT 与性别
+            ApplyTrainerProfileSafely(pk);
+
+            // 5. 球种优化：若用户未指定特定球，在当前起源合法的前提下挑选「最高稀有度 + 同级最配外观」的球
+            if (!hasExplicitBall)
+            {
+                OptimizeRarestThemeMatchingBall(pk);
+            }
+
+            // 6. 体型拉满：能大个子就大个子 (Scale / Height / Weight = 255)
+            MaximizeSizeScalars(pk);
+
+            // 7. 华丽大赛状态（帅气/美丽/可爱/聪明/强壮/光泽）合法最大值 + 亲密度满 255 + 4招 PP 提升拉满
+            MaximizeContestStatsFriendshipAndPP(pk);
+
+            // 8. 刷满全合法奖章 + 允许跨世代持有的朱紫后天证章
+            ApplyAllLegalRibbonsAndMarks(pk);
+
+            // 9. 针对 PK8 跨世代精灵填充非零合法伪追踪码（确保 PKHeX 绿勾通过，进 HOME 自动分配真码）
+            EnsureValidDummyTrackerIfNeeded(pk);
+
+            // 10. 最终合法性复核（必须 100% 绿勾）
+            var la = new LegalityAnalysis(pk);
+            if (!la.Valid)
+                return null;
+
+            // 11. 计算收藏价值综合得分（使用实际写入的 pk.Version 而非循环预设值）
+            return ScoreCandidate(pk, pk.Version, containerFormat);
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private static byte GetVersionGeneration(GameVersion ver) => ver switch
@@ -199,7 +234,6 @@ public static class CollectorEngine
         var lines = rawText.Split('\n').Select(l => l.TrimEnd('\r')).ToList();
         if (lines.Count == 0) return rawText;
 
-        // 1. 首行携带道具检测：替换 Mega 进化石为正作合规道具
         string firstLine = lines[0].Trim();
         if (firstLine.Contains('@'))
         {
@@ -221,7 +255,6 @@ public static class CollectorEngine
             }
         }
 
-        // 2. 努力值行检测：识别 Champions 32 制并换算为 252 制
         for (int i = 0; i < lines.Count; i++)
         {
             string trimmed = lines[i].Trim();
@@ -247,8 +280,6 @@ public static class CollectorEngine
                 int max = stats.Max(s => s.Val);
                 bool hasNonMultipleOf4 = stats.Any(s => s.Val % 4 != 0);
 
-                // 判定是否为《宝可梦 冠军》32 制：
-                // 显式标签，或单项 <= 32、总和 <= 66 且存在非 4 倍数（如 15 HP / 10 Atk / 9 SpD / 32 Spe）
                 bool is32Scale = explicitChampionsTag || (max <= 32 && sum <= 66 && (hasNonMultipleOf4 || max >= 8));
 
                 if (is32Scale)
@@ -258,7 +289,6 @@ public static class CollectorEngine
                         .Where(s => s.Ev > 0)
                         .ToList();
 
-                    // 若多项同时分配导致总和超过 510，从最小项每次削减 4 点直至 <= 510
                     while (converted.Sum(x => x.Ev) > 510)
                     {
                         int minIdx = converted
@@ -306,7 +336,7 @@ public static class CollectorEngine
             {
                 "PK8" or "SWSH" => (CreateNoaSave(GameVersion.SW), "PK8"),
                 "PK7" or "USUM" => (CreateNoaSave(GameVersion.UM), "PK7"),
-                "PK9" or "SV"   => (CreateNoaSave(GameVersion.SL), "PK9"),
+                "PK9" or "SV"   => (CreateNoaSave(GameVersion.SN), "PK9"),
                 _               => ResolveTargetSave(species, form, null)
             };
         }
@@ -317,7 +347,7 @@ public static class CollectorEngine
         if (PersonalTable.USUM.IsPresentInGame(species, form))
             return (CreateNoaSave(GameVersion.UM), "PK7");
 
-        return (CreateNoaSave(GameVersion.SL), "PK9");
+        return (CreateNoaSave(GameVersion.SN), "PK9");
     }
 
     private static SaveFile CreateNoaSave(GameVersion ver)
@@ -333,7 +363,7 @@ public static class CollectorEngine
     /// 训练家设定：常规捕获/孵化使用 Noa（女）与非规律真实随机 TID/SID；
     /// 若检测为官方配信礼物（FatefulEncounter）或 NGC 强制男主角等固定主人约束，自动保留官方合法主人信息。
     /// </summary>
-    private static void ApplyTrainerProfileSafely(PKM pk, GameVersion originVer)
+    private static void ApplyTrainerProfileSafely(PKM pk)
     {
         var laBefore = new LegalityAnalysis(pk);
         if (pk.FatefulEncounter && laBefore.Valid)
@@ -596,22 +626,12 @@ public static class CollectorEngine
         }
     }
 
-    private static string InjectOriginVersion(string showdownText, GameVersion originVer)
-    {
-        if (Regex.IsMatch(showdownText, @"^Version:", RegexOptions.Multiline | RegexOptions.IgnoreCase))
-            return showdownText;
-
-        var lines = showdownText.Split('\n').ToList();
-        lines.Insert(1, $"Version: {originVer}");
-        return string.Join("\n", lines);
-    }
-
-    private static CollectorResult ScoreCandidate(PKM pk, GameVersion originVer, string containerFormat)
+    private static CollectorResult ScoreCandidate(PKM pk, GameVersion actualOriginVer, string containerFormat)
     {
         int score = 0;
         var highlights = new List<string>();
 
-        if (originVer == GameVersion.CXD)
+        if (actualOriginVer == GameVersion.CXD)
         {
             score += 3000;
             highlights.Add("NGC竞技场/暗之旋风起源");
@@ -619,7 +639,7 @@ public static class CollectorEngine
         else
         {
             score += (10 - pk.Generation) * 120;
-            highlights.Add($"Gen{pk.Generation} ({originVer}) 起源");
+            highlights.Add($"Gen{pk.Generation} ({actualOriginVer}) 起源");
         }
 
         var activeRibbons = RibbonInfo.GetRibbonInfo(pk).Where(r => r.HasRibbon).ToList();
@@ -668,7 +688,7 @@ public static class CollectorEngine
             RawBytes: rawBytes,
             FileName: fileName,
             ContainerFormat: containerFormat,
-            OriginDescription: $"{originVer} (Gen{pk.Generation}) -> 导出为 {containerFormat}",
+            OriginDescription: $"{actualOriginVer} (Gen{pk.Generation}) -> 导出为 {containerFormat}",
             RibbonAndMarkCount: activeRibbons.Count,
             Score: score,
             Highlights: highlights
