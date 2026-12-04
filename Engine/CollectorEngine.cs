@@ -259,7 +259,7 @@ public static class CollectorEngine
     public static bool IsCxdOriginEligible(ushort species, byte form)
         => GetCxdOriginInfo(species, form).Eligible;
 
-    private static string GetVaultHonorMode(string normalizedHonorMode, bool isShiny)
+    public static string GetVaultHonorMode(string normalizedHonorMode, bool isShiny)
         => isShiny ? normalizedHonorMode : $"{normalizedHonorMode}_NonShiny";
 
     private static ushort GetMaxSpeciesForGen(byte gen) => gen switch

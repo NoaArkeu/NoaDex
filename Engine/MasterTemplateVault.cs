@@ -34,6 +34,7 @@ public static class MasterTemplateVault
         "master_vault"
     );
     private static readonly string IndexFilePath = Path.Combine(VaultDir, "vault_index.json");
+    public static string StorageDirectory => VaultDir;
     private static readonly object IoLock = new();
 
     static MasterTemplateVault()

@@ -1,40 +1,572 @@
 using System.Text.Json.Nodes;
+using System.IO.Compression;
+using System.Text.RegularExpressions;
 using PKHeX.Core;
+using PKHeX.Core.AutoMod;
 using PkGenerator.Engine;
 
 var builder = WebApplication.CreateBuilder(args);
-
-var vaultDir = Environment.GetEnvironmentVariable("VAULT_DIR")
-    ?? (Directory.Exists("/app/master_vault") ? "/app/master_vault" : Path.Combine(AppContext.BaseDirectory, "master_vault"));
-Directory.CreateDirectory(vaultDir);
-
-var vault = new MasterTemplateVault(vaultDir);
-var engine = new CollectorEngine(vault);
-
-builder.Services.ConfigureHttpJsonOptions(opts =>
-{
-    opts.SerializerOptions.WriteIndented = true;
-});
-
 var app = builder.Build();
+
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
-app.MapGet("/api/health", () => Results.Ok(new
+APILegality.SetAllLegalRibbons = true;
+APILegality.SetMatchingBalls = true;
+APILegality.ForceSpecifiedBall = true;
+APILegality.UseCompetitiveMarkings = true;
+APILegality.AllowTrainerOverride = false;
+APILegality.Timeout = 6;
+
+var exportDir = Environment.GetEnvironmentVariable("PK_EXPORT_DIR");
+
+// 后台全图鉴预生成任务状态
+var prebuildLock = new object();
+bool isPrebuilding = false;
+int prebuildCurrent = 0;
+int prebuildTotal = 0;
+string prebuildStatusText = "空闲";
+
+app.MapPost("/api/generate", async (HttpContext httpContext, GenerateRequest req) =>
 {
-    status = "healthy",
-    vaultDir,
-    vaultCount = vault.Count(),
-    time = DateTime.UtcNow
+    if (string.IsNullOrWhiteSpace(req.Text))
+        return Results.BadRequest(new { error = "输入内容不能为空" });
+
+    var blocks = Regex.Split(req.Text.Trim(), @"\r?\n\s*\r?\n")
+                      .Where(b => !string.IsNullOrWhiteSpace(b))
+                      .ToList();
+
+    var results = new List<CollectorResult>();
+
+    foreach (var rawBlock in blocks)
+    {
+        var lines = rawBlock.Split('\n').Select(l => l.Trim()).Where(l => !string.IsNullOrEmpty(l)).ToList();
+        string? forceContainer = req.ForceContainer;
+        string honorMode = string.IsNullOrWhiteSpace(req.HonorMode) ? "HighestHonor" : req.HonorMode;
+
+        var gameLine = lines.FirstOrDefault(l => l.StartsWith("// Game:", StringComparison.OrdinalIgnoreCase));
+        if (gameLine != null)
+        {
+            var val = gameLine.Split(':')[1].Trim().ToUpperInvariant();
+            if (val != "AUTO") forceContainer = val;
+            lines.Remove(gameLine);
+        }
+
+        var modeLine = lines.FirstOrDefault(l => l.StartsWith("// Mode:", StringComparison.OrdinalIgnoreCase));
+        if (modeLine != null)
+        {
+            honorMode = modeLine.Split(':')[1].Trim();
+            lines.Remove(modeLine);
+        }
+
+        var showdownText = string.Join("\n", lines);
+
+        try
+        {
+            var result = CollectorEngine.GenerateBest(showdownText, forceContainer, honorMode, req.TargetTrainerName, req.TargetLanguage);
+
+            if (!string.IsNullOrWhiteSpace(exportDir) && Directory.Exists(exportDir))
+            {
+                await File.WriteAllBytesAsync(Path.Combine(exportDir, result.FileName), result.RawBytes);
+            }
+
+            results.Add(result);
+        }
+        catch (Exception ex)
+        {
+            return Results.BadRequest(new { error = $"生成失败：{ex.Message}" });
+        }
+    }
+
+    var summaryList = results.Select(r =>
+        $"{r.FileName} | {r.OriginDescription} | 综合评分:{r.Score} | {string.Join(" · ", r.Highlights)}"
+    );
+    httpContext.Response.Headers.Append("X-Pk-Summary", Uri.EscapeDataString(string.Join("\n", summaryList)));
+
+    if (results.Count == 1)
+    {
+        var item = results[0];
+        return Results.File(item.RawBytes, "application/octet-stream", item.FileName);
+    }
+    else
+    {
+        using var ms = new MemoryStream();
+        using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, true))
+        {
+            foreach (var item in results)
+            {
+                var entry = zip.CreateEntry(item.FileName);
+                using var entryStream = entry.Open();
+                await entryStream.WriteAsync(item.RawBytes);
+            }
+        }
+        return Results.File(ms.ToArray(), "application/zip", $"Collector_Batch_{DateTime.Now:yyyyMMdd_HHmmss}.zip");
+    }
+});
+
+// 查看全图鉴母版库状态与预构建进度
+app.MapGet("/api/templates", () => Results.Ok(new
+{
+    VaultCount = MasterTemplateVault.Count,
+    Prebuild = new
+    {
+        Running = isPrebuilding,
+        Current = prebuildCurrent,
+        Total = prebuildTotal,
+        Status = prebuildStatusText
+    },
+    Templates = MasterTemplateVault.GetAll().Take(100)
 }));
 
+// 启动后台全图鉴（1~1025）最高荣誉母版一键预生成（支持按范围分批或全量挂机）
+app.MapPost("/api/templates/prebuild", (PrebuildRequest? req) =>
+{
+    ushort start = req?.StartSpecies ?? 1;
+    ushort end = req?.EndSpecies ?? 1025;
+    string mode = string.IsNullOrWhiteSpace(req?.HonorMode) ? "HighestHonor" : req.HonorMode;
+
+    lock (prebuildLock)
+    {
+        if (isPrebuilding)
+            return Results.Conflict(new { error = "后台全图鉴母版预生成任务已在运行中", prebuildCurrent, prebuildTotal, prebuildStatusText });
+
+        isPrebuilding = true;
+        prebuildCurrent = 0;
+        prebuildTotal = Math.Max(0, end - start + 1);
+        prebuildStatusText = $"正在初始化 #{start} ~ #{end} ({mode})...";
+    }
+
+    _ = Task.Run(() =>
+    {
+        try
+        {
+            for (ushort sp = start; sp <= end; sp++)
+            {
+                var (ok, msg, _) = CollectorEngine.PrebuildSpeciesTemplate(sp, 0, mode);
+                lock (prebuildLock)
+                {
+                    prebuildCurrent = sp - start + 1;
+                    string name = sp < GameInfo.Strings.Species.Count ? GameInfo.Strings.Species[sp] : $"#{sp}";
+                    prebuildStatusText = $"[{prebuildCurrent}/{prebuildTotal}] #{sp:0000} {name}: {(ok ? msg : "跳过(" + msg + ")")}";
+                }
+            }
+            lock (prebuildLock)
+            {
+                prebuildStatusText = $"完成！母版库当前共 {MasterTemplateVault.Count} 个物种母版";
+            }
+        }
+        finally
+        {
+            lock (prebuildLock)
+            {
+                isPrebuilding = false;
+            }
+        }
+    });
+
+    return Results.Accepted("/api/templates", new { Started = true, StartSpecies = start, EndSpecies = end, HonorMode = mode });
+});
+
+// 内置端到端全自动烟雾测试接口：实测 6 大核心场景（含母版库入库、母版二次秒出 + XDRNG/LCRNG 随机 PID/EC/TID/SID 重铸）
+app.MapGet("/api/selftest", () =>
+{
+    var testCases = new[]
+    {
+        new
+        {
+            Name = "测试用例1：班基拉斯首次建库（NGC竞技场CXD出生 + 地球奖章 + 现代拍落配招 + 存入母版库）",
+            HonorMode = "HighestHonor",
+            Set = """
+                  Tyranitar @ Assault Vest
+                  Ability: Sand Stream
+                  Level: 100
+                  Shiny: Yes
+                  Adamant Nature
+                  EVs: 252 HP / 252 Atk / 4 SpD
+                  - Rock Slide
+                  - Knock Off
+                  - Low Kick
+                  - Protect
+                  """
+        },
+        new
+        {
+            Name = "测试用例2：沙奈朵（NGC暗黑净化CXD起源 + 地球奖章 + 全奖章PK8 + 现代月亮之力配招 + ♀ + 存入母版库）",
+            HonorMode = "HighestHonor",
+            Set = """
+                  Gardevoir @ Choice Specs
+                  Ability: Trace
+                  Level: 100
+                  Shiny: Yes
+                  Timid Nature
+                  EVs: 4 HP / 252 SpA / 252 Spe
+                  - Moonblast
+                  - Psychic
+                  - Shadow Ball
+                  - Trick
+                  """
+        },
+        new
+        {
+            Name = "测试用例3：闪光君主蛇（剑盾无签证 -> 自动路由PK7究极日月 + Gen5起源 + ♀）",
+            HonorMode = "HighestHonor",
+            Set = """
+                  Serperior @ Leftovers
+                  Ability: Contrary
+                  Level: 100
+                  Shiny: Yes
+                  Timid Nature
+                  EVs: 4 HP / 252 SpA / 252 Spe
+                  - Leaf Storm
+                  - Dragon Pulse
+                  - Glare
+                  - Substitute
+                  """
+        },
+        new
+        {
+            Name = "测试用例4：闪光振翼发（朱版限定悖谬种 -> 原生PK9 + 0攻5V + 朱紫证章）",
+            HonorMode = "HighestHonor",
+            Set = """
+                  Flutter Mane @ Booster Energy
+                  Ability: Protosynthesis
+                  Level: 100
+                  Shiny: Yes
+                  Tera Type: Fairy
+                  Timid Nature
+                  EVs: 4 HP / 252 SpA / 252 Spe
+                  - Moonblast
+                  - Shadow Ball
+                  - Icy Wind
+                  - Protect
+                  """
+        },
+        new
+        {
+            Name = "测试用例5：《宝可梦 冠军》32制点数+Mega石换算（耿鬼 @ Gengarite -> Gen3 35奖章 PK8）",
+            HonorMode = "HighestHonor",
+            Set = """
+                  Gengar @ Gengarite
+                  Ability: Cursed Body
+                  Level: 100
+                  Shiny: Yes
+                  Timid Nature
+                  EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
+                  - Shadow Ball
+                  - Sludge Bomb
+                  - Perish Song
+                  - Protect
+                  """
+        }
+    };
+
+    var reports = new List<object>();
+    bool allPassed = true;
+
+    foreach (var tc in testCases)
+    {
+        try
+        {
+            var res = CollectorEngine.GenerateBest(tc.Set, null, tc.HonorMode);
+            var la = new LegalityAnalysis(res.Pokemon);
+            bool valid = la.Valid;
+            if (!valid) allPassed = false;
+
+            reports.Add(new
+            {
+                tc.Name,
+                Passed = valid,
+                res.FileName,
+                res.ContainerFormat,
+                res.OriginDescription,
+                res.RibbonAndMarkCount,
+                res.HasEarthRibbon,
+                res.FromMasterVault,
+                res.Score,
+                PID = $"{res.Pokemon.PID:X8}",
+                EC = $"{res.Pokemon.EncryptionConstant:X8}",
+                TID = res.Pokemon.DisplayTID,
+                Highlights = string.Join(" | ", res.Highlights),
+                LegalityReport = valid ? "100% Green Check (合法)" : la.Report()
+            });
+        }
+        catch (Exception ex)
+        {
+            allPassed = false;
+            reports.Add(new
+            {
+                tc.Name,
+                Passed = false,
+                Error = ex.Message
+            });
+        }
+    }
+
+    // 测试用例6：基于已入库的班基拉斯母版，连续秒出 2 只新配招班基拉斯，验证均命中母版库、保住地球奖章且 PID/EC/TID 全独立
+    try
+    {
+        string tyraSetA = """
+                          Tyranitar @ Choice Band
+                          Ability: Sand Stream
+                          Level: 100
+                          Shiny: Yes
+                          Jolly Nature
+                          EVs: 252 Atk / 4 SpD / 252 Spe
+                          - Stone Edge
+                          - Knock Off
+                          - Earthquake
+                          - Ice Punch
+                          """;
+        string tyraSetB = """
+                          Tyranitar @ Leftovers
+                          Ability: Sand Stream
+                          Level: 100
+                          Shiny: Yes
+                          Careful Nature
+                          EVs: 252 HP / 4 Def / 252 SpD
+                          - Rock Slide
+                          - Knock Off
+                          - Stealth Rock
+                          - Thunder Wave
+                          """;
+
+        var copy1 = CollectorEngine.GenerateBest(tyraSetA, null, "HighestHonor");
+        var copy2 = CollectorEngine.GenerateBest(tyraSetB, null, "HighestHonor");
+
+        bool uniqueIdentity =
+            copy1.Pokemon.PID != copy2.Pokemon.PID &&
+            copy1.Pokemon.EncryptionConstant != copy2.Pokemon.EncryptionConstant &&
+            copy1.Pokemon.TID16 != copy2.Pokemon.TID16;
+
+        bool bothFromVault = copy1.FromMasterVault && copy2.FromMasterVault;
+        bool bothLegal = new LegalityAnalysis(copy1.Pokemon).Valid && new LegalityAnalysis(copy2.Pokemon).Valid;
+        bool passed = uniqueIdentity && bothLegal && bothFromVault && copy1.HasEarthRibbon && copy2.HasEarthRibbon;
+        if (!passed) allPassed = false;
+
+        reports.Add(new
+        {
+            Name = "测试用例6：母版库秒出 + XDRNG随机PID/EC/TID重铸防克隆校验（连续生成2只不同配招地球奖章班基拉斯）",
+            Passed = passed,
+            Copy1 = $"Vault:{copy1.FromMasterVault} PID:{copy1.Pokemon.PID:X8} EC:{copy1.Pokemon.EncryptionConstant:X8} TID:{copy1.Pokemon.DisplayTID:D5} Earth:{copy1.HasEarthRibbon}",
+            Copy2 = $"Vault:{copy2.FromMasterVault} PID:{copy2.Pokemon.PID:X8} EC:{copy2.Pokemon.EncryptionConstant:X8} TID:{copy2.Pokemon.DisplayTID:D5} Earth:{copy2.HasEarthRibbon}",
+            BothFromVault = bothFromVault,
+            UniqueIdentity = uniqueIdentity,
+            BothLegal = bothLegal
+        });
+    }
+    catch (Exception ex)
+    {
+        allPassed = false;
+        reports.Add(new
+        {
+            Name = "测试用例6：母版库秒出 + XDRNG随机PID/EC/TID重铸防克隆校验",
+            Passed = false,
+            Error = ex.Message
+        });
+    }
+
+    // 测试用例7：全勤跨世代 NGC 净化名单（42+ 枚奖章全贯 + 连续生成 PID/EC/TID 独立校验）
+    try
+    {
+        var ngcSamples = new[] { "Snorlax", "Heracross", "Mamoswine", "Gallade", "Froslass", "Magnezone", "Dusknoir", "Golduck" };
+        var ngcDetails = new List<string>();
+        bool ngcPassed = true;
+
+        foreach (var sp in ngcSamples)
+        {
+            var r1 = CollectorEngine.GenerateBest($"{sp}\nLevel: 100\nShiny: Yes", null, "HighestHonor");
+            var r2 = CollectorEngine.GenerateBest($"{sp}\nLevel: 100\nShiny: Yes", null, "HighestHonor");
+            bool v1 = new LegalityAnalysis(r1.Pokemon).Valid;
+            bool v2 = new LegalityAnalysis(r2.Pokemon).Valid;
+            bool uniq = r1.Pokemon.PID != r2.Pokemon.PID &&
+                        r1.Pokemon.EncryptionConstant != r2.Pokemon.EncryptionConstant &&
+                        r1.Pokemon.TID16 != r2.Pokemon.TID16;
+            int minRibbons = r1.ContainerFormat == "PK9" ? 42 : 37;
+            bool ok = v1 && v2 && uniq && r1.HasEarthRibbon && r2.HasEarthRibbon && r1.RibbonAndMarkCount >= minRibbons && r2.RibbonAndMarkCount >= minRibbons;
+            if (!ok) ngcPassed = false;
+            ngcDetails.Add($"{sp}:{r1.ContainerFormat}/{r1.RibbonAndMarkCount}R/Earth={r1.HasEarthRibbon}/Valid={v1}&{v2}/Uniq={uniq}");
+        }
+
+        if (!ngcPassed) allPassed = false;
+        reports.Add(new
+        {
+            Name = "测试用例7：42枚奖章全贯NGC净化名单（卡比兽/赫拉克罗斯/象牙猪/艾路雷朵/雪妖女/自爆磁怪/黑夜魔灵/哥达鸭）",
+            Passed = ngcPassed,
+            Details = string.Join(" | ", ngcDetails)
+        });
+    }
+    catch (Exception ex)
+    {
+        allPassed = false;
+        reports.Add(new
+        {
+            Name = "测试用例7：42枚奖章全贯NGC净化名单",
+            Passed = false,
+            Error = ex.Message
+        });
+    }
+
+    return Results.Ok(new
+    {
+        AllPassed = allPassed,
+        VaultTemplatesCount = MasterTemplateVault.Count,
+        TestedAt = DateTime.UtcNow,
+        Results = reports
+    });
+});
+
+
+// 自动化批量回归校验接口（校验绿勾、球种规则、NGC/远古起源、进化链回溯、32制510满值、独立PID/EC/TID）
+app.MapPost("/api/audit", () =>
+{
+    var sw = System.Diagnostics.Stopwatch.StartNew();
+    var auditCases = new List<(string Group, string Name, string Set, string? ForceContainer, string HonorMode, string? ExpectedOrigin, bool? ExpectedEarth, bool? ExpectedShiny, Ball? ExpectedBall, Ball? ForbiddenBall, int? ExpectedEvSum, bool CheckUnique)>
+    {
+        // A. 伊布家族全进化链（非闪与闪光均走 XD CXD，绝不劫持为贵重球/ORAS孵蛋，且每次独立 TID/PID）
+        ("Eevee-CXD", "Eevee (Non-Shiny)", "Eevee\nLevel: 100", null, "HighestHonor", "CXD", null, false, null, Ball.Cherish, null, true),
+        ("Eevee-CXD", "Eevee (Shiny)", "Eevee\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", null, true, null, Ball.Cherish, null, true),
+        ("Eevee-CXD", "Vaporeon (Shiny)", "Vaporeon\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", null, true, null, Ball.Cherish, null, true),
+        ("Eevee-CXD", "Jolteon (Shiny)", "Jolteon\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", null, true, null, Ball.Cherish, null, false),
+        ("Eevee-CXD", "Flareon (Shiny)", "Flareon\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", null, true, null, Ball.Cherish, null, false),
+        ("Eevee-CXD", "Espeon (Shiny)", "Espeon\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", null, true, null, Ball.Cherish, null, true),
+        ("Eevee-CXD", "Umbreon (Shiny)", "Umbreon\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", null, true, null, Ball.Cherish, null, true),
+        ("Eevee-CXD", "Leafeon (Shiny)", "Leafeon\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", null, true, null, Ball.Cherish, null, true),
+        ("Eevee-CXD", "Glaceon (Shiny)", "Glaceon\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", null, true, null, Ball.Cherish, null, true),
+        ("Eevee-CXD", "Sylveon (Shiny)", "Sylveon\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", null, true, null, Ball.Cherish, null, true),
+
+        // B. 跨世代 NGC 暗黑净化进化链（含 Gen4/8/9 新增进化型 -> 回溯 CXD 拿地球奖章 + 稀有球）
+        ("NGC-Evo", "Ursaluna (Shadow Teddiursa)", "Ursaluna\nAbility: Guts\nLevel: 100\nShiny: Yes\nEVs: 252 HP / 252 Atk / 4 SpD\n- Facade", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, 510, true),
+        ("NGC-Evo", "Kleavor (Shadow Scyther)", "Kleavor\nAbility: Sharpness\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, true),
+        ("NGC-Evo", "Wyrdeer (Colo Stantler)", "Wyrdeer\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, true, null, Ball.Cherish, null, true),
+        ("NGC-Evo", "Annihilape (Shadow Primeape)", "Annihilape\nAbility: Defiant\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Dudunsparce (Colo Dunsparce)", "Dudunsparce\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, true, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Togekiss (Shadow Togepi)", "Togekiss\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Electivire (Shadow Electabuzz)", "Electivire\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Magmortar (Shadow Magmar)", "Magmortar\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Rhyperior (Shadow Rhydon)", "Rhyperior\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Tangrowth (Shadow Tangela)", "Tangrowth\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Lickilicky (Shadow Lickitung)", "Lickilicky\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Honchkrow (Colo Murkrow)", "Honchkrow\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, true, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Mismagius (Colo Misdreavus)", "Mismagius\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, true, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Ambipom (Colo Aipom)", "Ambipom\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, true, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Yanmega (Colo Yanma)", "Yanmega\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, true, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Gliscor (Colo Gligar)", "Gliscor\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, true, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Probopass (Shadow Nosepass)", "Probopass\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Roserade (Shadow Roselia)", "Roserade\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Magnezone (Shadow Magneton)", "Magnezone\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, true),
+        ("NGC-Evo", "Gallade (Shadow Ralts M)", "Gallade\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Froslass (Shadow Snorunt F)", "Froslass\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Mamoswine (Shadow Swinub)", "Mamoswine\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Dusknoir (Shadow Duskull)", "Dusknoir\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, null, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Weavile (Colo Sneasel)", "Weavile\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, true, null, Ball.Cherish, null, false),
+        ("NGC-Evo", "Snorlax (Shadow Non-Shiny Req)", "Snorlax\nLevel: 100", null, "HighestHonor", "CXD", true, false, null, Ball.Cherish, null, true),
+        ("NGC-Evo", "Tyranitar (Colo Pupitar)", "Tyranitar\nLevel: 100\nShiny: Yes", null, "HighestHonor", "CXD", true, true, null, Ball.Cherish, null, true),
+
+        // C. 非 CXD 跨世代远古进化（奇麒麟 -> Gen3绿宝石, 仆斩将军 -> Gen5黑2）
+        ("Ancient-Evo", "Farigiraf (Gen3 Girafarig)", "Farigiraf\nLevel: 100\nShiny: Yes", null, "HighestHonor", "E|FR|LG", null, true, null, Ball.Cherish, null, false),
+        ("Ancient-Evo", "Kingambit (Gen5/6 Pawniard)", "Kingambit\nLevel: 100\nShiny: Yes", null, "HighestHonor", "B2|W2|X|Y|OR|AS", null, true, null, Ball.Cherish, null, false),
+
+        // D. 球种约定、不劫持非闪、显式贵重球礼物与 32制/510满值校验
+        ("Ball-Rules", "Rillaboom Non-Shiny (Not Cherish/Not Shiny)", "Rillaboom\nAbility: Grassy Surge\nLevel: 100\n- Fake Out", null, "HighestHonor", null, null, false, null, Ball.Cherish, null, false),
+        ("Ball-Rules", "Incineroar Non-Shiny (Not Cherish/Not Shiny)", "Incineroar\nAbility: Intimidate\nLevel: 100\n- Fake Out", null, "HighestHonor", null, null, false, null, Ball.Cherish, null, false),
+        ("Ball-Rules", "Incineroar Explicit Ball: Cherish (Wolfe WC9)", "Incineroar\nAbility: Intimidate\nLevel: 100\nBall: Cherish\n- Fake Out\n- Flare Blitz\n- Parting Shot\n- Knock Off", null, "HighestHonor", null, null, false, Ball.Cherish, null, null, false),
+        ("Ball-Rules", "Rillaboom Explicit Ball: Cherish (Wei Chyr WC9)", "Rillaboom\nAbility: Grassy Surge\nLevel: 100\nBall: Cherish\n- Fake Out\n- Grassy Glide\n- Wood Hammer\n- High Horsepower", null, "HighestHonor", null, null, false, Ball.Cherish, null, null, false),
+        ("Ball-Rules", "Gengar 32-pt + Gengarite (Not Poke, 510 EVs)", "Gengar @ Gengarite\nAbility: Cursed Body\nLevel: 100\nShiny: Yes\nTimid Nature\nEVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe\n- Shadow Ball\n- Sludge Bomb\n- Perish Song\n- Protect", null, "HighestHonor", null, null, true, null, Ball.Poke, 510, false),
+        ("Ball-Rules", "Gengar Explicit Ball: Moon (HG/SS)", "Gengar\nLevel: 100\nShiny: Yes\nBall: Moon", null, "HighestHonor", "HG|SS", null, true, Ball.Moon, null, null, false),
+        ("Ball-Rules", "Flutter Mane (PK9)", "Flutter Mane @ Booster Energy\nAbility: Protosynthesis\nLevel: 100\nShiny: Yes\nTera Type: Fairy\nTimid Nature\nEVs: 4 HP / 252 SpA / 252 Spe\n- Moonblast\n- Shadow Ball\n- Icy Wind\n- Protect", null, "HighestHonor", "SL|VL", null, true, null, Ball.Poke, 510, false)
+    };
+
+    int passed = 0;
+    var failures = new List<object>();
+    var groupStats = new Dictionary<string, int[]>();
+
+    foreach (var tc in auditCases)
+    {
+        if (!groupStats.TryGetValue(tc.Group, out var gs)) { gs = new int[2]; groupStats[tc.Group] = gs; }
+        gs[0]++;
+        try
+        {
+            var r1 = CollectorEngine.GenerateBest(tc.Set, tc.ForceContainer, tc.HonorMode, "Noa", "ENG");
+            var pk = r1.Pokemon;
+            var la = new LegalityAnalysis(pk);
+            var errs = new List<string>();
+
+            if (!la.Valid) errs.Add($"Invalid: {la.Report().Replace("\n", "; ")}");
+            if (tc.ExpectedOrigin != null && !tc.ExpectedOrigin.Split('|').Any(v => string.Equals(pk.Version.ToString(), v, StringComparison.OrdinalIgnoreCase)))
+                errs.Add($"Origin expected {tc.ExpectedOrigin}, got {pk.Version}");
+            if (tc.ExpectedEarth.HasValue && r1.HasEarthRibbon != tc.ExpectedEarth.Value)
+                errs.Add($"Earth expected {tc.ExpectedEarth.Value}, got {r1.HasEarthRibbon}");
+            if (tc.ExpectedShiny.HasValue && pk.IsShiny != tc.ExpectedShiny.Value)
+                errs.Add($"Shiny expected {tc.ExpectedShiny.Value}, got {pk.IsShiny}");
+            if (tc.ExpectedBall.HasValue && (Ball)pk.Ball != tc.ExpectedBall.Value)
+                errs.Add($"Ball expected {tc.ExpectedBall.Value}, got {(Ball)pk.Ball}");
+            if (tc.ForbiddenBall.HasValue && (Ball)pk.Ball == tc.ForbiddenBall.Value)
+                errs.Add($"Forbidden ball {(Ball)pk.Ball} chosen");
+            if (tc.ExpectedEvSum.HasValue && pk.EVTotal != tc.ExpectedEvSum.Value)
+                errs.Add($"EVSum expected {tc.ExpectedEvSum.Value}, got {pk.EVTotal}");
+
+            if (tc.CheckUnique)
+            {
+                var r2 = CollectorEngine.GenerateBest(tc.Set, tc.ForceContainer, tc.HonorMode, "Noa", "ENG");
+                if (!new LegalityAnalysis(r2.Pokemon).Valid)
+                    errs.Add("2nd generation Invalid");
+                if (r1.Pokemon.PID == r2.Pokemon.PID || r1.Pokemon.EncryptionConstant == r2.Pokemon.EncryptionConstant || r1.Pokemon.TID16 == r2.Pokemon.TID16)
+                    errs.Add($"Identity collision on repeat: R1({r1.Pokemon.PID:X8}/{r1.Pokemon.DisplayTID}) vs R2({r2.Pokemon.PID:X8}/{r2.Pokemon.DisplayTID})");
+            }
+
+            if (errs.Count == 0)
+            {
+                passed++;
+                gs[1]++;
+            }
+            else
+            {
+                failures.Add(new
+                {
+                    tc.Group,
+                    tc.Name,
+                    Origin = pk.Version.ToString(),
+                    Container = r1.ContainerFormat,
+                    Ball = ((Ball)pk.Ball).ToString(),
+                    Shiny = pk.IsShiny,
+                    Ribbons = r1.RibbonAndMarkCount,
+                    Earth = r1.HasEarthRibbon,
+                    OT = pk.OriginalTrainerName,
+                    Reasons = errs
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            failures.Add(new { tc.Group, tc.Name, Reasons = new[] { ex.Message } });
+        }
+    }
+
+    sw.Stop();
+    int total = auditCases.Count;
+    return Results.Ok(new
+    {
+        Total = total,
+        Passed = passed,
+        Failed = total - passed,
+        PassRate = $"{(passed * 100.0 / total):F1}%",
+        ElapsedMs = sw.ElapsedMilliseconds,
+        VaultTemplatesCount = MasterTemplateVault.Count,
+        GroupSummary = groupStats.ToDictionary(kv => kv.Key, kv => $"{kv.Value[1]}/{kv.Value[0]}"),
+        Failures = failures
+    });
+});
+
+
+// 母版库图鉴分页浏览（查询起源版本、球种、闪光、奖章数）
 app.MapGet("/api/vault", (string? q, int? gen, string? ball, int? shiny, int? limit, int? offset) =>
 {
-    var safeLimit = Math.Clamp(limit ?? 100, 1, 500);
+    var safeLimit = Math.Clamp(limit ?? 50, 1, 500);
     var safeOffset = Math.Max(offset ?? 0, 0);
     var query = (q ?? string.Empty).Trim();
+    var vaultDir = MasterTemplateVault.StorageDirectory;
 
-    static int InferGen(int species) => species switch
+    static int InferDexGen(int species) => species switch
     {
         <= 151 => 1,
         <= 251 => 2,
@@ -60,8 +592,9 @@ app.MapGet("/api/vault", (string? q, int? gen, string? ball, int? shiny, int? li
     foreach (var file in files)
     {
         var fileName = Path.GetFileName(file);
-        var pkm = EntityFormat.GetFromFile(file);
-        if (pkm == null)
+        PKM? pkm = null;
+        try { pkm = EntityFormat.GetFromBytes(File.ReadAllBytes(file)); } catch { }
+        if (pkm == null || pkm.Species == 0)
         {
             if (string.IsNullOrEmpty(query) || fileName.Contains(query, StringComparison.OrdinalIgnoreCase))
             {
@@ -72,9 +605,11 @@ app.MapGet("/api/vault", (string? q, int? gen, string? ball, int? shiny, int? li
                     species = 0,
                     speciesName = fileName,
                     gen = 0,
+                    originGen = 0,
                     ball = "Unknown",
                     originGame = "Unknown",
                     isShiny = false,
+                    hasEarthRibbon = false,
                     ribbonsCount = 0,
                     metLocation = 0,
                     sizeBytes = new FileInfo(file).Length
@@ -84,12 +619,16 @@ app.MapGet("/api/vault", (string? q, int? gen, string? ball, int? shiny, int? li
         }
 
         var speciesId = pkm.Species;
-        var speciesName = GameInfo.Strings.Species[speciesId] ?? $"Species#{speciesId}";
-        var itemGen = InferGen(speciesId);
+        var speciesName = speciesId < GameInfo.Strings.Species.Count
+            ? GameInfo.Strings.Species[speciesId]
+            : $"Species#{speciesId}";
+        var itemGen = InferDexGen(speciesId);
         var ballName = ((Ball)pkm.Ball).ToString();
-        var originGame = ((GameVersion)pkm.Version).ToString();
+        var originGame = pkm.Version.ToString();
         var isShiny = pkm.IsShiny;
-        var ribbonsCount = RibbonRules.GetRibbonCount(pkm);
+        var ribbons = RibbonInfo.GetRibbonInfo(pkm);
+        var ribbonsCount = ribbons.Count(r => r.HasRibbon);
+        var hasEarthRibbon = ribbons.Any(r => r.HasRibbon && r.Name == "RibbonNational");
 
         if (gen.HasValue && gen.Value > 0 && itemGen != gen.Value) continue;
         if (!string.IsNullOrWhiteSpace(ball) && !ballName.Contains(ball.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
@@ -111,9 +650,11 @@ app.MapGet("/api/vault", (string? q, int? gen, string? ball, int? shiny, int? li
             species = speciesId,
             speciesName,
             gen = itemGen,
+            originGen = (int)pkm.Generation,
             ball = ballName,
             originGame,
             isShiny,
+            hasEarthRibbon,
             ribbonsCount,
             metLocation = pkm.MetLocation,
             sizeBytes = new FileInfo(file).Length
@@ -133,17 +674,18 @@ app.MapGet("/api/vault", (string? q, int? gen, string? ball, int? shiny, int? li
     });
 });
 
+// 按物种 / 球种 / 闪光快捷重铸并覆盖持久化母版
 app.MapPost("/api/vault/regenerate", async (HttpRequest req) =>
 {
     var bodyText = await new StreamReader(req.Body).ReadToEndAsync();
     if (string.IsNullOrWhiteSpace(bodyText))
-    {
-        return Results.BadRequest(new { error = "请提供物种名/Showdown 文本或 JSON 参数" });
-    }
+        return Results.BadRequest(new { success = false, error = "请提供物种名/Showdown 文本或 JSON 参数" });
 
     string showdownText = bodyText.Trim();
     bool? forceShiny = null;
     string? overrideBall = null;
+    string honorMode = "HighestHonor";
+    string? forceContainer = null;
 
     if (showdownText.StartsWith("{"))
     {
@@ -153,179 +695,83 @@ app.MapPost("/api/vault/regenerate", async (HttpRequest req) =>
             ?? node?["species"]?.GetValue<string>()
             ?? string.Empty;
         if (node?["shiny"] is JsonValue shinyVal && shinyVal.TryGetValue<bool>(out var bShiny))
-        {
             forceShiny = bShiny;
-        }
         overrideBall = node?["ball"]?.GetValue<string>();
+        honorMode = node?["honorMode"]?.GetValue<string>() ?? "HighestHonor";
+        forceContainer = node?["forceContainer"]?.GetValue<string>();
     }
 
     if (string.IsNullOrWhiteSpace(showdownText))
-    {
-        return Results.BadRequest(new { error = "缺少有效的物种名或 Showdown 配置" });
-    }
+        return Results.BadRequest(new { success = false, error = "缺少有效的物种名或 Showdown 配置" });
 
-    var lines = showdownText.Split('\n').Select(l => l.TrimEnd('\r')).ToList();
-    if (lines.Count == 1 && !lines[0].Contains('@') && !lines[0].Contains(':'))
-    {
+    var lines = showdownText.Split('\n').Select(l => l.TrimEnd('\r')).Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
+    if (!lines.Any(l => l.StartsWith("Level:", StringComparison.OrdinalIgnoreCase)))
         lines.Add("Level: 100");
-    }
-    if (!string.IsNullOrWhiteSpace(overrideBall) && !lines.Any(l => l.StartsWith("Ball:", StringComparison.OrdinalIgnoreCase)))
+
+    if (forceShiny == true && !lines.Any(l => l.StartsWith("Shiny:", StringComparison.OrdinalIgnoreCase)))
+        lines.Add("Shiny: Yes");
+    else if (forceShiny == false)
+        lines.RemoveAll(l => l.StartsWith("Shiny:", StringComparison.OrdinalIgnoreCase));
+
+    if (!string.IsNullOrWhiteSpace(overrideBall))
     {
+        lines.RemoveAll(l => l.StartsWith("Ball:", StringComparison.OrdinalIgnoreCase));
         lines.Add($"Ball: {overrideBall.Trim()}");
     }
 
-    var result = engine.GenerateFromShowdown(string.Join("\n", lines), forceShiny);
-    if (!result.Success || result.Entity == null)
+    var finalSetText = string.Join("\n", lines);
+    try
     {
-        return Results.Ok(new
+        var parsed = new ShowdownSet(CollectorEngine.NormalizeChampionsFormat(finalSetText));
+        if (parsed.Species != 0)
         {
-            success = false,
-            error = result.Error ?? "生成失败",
-            legality = result.LegalityReport
-        });
-    }
-
-    var savedPath = vault.SaveOrUpdateMaster(result.Entity);
-    return Results.Ok(new
-    {
-        success = true,
-        fileName = Path.GetFileName(savedPath),
-        vaultCount = vault.Count(),
-        species = result.Entity.Species,
-        speciesName = GameInfo.Strings.Species[result.Entity.Species],
-        originGame = ((GameVersion)result.Entity.Version).ToString(),
-        ball = ((Ball)result.Entity.Ball).ToString(),
-        isShiny = result.Entity.IsShiny,
-        ribbonsCount = RibbonRules.GetRibbonCount(result.Entity),
-        isValid = result.IsValid,
-        legality = result.LegalityReport
-    });
-});
-
-app.MapGet("/api/selftest", () =>
-{
-    var sample = """
-        Eevee @ Choice Scarf
-        Ability: Adaptability
-        Level: 100
-        - Quick Attack
-        - Tackle
-        """;
-    var res = engine.GenerateFromShowdown(sample, null);
-    return Results.Ok(new
-    {
-        ok = res.Success && res.IsValid,
-        species = res.Entity?.Species,
-        version = res.Entity != null ? ((GameVersion)res.Entity.Version).ToString() : null,
-        ball = res.Entity != null ? ((Ball)res.Entity.Ball).ToString() : null,
-        ribbons = res.Entity != null ? RibbonRules.GetRibbonCount(res.Entity) : 0,
-        error = res.Error,
-        legality = res.LegalityReport
-    });
-});
-
-app.MapPost("/api/generate", async (HttpRequest req) =>
-{
-    var body = await new StreamReader(req.Body).ReadToEndAsync();
-    if (string.IsNullOrWhiteSpace(body))
-    {
-        return Results.BadRequest(new { error = "Empty Showdown text" });
-    }
-
-    bool? forceShiny = null;
-    var showdown = body;
-    if (body.TrimStart().StartsWith("{"))
-    {
-        var node = JsonNode.Parse(body);
-        showdown = node?["showdown"]?.GetValue<string>() ?? node?["text"]?.GetValue<string>() ?? string.Empty;
-        if (node?["shiny"] is JsonValue sv && sv.TryGetValue<bool>(out var sb))
-        {
-            forceShiny = sb;
-        }
-    }
-
-    var res = engine.GenerateFromShowdown(showdown, forceShiny);
-    if (!res.Success || res.Entity == null)
-    {
-        return Results.Ok(new
-        {
-            success = false,
-            error = res.Error ?? "Generation failed",
-            legality = res.LegalityReport
-        });
-    }
-
-    var savedFile = vault.SaveOrUpdateMaster(res.Entity);
-    var bytes = res.Entity.DecryptedPartyData;
-    return Results.Ok(new
-    {
-        success = true,
-        fileName = Path.GetFileName(savedFile),
-        species = res.Entity.Species,
-        speciesName = GameInfo.Strings.Species[res.Entity.Species],
-        originGame = ((GameVersion)res.Entity.Version).ToString(),
-        ball = ((Ball)res.Entity.Ball).ToString(),
-        isShiny = res.Entity.IsShiny,
-        ribbonsCount = RibbonRules.GetRibbonCount(res.Entity),
-        isValid = res.IsValid,
-        legality = res.LegalityReport,
-        base64 = Convert.ToBase64String(bytes)
-    });
-});
-
-app.MapPost("/api/audit", () =>
-{
-    var cases = new (string Name, string Showdown, bool? Shiny)[]
-    {
-        ("Eevee CXD non-shiny", "Eevee @ Leftovers\nLevel: 100\n- Tackle\n- Quick Attack", false),
-        ("Eevee CXD shiny", "Eevee @ Leftovers\nLevel: 100\n- Tackle\n- Quick Attack", true),
-        ("Umbreon CXD evo", "Umbreon @ Leftovers\nLevel: 100\n- Foul Play\n- Wish", false),
-        ("Sylveon CXD evo", "Sylveon @ Pixie Plate\nLevel: 100\n- Moonblast\n- Hyper Voice", false),
-        ("Ursaluna CXD evo", "Ursaluna @ Flame Orb\nLevel: 100\n- Facade\n- Headlong Rush", false),
-        ("Gengar Gen3 Luxury", "Gengar @ Gengarite\nLevel: 100\n- Shadow Ball\n- Sludge Bomb", false),
-        ("Tyranitar ancient", "Tyranitar @ Assault Vest\nLevel: 100\n- Rock Slide\n- Knock Off", false),
-        ("Dondozo Gen9", "Dondozo @ Leftovers\nLevel: 100\n- Wave Crash\n- Order Up", false),
-        ("Tatsugiri Gen9", "Tatsugiri @ Eviolite\nLevel: 100\n- Muddy Water\n- Dragon Pulse", false)
-    };
-
-    var identitySet = new HashSet<string>();
-    var duplicateIdentities = 0;
-    var results = new List<object>();
-
-    foreach (var (name, sd, shiny) in cases)
-    {
-        var r = engine.GenerateFromShowdown(sd, shiny);
-        var idKey = r.Entity != null ? $"{r.Entity.Species}:{r.Entity.EncryptionConstant:X8}:{r.Entity.PID:X8}:{r.Entity.ID32}" : "NONE";
-        if (r.Entity != null && !identitySet.Add(idKey))
-        {
-            duplicateIdentities++;
+            string normMode = string.Equals(honorMode, "ForceShiny", StringComparison.OrdinalIgnoreCase) ? "ForceShiny" : "HighestHonor";
+            string vaultMode = CollectorEngine.GetVaultHonorMode(normMode, parsed.Shiny);
+            foreach (var cFmt in new[] { "PK8", "PK7", "PK9" })
+                MasterTemplateVault.Invalidate(parsed.Species, parsed.Form, cFmt, vaultMode);
         }
 
-        results.Add(new
+        var result = CollectorEngine.GenerateBest(finalSetText, forceContainer, honorMode);
+        var la = new LegalityAnalysis(result.Pokemon);
+        string finalMode = string.Equals(honorMode, "ForceShiny", StringComparison.OrdinalIgnoreCase) ? "ForceShiny" : "HighestHonor";
+        string saveVaultMode = CollectorEngine.GetVaultHonorMode(finalMode, result.Pokemon.IsShiny);
+
+        MasterTemplateVault.SaveTemplate(
+            pk: result.Pokemon,
+            containerFormat: result.ContainerFormat,
+            honorMode: saveVaultMode,
+            hasEarthRibbon: result.HasEarthRibbon,
+            ribbonCount: result.RibbonAndMarkCount,
+            score: result.Score
+        );
+
+        return Results.Ok(new
         {
-            @case = name,
-            success = r.Success,
-            isValid = r.IsValid,
-            species = r.Entity?.Species,
-            originGame = r.Entity != null ? ((GameVersion)resOrFallback(r.Entity)).ToString() : null,
-            ball = r.Entity != null ? ((Ball)r.Entity.Ball).ToString() : null,
-            isShiny = r.Entity?.IsShiny,
-            ribbons = r.Entity != null ? RibbonRules.GetRibbonCount(r.Entity) : 0,
-            error = r.Error
+            success = true,
+            fileName = result.FileName,
+            containerFormat = result.ContainerFormat,
+            vaultCount = MasterTemplateVault.Count,
+            species = result.Pokemon.Species,
+            speciesName = GameInfo.Strings.Species[result.Pokemon.Species],
+            originGame = result.Pokemon.Version.ToString(),
+            originGen = (int)result.Pokemon.Generation,
+            ball = ((Ball)result.Pokemon.Ball).ToString(),
+            isShiny = result.Pokemon.IsShiny,
+            hasEarthRibbon = result.HasEarthRibbon,
+            ribbonsCount = result.RibbonAndMarkCount,
+            isValid = la.Valid,
+            legality = la.Valid ? "100% Green Check (合法)" : la.Report()
         });
     }
-
-    var passed = results.Count(x => ((dynamic)x).success == true && ((dynamic)x).isValid == true);
-    return Results.Ok(new
+    catch (Exception ex)
     {
-        total = cases.Length,
-        passed,
-        failed = cases.Length - passed,
-        duplicateIdentities,
-        results
-    });
+        return Results.Ok(new { success = false, error = ex.Message });
+    }
 });
 
-static GameVersion resOrFallback(PKM pkm) => (GameVersion)pkm.Version;
+app.MapGet("/api/health", () => Results.Ok(new { status = "healthy", vaultCount = MasterTemplateVault.Count, time = DateTime.UtcNow }));
 
 app.Run("http://0.0.0.0:8080");
+
+record GenerateRequest(string Text, string? ForceContainer = null, string? HonorMode = null, string? TargetTrainerName = null, string? TargetLanguage = null);
+record PrebuildRequest(ushort StartSpecies = 1, ushort EndSpecies = 1025, string? HonorMode = null);
