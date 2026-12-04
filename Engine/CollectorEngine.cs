@@ -17,7 +17,7 @@ public record CollectorResult(
 
 public static class CollectorEngine
 {
-    // 1. 起源回溯优先级：NGC竞技场/暗之旋风 -> G3绿宝石/火红 -> GBC水晶 -> G4心金/白金 -> 后续世代（含朱/紫双版本）
+    // 1. 起源回溯优先级：NGC竞技场/暗之旋风 -> G3绿宝石/火红 -> GBC水晶 -> G4心金/白金 -> 后续世代（含朱SL/紫VL双版本）
     private static readonly GameVersion[] OriginPriority =
     {
         GameVersion.CXD, // NGC 竞技场 / 暗之旋风（地球奖章 + G3全缎带）
@@ -32,8 +32,8 @@ public static class CollectorEngine
         GameVersion.UM,  // 究极之月
         GameVersion.SW,  // 剑
         GameVersion.PLA, // 传说 阿尔宙斯
-        GameVersion.SN,  // 朱（朱版限定悖谬种如振翼发、轰鸣月等）
-        GameVersion.SL   // 紫（紫版限定悖谬种如铁包袱、铁臂膀等）
+        GameVersion.SL,  // 朱（朱版限定悖谬种如振翼发、轰鸣月等）
+        GameVersion.VL   // 紫（紫版限定悖谬种如铁包袱、铁臂膀等）
     };
 
     // 2. 球种稀有度阶梯（同稀有度内再按宝可梦色系/主题匹配）
@@ -96,7 +96,7 @@ public static class CollectorEngine
         bool hasExplicitIVs = Regex.IsMatch(normalizedText, @"^IVs:", RegexOptions.Multiline | RegexOptions.IgnoreCase);
 
         // 第一步：防 HOME 追踪码三级容器路由（SWSH .pk8 -> USUM .pk7 -> SV .pk9）
-        var (targetSav, containerFormat) = ResolveTargetSave(baseSet.Species, baseSet.Form, forceContainer);
+        var containerPlans = ResolveTargetSaves(baseSet.Species, baseSet.Form, forceContainer);
 
         // 第二步：注入「能是 ♀ 就 ♀」与「智能攻防 0V 优化（特攻手 0 攻 5V / 物攻手 0 特攻）」
         string femaleText = EnforceFemaleIfPossible(normalizedText, baseSet.Species, baseSet.Form);
@@ -104,51 +104,59 @@ public static class CollectorEngine
 
         var candidates = new List<CollectorResult>();
 
-        // 第三步：遍历平行宇宙起源（从 CXD 竞技场到当代）生成候选个体并打分
-        foreach (var originVer in OriginPriority)
+        foreach (var (targetSav, containerFormat) in containerPlans)
         {
-            byte originGen = GetVersionGeneration(originVer);
-            if (originGen > targetSav.Generation)
-                continue;
-
-            var originSav = CreateNoaSave(originVer);
-
-            // 毫秒级预筛：若该物种在当前起源世代尚未登场，直接跳过避免无效检索
-            if (!originSav.Personal.IsPresentInGame(baseSet.Species, baseSet.Form))
-                continue;
-
-            // Gen 3/4 闪光存在严格 PID-IV 乱数种子关联：若未手动指定 IVs，闪光个体在 G3/G4 不强锁 0V 以防超时
-            IEnumerable<string> textVariants;
-            if (!hasExplicitIVs && smartIvText != femaleText)
+            // 第三步：遍历平行宇宙起源（从 CXD 竞技场到当代）生成候选个体并打分
+            foreach (var originVer in OriginPriority)
             {
-                textVariants = (originGen <= 4 && baseSet.Shiny)
-                    ? new[] { femaleText }
-                    : new[] { smartIvText, femaleText };
-            }
-            else
-            {
-                textVariants = new[] { smartIvText };
-            }
+                byte originGen = GetVersionGeneration(originVer);
+                if (originGen > targetSav.Generation)
+                    continue;
 
-            foreach (var variantText in textVariants)
-            {
-                var candidate = TryBuildCandidateForOrigin(variantText, originSav, targetSav, containerFormat, hasExplicitBall);
-                if (candidate != null)
+                var originSav = CreateNoaSave(originVer);
+
+                // 毫秒级预筛：若该物种在当前起源世代尚未登场，直接跳过避免无效检索
+                if (!originSav.Personal.IsPresentInGame(baseSet.Species, baseSet.Form))
+                    continue;
+
+                // Gen 3/4 闪光存在严格 PID-IV 乱数种子关联：若未手动指定 IVs，闪光个体在 G3/G4 不强锁 0V 以防超时
+                IEnumerable<string> textVariants;
+                if (!hasExplicitIVs && smartIvText != femaleText)
                 {
-                    candidates.Add(candidate);
-                    break;
+                    textVariants = (originGen <= 4 && baseSet.Shiny)
+                        ? new[] { femaleText }
+                        : new[] { smartIvText, femaleText };
                 }
+                else
+                {
+                    textVariants = new[] { smartIvText };
+                }
+
+                foreach (var variantText in textVariants)
+                {
+                    var candidate = TryBuildCandidateForOrigin(variantText, originSav, targetSav, containerFormat, hasExplicitBall);
+                    if (candidate != null)
+                    {
+                        candidates.Add(candidate);
+                        break;
+                    }
+                }
+
+                // 已经拿到 CXD 竞技场天花板起源，或已找到前 2 顺位高分古董起源时提前结束，大幅提速
+                if (candidates.Any(c => c.Pokemon.Version == GameVersion.CXD) || candidates.Count >= 2)
+                    break;
             }
 
-            // 已经拿到 CXD 竞技场天花板起源，或已找到前 2 顺位高分古董起源时提前结束，大幅提速
-            if (candidates.Any(c => c.Pokemon.Version == GameVersion.CXD) || candidates.Count >= 2)
+            // 如果在更早世代容器（如 PK8）已找到合法个体，无需再降级到更高世代容器（如 PK9）
+            if (candidates.Count > 0)
                 break;
         }
 
-        // 兜底：若所有指定起源均受限（如现代锁闪配信幻兽/神兽），直接用目标存档让 ALM 匹配官方合法配信/原生起源
+        // 兜底：若所有指定起源均受限（如现代锁闪配信幻兽/神兽），直接用最终目标存档让 ALM 匹配官方合法配信/原生起源
         if (candidates.Count == 0)
         {
-            var fallback = TryBuildCandidateForOrigin(femaleText, targetSav, targetSav, containerFormat, hasExplicitBall);
+            var (lastSav, lastFormat) = containerPlans.Last();
+            var fallback = TryBuildCandidateForOrigin(femaleText, lastSav, lastSav, lastFormat, hasExplicitBall);
             if (fallback != null)
             {
                 candidates.Add(fallback);
@@ -156,7 +164,7 @@ public static class CollectorEngine
             else
             {
                 var fallbackSet = new ShowdownSet(femaleText);
-                var legalRes = targetSav.GetLegalFromSet(fallbackSet);
+                var legalRes = lastSav.GetLegalFromSet(fallbackSet);
                 var la = new LegalityAnalysis(legalRes.Created);
                 throw new InvalidOperationException($"无法生成完全合法的个体（状态：{legalRes.Status}），冲突原因：\n{la.Report()}");
             }
@@ -184,6 +192,9 @@ public static class CollectorEngine
             if (pk.Species == 0)
                 return null;
 
+            // 在原生世代格式中（尚未跨世代传输前）安全核验训练家信息，确保原世代垃圾字节与 PID 关联完全合规
+            ApplyTrainerProfileSafely(pk);
+
             // 跨世代向上传输到目标防追踪码容器（如 PK3 CXD -> PK8 SWSH 或 PK7 USUM）
             if (pk.GetType() != targetSav.BlankPKM.GetType())
             {
@@ -192,9 +203,6 @@ public static class CollectorEngine
                     return null;
                 pk = converted;
             }
-
-            // 4. 训练家信息核验：originSav 已预设 Noa 与合法随机 ID，此处仅在非配信且被覆盖时安全补正，绝不破坏 G3/G4 PID 关联
-            ApplyTrainerProfileSafely(pk);
 
             // 5. 球种优化：若用户未指定特定球，在当前起源合法的前提下挑选「最高稀有度 + 同级最配外观」的球
             if (!hasExplicitBall)
@@ -340,31 +348,38 @@ public static class CollectorEngine
     };
 
     /// <summary>
-    /// 防 HOME 追踪码三级容器路由：
-    /// 1. 剑盾签证内 -> SWSH (.pk8)
-    /// 2. 剑盾没有但 G1-G7 存在 -> USUM (.pk7) 走银行传 HOME 生成真追踪码
+    /// 防 HOME 追踪码三级容器路由（带配招世代自动升级）：
+    /// 1. 剑盾签证内 -> 优先 SWSH (.pk8)；若所选招式为朱紫新增技能（如班基拉斯拍落），自动平滑升级至 SV (.pk9)
+    /// 2. 剑盾没有但 G1-G7 存在 -> 优先 USUM (.pk7) 走银行传 HOME 生成真追踪码
     /// 3. 洗翠/帕底亚新增 -> SV (.pk9)
     /// </summary>
-    private static (SaveFile sav, string format) ResolveTargetSave(ushort species, byte form, string? forceContainer)
+    private static List<(SaveFile sav, string format)> ResolveTargetSaves(ushort species, byte form, string? forceContainer)
     {
         if (!string.IsNullOrWhiteSpace(forceContainer))
         {
             return forceContainer.ToUpperInvariant() switch
             {
-                "PK8" or "SWSH" => (CreateNoaSave(GameVersion.SW), "PK8"),
-                "PK7" or "USUM" => (CreateNoaSave(GameVersion.UM), "PK7"),
-                "PK9" or "SV"   => (CreateNoaSave(GameVersion.SN), "PK9"),
-                _               => ResolveTargetSave(species, form, null)
+                "PK8" or "SWSH" => new() { (CreateNoaSave(GameVersion.SW), "PK8") },
+                "PK7" or "USUM" => new() { (CreateNoaSave(GameVersion.UM), "PK7") },
+                "PK9" or "SV"   => new() { (CreateNoaSave(GameVersion.SL), "PK9") },
+                _               => ResolveTargetSaves(species, form, null)
             };
         }
 
+        var plans = new List<(SaveFile sav, string format)>();
+
         if (PersonalTable.SWSH.IsPresentInGame(species, form))
-            return (CreateNoaSave(GameVersion.SW), "PK8");
+            plans.Add((CreateNoaSave(GameVersion.SW), "PK8"));
+        else if (PersonalTable.USUM.IsPresentInGame(species, form))
+            plans.Add((CreateNoaSave(GameVersion.UM), "PK7"));
 
-        if (PersonalTable.USUM.IsPresentInGame(species, form))
-            return (CreateNoaSave(GameVersion.UM), "PK7");
+        if (PersonalTable.SV.IsPresentInGame(species, form))
+            plans.Add((CreateNoaSave(GameVersion.SL), "PK9"));
 
-        return (CreateNoaSave(GameVersion.SN), "PK9");
+        if (plans.Count == 0)
+            plans.Add((CreateNoaSave(GameVersion.SL), "PK9"));
+
+        return plans;
     }
 
     private static SaveFile CreateNoaSave(GameVersion ver)
@@ -383,7 +398,7 @@ public static class CollectorEngine
 
     /// <summary>
     /// 训练家设定：常规捕获/孵化使用 Noa（女）与非规律真实随机 TID/SID；
-    /// 若检测为官方配信礼物（FatefulEncounter）或 Gen 3/4 已求解合法 PID-IV 的个体，绝不破坏 PID 关联。
+    /// 若检测为官方配信礼物（FatefulEncounter）或已完成合法化，保留原装合法主人信息不破坏 PID 关联。
     /// </summary>
     private static void ApplyTrainerProfileSafely(PKM pk)
     {
@@ -391,7 +406,7 @@ public static class CollectorEngine
         if (pk.FatefulEncounter && laBefore.Valid)
             return;
 
-        if (pk.OriginalTrainerName == "Noa" && laBefore.Valid)
+        if (pk.OriginalTrainerName == "Noa" && !IsSuspiciousId(pk.DisplayTID) && laBefore.Valid)
             return;
 
         string origOT = pk.OriginalTrainerName;
@@ -409,7 +424,6 @@ public static class CollectorEngine
         pk.TID16 = randomTid;
         pk.SID16 = randomSid;
 
-        // 仅在 Gen 6+（PID 与个体值解耦）且非闪光时安全调整；Gen 3/4/5 若闪光则通过修正 SID 保持闪光而不篡改 PID
         if (pk.IsShiny)
         {
             uint pidXor = (pk.PID >> 16) ^ (pk.PID & 0xFFFF) ^ pk.TID16;
@@ -433,6 +447,11 @@ public static class CollectorEngine
     private static bool IsSuspiciousId(ushort id)
     {
         return id is 12345 or 54321 or 11111 or 22222 or 33333 or 44444 or 55555 or 0 or 65535;
+    }
+
+    private static bool IsSuspiciousId(uint displayTid)
+    {
+        return displayTid is 12345 or 54321 or 11111 or 22222 or 33333 or 44444 or 55555 or 0;
     }
 
     /// <summary>

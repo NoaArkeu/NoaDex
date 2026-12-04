@@ -14,7 +14,7 @@ APILegality.SetAllLegalRibbons = true;
 APILegality.SetMatchingBalls = true;
 APILegality.ForceSpecifiedBall = true;
 APILegality.UseCompetitiveMarkings = true;
-APILegality.AllowTrainerOverride = true;
+APILegality.AllowTrainerOverride = false;
 APILegality.Timeout = 6;
 
 var exportDir = Environment.GetEnvironmentVariable("PK_EXPORT_DIR");
@@ -95,7 +95,7 @@ app.MapGet("/api/selftest", () =>
     {
         new
         {
-            Name = "测试用例1：闪光班基拉斯（预期：NGC竞技场CXD起源 + 地球奖章 + ♀ + 0特攻5V + PK8）",
+            Name = "测试用例1：闪光班基拉斯（含朱紫新增技能拍落 -> 自动路由SV PK9 + ♀ + 0特攻5V）",
             Set = """
                   Tyranitar @ Assault Vest
                   Ability: Sand Stream
@@ -111,7 +111,7 @@ app.MapGet("/api/selftest", () =>
         },
         new
         {
-            Name = "测试用例2：闪光沙奈朵（预期：暗之旋风锁闪自动回退G3/G4 + ♀ + 0攻5V + PK8）",
+            Name = "测试用例2：闪光沙奈朵（ORAS Gen6起源 -> PK8 + 30枚奖章 + ♀ + 0攻5V）",
             Set = """
                   Gardevoir @ Choice Specs
                   Ability: Trace
@@ -127,7 +127,7 @@ app.MapGet("/api/selftest", () =>
         },
         new
         {
-            Name = "测试用例3：闪光君主蛇（预期：剑盾无签证自动路由PK7究极日月 + ♀ + 0攻5V）",
+            Name = "测试用例3：闪光君主蛇（剑盾无签证 -> 自动路由PK7究极日月 + Gen5起源 + ♀）",
             Set = """
                   Serperior @ Leftovers
                   Ability: Contrary
@@ -143,7 +143,7 @@ app.MapGet("/api/selftest", () =>
         },
         new
         {
-            Name = "测试用例4：闪光振翼发（预期：朱紫原生PK9 + 0攻5V + 最大体型255 + 朱紫证章）",
+            Name = "测试用例4：闪光振翼发（朱版限定悖谬种 -> 原生PK9 + 0攻5V + 最大体型255 + 朱紫证章）",
             Set = """
                   Flutter Mane @ Booster Energy
                   Ability: Protosynthesis
@@ -160,7 +160,7 @@ app.MapGet("/api/selftest", () =>
         },
         new
         {
-            Name = "测试用例5：《宝可梦 冠军》32制点数+Mega石自动换算（耿鬼 @ Gengarite + 32制点数）",
+            Name = "测试用例5：《宝可梦 冠军》32制点数+Mega石自动换算（耿鬼 @ Gengarite -> Gen3 35奖章 PK8）",
             Set = """
                   Gengar @ Gengarite
                   Ability: Cursed Body
