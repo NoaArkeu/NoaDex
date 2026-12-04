@@ -86,6 +86,7 @@ public static class CollectorEngine
 
     /// <summary>
     /// 生成最高荣誉合法宝可梦（每次调用均铸造全新唯一 PID、EC、TID/SID 与 HOME 追踪码，绝不克隆复用）。
+    /// 最高荣誉优先级：NGC 地球奖章（CXD） > 闪光 > ♀雌性 > 最古老起源 > 全奖章。
     /// </summary>
     public static CollectorResult GenerateBest(
         string rawShowdownText,
@@ -103,6 +104,7 @@ public static class CollectorEngine
         if (baseSet.Species == 0)
             throw new ArgumentException("无法识别宝可梦物种名称，请检查格式。");
 
+        bool hasExplicitGender = Regex.IsMatch(normalizedText.Split('\n')[0], @"\((M|F)\)", RegexOptions.IgnoreCase);
         var ballMatch = Regex.Match(normalizedText, @"^Ball:\s*(.+)$", RegexOptions.Multiline | RegexOptions.IgnoreCase);
         string? explicitBallLine = ballMatch.Success ? $"Ball: {ballMatch.Groups[1].Value.Trim()}" : null;
         bool hasExplicitBall = explicitBallLine != null;
@@ -119,19 +121,26 @@ public static class CollectorEngine
 
         foreach (var (targetSav, containerFormat) in containerPlans)
         {
-            // 快速通道：若命中已验证的「物种起源配方」，直接用该起源版本重新铸造全新 PID/ID 个体
+            // 快速通道：若命中已验证的「物种起源配方」，直接用该起源版本重新铸造全新 PID/ID 个体（最多重试 3 组随机 TID/SID 防 RNG 种子波动）
             if (OriginRecipeCache.TryGet(baseSet.Species, baseSet.Form, containerFormat, normalizedHonorMode, out var cachedRecipe) && cachedRecipe != null)
             {
-                var fastOriginSav = CreateFreshNoaSave(cachedRecipe.WinningOrigin);
-                var fastResult = TryGenerateTwoStage(
-                    fullDesiredSet: desiredCompetitiveSet,
-                    explicitBallLine: explicitBallLine,
-                    hasExplicitBall: hasExplicitBall,
-                    originSav: fastOriginSav,
-                    targetSav: targetSav,
-                    containerFormat: containerFormat,
-                    tryShiny: cachedRecipe.UseShinyInOrigin
-                );
+                CollectorResult? fastResult = null;
+                int maxFastAttempts = cachedRecipe.WinningOrigin == GameVersion.CXD ? 3 : 1;
+
+                for (int attempt = 0; attempt < maxFastAttempts; attempt++)
+                {
+                    fastResult = TryGenerateTwoStage(
+                        fullDesiredSet: desiredCompetitiveSet,
+                        explicitBallLine: explicitBallLine,
+                        hasExplicitBall: hasExplicitBall,
+                        originVer: cachedRecipe.WinningOrigin,
+                        targetSav: targetSav,
+                        containerFormat: containerFormat,
+                        tryShiny: cachedRecipe.UseShinyInOrigin,
+                        allowGenderRelaxation: !hasExplicitGender && normalizedHonorMode == "HighestHonor"
+                    );
+                    if (fastResult != null) break;
+                }
 
                 if (fastResult != null)
                 {
@@ -151,9 +160,8 @@ public static class CollectorEngine
                 if (originGen > targetSav.Generation)
                     continue;
 
-                var originSav = CreateFreshNoaSave(originVer);
-
-                if (!originSav.Personal.IsPresentInGame(baseSet.Species, baseSet.Form))
+                var probeSav = CreateFreshNoaSave(originVer);
+                if (!probeSav.Personal.IsPresentInGame(baseSet.Species, baseSet.Form))
                     continue;
 
                 var shinyAttempts = BuildShinyAttempts(originVer, desiredCompetitiveSet.Shiny, normalizedHonorMode);
@@ -164,10 +172,11 @@ public static class CollectorEngine
                         fullDesiredSet: desiredCompetitiveSet,
                         explicitBallLine: explicitBallLine,
                         hasExplicitBall: hasExplicitBall,
-                        originSav: originSav,
+                        originVer: originVer,
                         targetSav: targetSav,
                         containerFormat: containerFormat,
-                        tryShiny: tryShiny
+                        tryShiny: tryShiny,
+                        allowGenderRelaxation: !hasExplicitGender && normalizedHonorMode == "HighestHonor" && originVer == GameVersion.CXD
                     );
 
                     if (candidate != null)
@@ -177,6 +186,7 @@ public static class CollectorEngine
                     }
                 }
 
+                // 若在最高荣誉模式下已拿到带地球奖章的 CXD 天花板个体，直接锁定胜出
                 if (normalizedHonorMode == "HighestHonor" && candidates.Any(c => c.HasEarthRibbon))
                     break;
 
@@ -206,10 +216,11 @@ public static class CollectorEngine
             fullDesiredSet: desiredCompetitiveSet,
             explicitBallLine: explicitBallLine,
             hasExplicitBall: hasExplicitBall,
-            originSav: lastSav,
+            originVer: lastSav.Version,
             targetSav: lastSav,
             containerFormat: lastFormat,
-            tryShiny: desiredCompetitiveSet.Shiny
+            tryShiny: desiredCompetitiveSet.Shiny,
+            allowGenderRelaxation: false
         );
 
         if (fallback != null)
@@ -238,36 +249,56 @@ public static class CollectorEngine
         ShowdownSet fullDesiredSet,
         string? explicitBallLine,
         bool hasExplicitBall,
-        SaveFile originSav,
+        GameVersion originVer,
         SaveFile targetSav,
         string containerFormat,
-        bool tryShiny)
+        bool tryShiny,
+        bool allowGenderRelaxation)
     {
-        var twoStage = ExecuteBirthAndModernize(
+        // 策略 1：优先保持默认性别（如 ♀）进行两阶段生成
+        var res = ExecuteBirthAndModernize(
             fullDesiredSet: fullDesiredSet,
             explicitBallLine: explicitBallLine,
             hasExplicitBall: hasExplicitBall,
-            originSav: originSav,
+            originSav: CreateFreshNoaSave(originVer),
             targetSav: targetSav,
             containerFormat: containerFormat,
             tryShiny: tryShiny,
-            includeMovesInOriginBirth: false
+            includeMovesInOriginBirth: false,
+            relaxGenderToAny: false
         );
+        if (res != null) return res;
 
-        if (twoStage != null)
-            return twoStage;
+        // 策略 2：若 CXD 暗之旋风/竞技场存在 NPC 锁性别（例如暗之旋风拉鲁拉丝/奇鲁莉安），自动放宽性别约束以优先保住地球奖章
+        if (allowGenderRelaxation && fullDesiredSet.Gender is 0 or 1)
+        {
+            var relaxedRes = ExecuteBirthAndModernize(
+                fullDesiredSet: fullDesiredSet,
+                explicitBallLine: explicitBallLine,
+                hasExplicitBall: hasExplicitBall,
+                originSav: CreateFreshNoaSave(originVer),
+                targetSav: targetSav,
+                containerFormat: containerFormat,
+                tryShiny: tryShiny,
+                includeMovesInOriginBirth: false,
+                relaxGenderToAny: true
+            );
+            if (relaxedRes != null) return relaxedRes;
+        }
 
-        if (originSav.Generation < targetSav.Generation)
+        // 策略 3：若包含前代独占定点教学招，带完整招式在起源世代直接检索
+        if (GetVersionGeneration(originVer) < targetSav.Generation)
         {
             return ExecuteBirthAndModernize(
                 fullDesiredSet: fullDesiredSet,
                 explicitBallLine: explicitBallLine,
                 hasExplicitBall: hasExplicitBall,
-                originSav: originSav,
+                originSav: CreateFreshNoaSave(originVer),
                 targetSav: targetSav,
                 containerFormat: containerFormat,
                 tryShiny: tryShiny,
-                includeMovesInOriginBirth: true
+                includeMovesInOriginBirth: true,
+                relaxGenderToAny: false
             );
         }
 
@@ -282,7 +313,8 @@ public static class CollectorEngine
         SaveFile targetSav,
         string containerFormat,
         bool tryShiny,
-        bool includeMovesInOriginBirth)
+        bool includeMovesInOriginBirth,
+        bool relaxGenderToAny)
     {
         try
         {
@@ -291,7 +323,8 @@ public static class CollectorEngine
                 explicitBallLine,
                 targetSav.Generation,
                 tryShiny,
-                includeMovesInOriginBirth
+                includeMovesInOriginBirth,
+                relaxGenderToAny
             );
 
             var birthSet = new ShowdownSet(birthText);
@@ -354,12 +387,13 @@ public static class CollectorEngine
         string? explicitBallLine,
         byte targetGen,
         bool tryShiny,
-        bool includeMoves)
+        bool includeMoves,
+        bool relaxGenderToAny)
     {
         var lines = new List<string>();
         string speciesName = GameInfo.Strings.Species[set.Species];
         string formSuffix = string.IsNullOrWhiteSpace(set.FormName) ? "" : $"-{set.FormName}";
-        string genderSuffix = set.Gender switch
+        string genderSuffix = relaxGenderToAny ? "" : set.Gender switch
         {
             1 => " (F)",
             0 => " (M)",
