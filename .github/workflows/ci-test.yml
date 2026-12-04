@@ -1,0 +1,36 @@
+name: Auto Build and SelfTest
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore and Build
+        run: dotnet build -c Release
+
+      - name: Run Automated Self-Test (/api/selftest)
+        run: |
+          dotnet run -c Release --no-build &
+          SERVER_PID=$!
+          for i in {1..20}; do
+            if curl -s http://localhost:8080/api/health > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          RESP=$(curl -f -s http://localhost:8080/api/selftest)
+          echo "$RESP" | python3 -m json.tool
+          kill $SERVER_PID || true
+          echo "$RESP" | python3 -c "import sys, json; data = json.load(sys.stdin); sys.exit(0 if data.get('allPassed') else 1)"
