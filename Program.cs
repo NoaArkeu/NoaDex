@@ -558,13 +558,85 @@ app.MapPost("/api/audit", () =>
 });
 
 
-// 母版库图鉴分页浏览（查询起源版本、球种、闪光、奖章数）
+static GameStrings GetZhStrings() => GameInfo.GetStrings("zh-Hans") ?? GameInfo.Strings;
+
+static string GetOriginZh(GameVersion ver) => ver switch
+{
+    GameVersion.CXD or GameVersion.XD or GameVersion.COLO => "NGC 暗之旋风/竞技场 (CXD)",
+    GameVersion.E   => "绿宝石 (E)",
+    GameVersion.FR  => "火红 (FR)",
+    GameVersion.LG  => "叶绿 (LG)",
+    GameVersion.R   => "红宝石 (R)",
+    GameVersion.S   => "蓝宝石 (S)",
+    GameVersion.C   => "水晶 (C)",
+    GameVersion.GD  => "金 (GD)",
+    GameVersion.SI  => "银 (SI)",
+    GameVersion.HG  => "心金 (HG)",
+    GameVersion.SS  => "魂银 (SS)",
+    GameVersion.Pt  => "白金 (Pt)",
+    GameVersion.D   => "钻石 (D)",
+    GameVersion.P   => "珍珠 (P)",
+    GameVersion.B   => "黑 (B)",
+    GameVersion.W   => "白 (W)",
+    GameVersion.B2  => "黑2 (B2)",
+    GameVersion.W2  => "白2 (W2)",
+    GameVersion.X   => "X",
+    GameVersion.Y   => "Y",
+    GameVersion.OR  => "终极红宝石 (OR)",
+    GameVersion.AS  => "始源蓝宝石 (AS)",
+    GameVersion.SN  => "太阳 (SN)",
+    GameVersion.MN  => "月亮 (MN)",
+    GameVersion.US  => "究极之日 (US)",
+    GameVersion.UM  => "究极之月 (UM)",
+    GameVersion.SW  => "剑 (SW)",
+    GameVersion.SH  => "盾 (SH)",
+    GameVersion.PLA => "传说 阿尔宙斯 (PLA)",
+    GameVersion.BD  => "晶灿钻石 (BD)",
+    GameVersion.SP  => "明亮珍珠 (SP)",
+    GameVersion.SL  => "朱 (SL)",
+    GameVersion.VL  => "紫 (VL)",
+    _               => ver.ToString()
+};
+
+static string GetBallZh(Ball b, GameStrings zh)
+{
+    int idx = (int)b;
+    if (idx > 0 && idx < zh.balllist.Length && !string.IsNullOrWhiteSpace(zh.balllist[idx]))
+        return zh.balllist[idx];
+    return b.ToString();
+}
+
+static string ResolveZhSpeciesName(string raw, GameStrings zh)
+{
+    string trimmed = raw.Trim();
+    for (int i = 1; i < zh.Species.Count && i < GameInfo.Strings.Species.Count; i++)
+    {
+        if (string.Equals(zh.Species[i], trimmed, StringComparison.OrdinalIgnoreCase))
+            return GameInfo.Strings.Species[i];
+    }
+    return trimmed;
+}
+
+static string ResolveZhBallName(string raw, GameStrings zh)
+{
+    string trimmed = raw.Trim();
+    for (int i = 1; i < zh.balllist.Length; i++)
+    {
+        if (string.Equals(zh.balllist[i], trimmed, StringComparison.OrdinalIgnoreCase) ||
+            zh.balllist[i].Replace("球", "").Equals(trimmed.Replace("球", ""), StringComparison.OrdinalIgnoreCase))
+            return ((Ball)i).ToString();
+    }
+    return trimmed;
+}
+
+// 母版库图鉴分页浏览（全中文展示 + 支持中英文检索与过滤）
 app.MapGet("/api/vault", (string? q, int? gen, string? ball, int? shiny, int? limit, int? offset) =>
 {
     var safeLimit = Math.Clamp(limit ?? 50, 1, 500);
     var safeOffset = Math.Max(offset ?? 0, 0);
     var query = (q ?? string.Empty).Trim();
     var vaultDir = MasterTemplateVault.StorageDirectory;
+    var zh = GetZhStrings();
 
     static int InferDexGen(int species) => species switch
     {
@@ -604,10 +676,13 @@ app.MapGet("/api/vault", (string? q, int? gen, string? ball, int? shiny, int? li
                     parseError = true,
                     species = 0,
                     speciesName = fileName,
+                    speciesNameEn = fileName,
                     gen = 0,
                     originGen = 0,
                     ball = "Unknown",
+                    ballZh = "未知球种",
                     originGame = "Unknown",
+                    originGameZh = "未知起源",
                     isShiny = false,
                     hasEarthRibbon = false,
                     ribbonsCount = 0,
@@ -619,27 +694,42 @@ app.MapGet("/api/vault", (string? q, int? gen, string? ball, int? shiny, int? li
         }
 
         var speciesId = pkm.Species;
-        var speciesName = speciesId < GameInfo.Strings.Species.Count
+        var speciesNameEn = speciesId < GameInfo.Strings.Species.Count
             ? GameInfo.Strings.Species[speciesId]
             : $"Species#{speciesId}";
+        var speciesNameZh = speciesId < zh.Species.Count && !string.IsNullOrWhiteSpace(zh.Species[speciesId])
+            ? zh.Species[speciesId]
+            : speciesNameEn;
         var itemGen = InferDexGen(speciesId);
-        var ballName = ((Ball)pkm.Ball).ToString();
-        var originGame = pkm.Version.ToString();
+        var ballEnum = (Ball)pkm.Ball;
+        var ballNameEn = ballEnum.ToString();
+        var ballNameZh = GetBallZh(ballEnum, zh);
+        var originGameEn = pkm.Version.ToString();
+        var originGameZh = GetOriginZh(pkm.Version);
         var isShiny = pkm.IsShiny;
         var ribbons = RibbonInfo.GetRibbonInfo(pkm);
         var ribbonsCount = ribbons.Count(r => r.HasRibbon);
         var hasEarthRibbon = ribbons.Any(r => r.HasRibbon && r.Name == "RibbonNational");
 
         if (gen.HasValue && gen.Value > 0 && itemGen != gen.Value) continue;
-        if (!string.IsNullOrWhiteSpace(ball) && !ballName.Contains(ball.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
+        if (!string.IsNullOrWhiteSpace(ball))
+        {
+            string bFilter = ball.Trim();
+            if (!ballNameEn.Contains(bFilter, StringComparison.OrdinalIgnoreCase) &&
+                !ballNameZh.Contains(bFilter, StringComparison.OrdinalIgnoreCase))
+                continue;
+        }
         if (shiny.HasValue && ((shiny.Value == 1) != isShiny)) continue;
         if (!string.IsNullOrWhiteSpace(query))
         {
-            var matched = speciesName.Contains(query, StringComparison.OrdinalIgnoreCase)
+            var matched = speciesNameZh.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || speciesNameEn.Contains(query, StringComparison.OrdinalIgnoreCase)
                 || speciesId.ToString().Equals(query, StringComparison.OrdinalIgnoreCase)
                 || fileName.Contains(query, StringComparison.OrdinalIgnoreCase)
-                || originGame.Contains(query, StringComparison.OrdinalIgnoreCase)
-                || ballName.Contains(query, StringComparison.OrdinalIgnoreCase);
+                || originGameZh.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || originGameEn.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || ballNameZh.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || ballNameEn.Contains(query, StringComparison.OrdinalIgnoreCase);
             if (!matched) continue;
         }
 
@@ -648,11 +738,14 @@ app.MapGet("/api/vault", (string? q, int? gen, string? ball, int? shiny, int? li
             fileName,
             parseError = false,
             species = speciesId,
-            speciesName,
+            speciesName = speciesNameZh,
+            speciesNameEn,
             gen = itemGen,
             originGen = (int)pkm.Generation,
-            ball = ballName,
-            originGame,
+            ball = ballNameEn,
+            ballZh = ballNameZh,
+            originGame = originGameEn,
+            originGameZh,
             isShiny,
             hasEarthRibbon,
             ribbonsCount,
@@ -674,13 +767,14 @@ app.MapGet("/api/vault", (string? q, int? gen, string? ball, int? shiny, int? li
     });
 });
 
-// 按物种 / 球种 / 闪光快捷重铸并覆盖持久化母版
+// 按物种 / 球种 / 闪光快捷重铸并覆盖持久化母版（支持中文物种名与中文球种名）
 app.MapPost("/api/vault/regenerate", async (HttpRequest req) =>
 {
     var bodyText = await new StreamReader(req.Body).ReadToEndAsync();
     if (string.IsNullOrWhiteSpace(bodyText))
         return Results.BadRequest(new { success = false, error = "请提供物种名/Showdown 文本或 JSON 参数" });
 
+    var zh = GetZhStrings();
     string showdownText = bodyText.Trim();
     bool? forceShiny = null;
     string? overrideBall = null;
@@ -705,6 +799,11 @@ app.MapPost("/api/vault/regenerate", async (HttpRequest req) =>
         return Results.BadRequest(new { success = false, error = "缺少有效的物种名或 Showdown 配置" });
 
     var lines = showdownText.Split('\n').Select(l => l.TrimEnd('\r')).Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
+    if (lines.Count > 0 && !lines[0].Contains('@') && !lines[0].Contains(':'))
+    {
+        lines[0] = ResolveZhSpeciesName(lines[0], zh);
+    }
+
     if (!lines.Any(l => l.StartsWith("Level:", StringComparison.OrdinalIgnoreCase)))
         lines.Add("Level: 100");
 
@@ -716,7 +815,7 @@ app.MapPost("/api/vault/regenerate", async (HttpRequest req) =>
     if (!string.IsNullOrWhiteSpace(overrideBall))
     {
         lines.RemoveAll(l => l.StartsWith("Ball:", StringComparison.OrdinalIgnoreCase));
-        lines.Add($"Ball: {overrideBall.Trim()}");
+        lines.Add($"Ball: {ResolveZhBallName(overrideBall, zh)}");
     }
 
     var finalSetText = string.Join("\n", lines);
@@ -745,22 +844,30 @@ app.MapPost("/api/vault/regenerate", async (HttpRequest req) =>
             score: result.Score
         );
 
+        var spId = result.Pokemon.Species;
+        var spEn = spId < GameInfo.Strings.Species.Count ? GameInfo.Strings.Species[spId] : $"Species#{spId}";
+        var spZh = spId < zh.Species.Count && !string.IsNullOrWhiteSpace(zh.Species[spId]) ? zh.Species[spId] : spEn;
+        var ballEnum = (Ball)result.Pokemon.Ball;
+
         return Results.Ok(new
         {
             success = true,
             fileName = result.FileName,
             containerFormat = result.ContainerFormat,
             vaultCount = MasterTemplateVault.Count,
-            species = result.Pokemon.Species,
-            speciesName = GameInfo.Strings.Species[result.Pokemon.Species],
+            species = spId,
+            speciesName = spZh,
+            speciesNameEn = spEn,
             originGame = result.Pokemon.Version.ToString(),
+            originGameZh = GetOriginZh(result.Pokemon.Version),
             originGen = (int)result.Pokemon.Generation,
-            ball = ((Ball)result.Pokemon.Ball).ToString(),
+            ball = ballEnum.ToString(),
+            ballZh = GetBallZh(ballEnum, zh),
             isShiny = result.Pokemon.IsShiny,
             hasEarthRibbon = result.HasEarthRibbon,
             ribbonsCount = result.RibbonAndMarkCount,
             isValid = la.Valid,
-            legality = la.Valid ? "100% Green Check (合法)" : la.Report()
+            legality = la.Valid ? "100% 绿勾合法" : la.Report()
         });
     }
     catch (Exception ex)

@@ -423,20 +423,20 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
           <button class="chip" onclick="loadVault(0)">🔄 刷新列表</button>
         </div>
         <div class="grid-3" style="margin-bottom:12px;">
-          <input id="vQInput" type="text" placeholder="搜索精灵名/编号/起源/球种..." onkeydown="if(event.key==='Enter')loadVault(0)" />
+          <input id="vQInput" type="text" placeholder="搜索中文/英文精灵名、编号、起源、球种..." onkeydown="if(event.key==='Enter')loadVault(0)" />
           <select id="vGenSelect" onchange="loadVault(0)">
-            <option value="">全部世代</option>
-            <option value="1">Gen 1 (#0001-#0151)</option>
-            <option value="2">Gen 2 (#0152-#0251)</option>
-            <option value="3">Gen 3 (#0252-#0386)</option>
-            <option value="4">Gen 4 (#0387-#0493)</option>
-            <option value="5">Gen 5 (#0494-#0649)</option>
-            <option value="6">Gen 6 (#0650-#0721)</option>
-            <option value="7">Gen 7 (#0722-#0809)</option>
-            <option value="8">Gen 8 (#0810-#0905)</option>
-            <option value="9">Gen 9 (#0906-#1025)</option>
+            <option value="">全部图鉴世代</option>
+            <option value="1">第 1 世代 关都 (#0001-#0151)</option>
+            <option value="2">第 2 世代 城都 (#0152-#0251)</option>
+            <option value="3">第 3 世代 丰缘 (#0252-#0386)</option>
+            <option value="4">第 4 世代 神奥 (#0387-#0493)</option>
+            <option value="5">第 5 世代 合众 (#0494-#0649)</option>
+            <option value="6">第 6 世代 卡洛斯 (#0650-#0721)</option>
+            <option value="7">第 7 世代 阿罗拉 (#0722-#0809)</option>
+            <option value="8">第 8 世代 伽勒尔/洗翠 (#0810-#0905)</option>
+            <option value="9">第 9 世代 帕底亚 (#0906-#1025)</option>
           </select>
-          <input id="vBallInput" type="text" placeholder="球种过滤（如 Luxury / Poke）" onkeydown="if(event.key==='Enter')loadVault(0)" />
+          <input id="vBallInput" type="text" placeholder="球种过滤（如 豪华球 / 精灵球 / 竞赛球）" onkeydown="if(event.key==='Enter')loadVault(0)" />
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
           <select id="vShinySelect" onchange="loadVault(0)" style="width:170px;">
@@ -455,10 +455,10 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
                 <th>#</th>
                 <th>精灵</th>
                 <th>图鉴世代</th>
-                <th>起源 (OriginGame)</th>
-                <th>球种 (Ball)</th>
+                <th>起源版本</th>
+                <th>球种</th>
                 <th>闪光</th>
-                <th>奖章/地球</th>
+                <th>奖章 / 地球</th>
                 <th>文件</th>
                 <th>操作</th>
               </tr>
@@ -476,8 +476,8 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
       <div class="panel">
         <div class="section-title"><span>⚒️ 按物种 / 球种快捷重生成并覆盖母版</span></div>
         <div class="grid-3" style="margin-bottom:12px;">
-          <input id="regenSpecies" type="text" placeholder="物种英文名，如 Gengar / Eevee / Ursaluna" />
-          <input id="regenBall" type="text" placeholder="可选球种，如 Luxury / Cherish / Moon" />
+          <input id="regenSpecies" type="text" placeholder="物种中文或英文名，如 伊布 / 月月熊 / 耿鬼" />
+          <input id="regenBall" type="text" placeholder="可选球种，如 豪华球 / 月亮球 / 贵重球" />
           <select id="regenShiny">
             <option value="">默认闪光规则 (随表或 HighestHonor)</option>
             <option value="false">强制非闪</option>
@@ -943,16 +943,18 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
       tbody.innerHTML = "";
       for (const item of (data.items || [])) {
         const tr = document.createElement("tr");
-        const earthTag = item.hasEarthRibbon ? ' <span class="tag-pill earth">地球</span>' : "";
+        const earthTag = item.hasEarthRibbon ? ' <span class="tag-pill earth">地球奖章</span>' : "";
+        const ballDisplay = item.ballZh || item.ball;
+        const originDisplay = item.originGameZh || item.originGame;
         tr.innerHTML = `
-          <td>${item.species || "-"}</td>
+          <td>${item.species ? "#" + String(item.species).padStart(4, "0") : "-"}</td>
           <td><strong>${item.speciesName}</strong>${item.parseError ? ' <span class="tag-pill err">解析异常</span>' : ""}</td>
-          <td>${item.gen ? "Gen " + item.gen : "-"}</td>
-          <td>${item.originGame} (Gen${item.originGen || "?"})</td>
-          <td><span class="tag-pill">${item.ball}</span></td>
-          <td>${item.isShiny ? '<span class="tag-pill shiny">★ Shiny</span>' : "否"}</td>
-          <td>${item.ribbonsCount}${earthTag}</td>
-          <td style="color:var(--muted);font-size:0.78rem;">${item.fileName}</td>
+          <td>${item.gen ? "第 " + item.gen + " 世代" : "-"}</td>
+          <td>${originDisplay} · 第${item.originGen || "?"}代</td>
+          <td><span class="tag-pill">${ballDisplay}</span></td>
+          <td>${item.isShiny ? '<span class="tag-pill shiny">★ 闪光</span>' : "非闪"}</td>
+          <td>${item.ribbonsCount} 枚${earthTag}</td>
+          <td style="color:var(--muted);font-size:0.76rem;">${item.fileName}</td>
           <td><button class="chip" onclick="regenFromRow('${item.speciesName}', ${item.isShiny})">重铸</button></td>
         `;
         tbody.appendChild(tr);
@@ -998,7 +1000,14 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
       });
       const data = await res.json();
       out.className = data.success ? "log-box" : "log-box error";
-      out.textContent = JSON.stringify(data, null, 2);
+      if (data.success) {
+        out.textContent = `✅ 重铸成功：${data.speciesName} (#${String(data.species).padStart(4, "0")})\n` +
+          `起源：${data.originGameZh || data.originGame} (第${data.originGen}代) -> 容器 ${data.containerFormat}\n` +
+          `球种：${data.ballZh || data.ball} | 闪光：${data.isShiny ? "★ 闪光" : "非闪"} | 奖章：${data.ribbonsCount} 枚${data.hasEarthRibbon ? "（含地球奖章）" : ""}\n` +
+          `合法性：${data.legality} | 文件名：${data.fileName}`;
+      } else {
+        out.textContent = "❌ 重铸失败：" + (data.error || JSON.stringify(data));
+      }
       await loadVault(vaultOffset);
       refreshVault();
     }
