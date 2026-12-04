@@ -1599,7 +1599,7 @@ public static class CollectorEngine
 
             pk.CurrentHandler = 1;
             pk.HandlingTrainerName = htName;
-            pk.HandlingTrainerGender = 1; // 默认女性 (♀)，与桌面端空白 PKHeX 默认持有人性别一致
+            pk.HandlingTrainerGender = 0; // 默认男性 (♂)，与桌面端空白 PKHeX 默认持有人性别一致
             if (pk is IHandlerLanguage hl)
                 hl.HandlingTrainerLanguage = (byte)htLang;
             if (pk is IMemoryHT mem)
