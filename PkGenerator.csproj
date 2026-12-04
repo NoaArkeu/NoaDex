@@ -7,6 +7,8 @@
 
   <ItemGroup>
     <PackageReference Include="PKHeX.Core" Version="*" />
+    <PackageReference Include="System.Resources.Extensions" Version="*" />
+    <PackageReference Include="System.Configuration.ConfigurationManager" Version="*" />
     <ProjectReference Include="external\PKHeX-Plugins\PKHeX.Core.AutoMod\PKHeX.Core.AutoMod.csproj" Condition="Exists('external\PKHeX-Plugins\PKHeX.Core.AutoMod\PKHeX.Core.AutoMod.csproj')" />
   </ItemGroup>
 
