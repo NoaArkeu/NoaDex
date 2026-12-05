@@ -1,0 +1,38 @@
+services:
+  pkhex-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: pkhex-alm-collector:dev
+    container_name: pkhex-alm
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - ASPNETCORE_URLS=http://+:8080
+      - LAN_IMAGE=lan-play-client:latest
+    volumes:
+      - /opt/docker/pkhex-alm/data:/app/data
+      - /opt/docker/pkhex-alm/exports:/app/exports
+      # 允许网页端通过 docker CLI 启停同级 lan-play-client 容器
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  # 剑盾局域网传输客户端：默认不启动（profile: lan），由网页按需启停
+  lan-play-client:
+    build:
+      context: ./lan-play
+      dockerfile: Dockerfile
+    image: lan-play-client:latest
+    container_name: lan-play-client
+    restart: unless-stopped
+    # 必须使用宿主网络，才能直接监听局域网内 Switch 的 ARP/广播包
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    environment:
+      # 默认中继，可被网页 /api/lan/start 覆盖
+      - RELAY_SERVER=lan.pdmx.net:11451
+      - NETIF=
+    profiles:
+      - lan

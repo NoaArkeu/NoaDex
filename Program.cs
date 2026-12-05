@@ -925,7 +925,170 @@ app.MapGet("/api/vault/download-zip", async (string? q, int? gen, string? ball, 
 
 app.MapGet("/api/health", () => Results.Ok(new { status = "healthy", vaultCount = MasterTemplateVault.Count, time = DateTime.UtcNow }));
 
+// ============ 剑盾局域网传输（switch-lan-play）控制接口 ============
+const string LanContainerName = "lan-play-client";
+string LanImageName = Environment.GetEnvironmentVariable("LAN_IMAGE") ?? "lan-play-client:latest";
+
+// 预设中继服务器（公共中继会不定期下线，可在网页里直接改自定义地址）
+var lanPresets = new (string Addr, string Label)[]
+{
+    ("switch.carlzeng.com:11451", "CarlZeng 公共中继（当前可用，已验证）"),
+    ("lan.pdmx.net:11451", "PDMX 中继（剑盾常用，可能已下线）"),
+    ("play.lan-play.com:11451", "LAN-Play 官方中继（可能已下线）"),
+    ("joinsg.net:11453", "Singapore 中继（可能已下线）"),
+};
+
+static async Task<(int ExitCode, string StdOut, string StdErr)> RunDockerAsync(string args, int timeoutMs = 20000)
+{
+    var psi = new System.Diagnostics.ProcessStartInfo
+    {
+        FileName = "docker",
+        Arguments = args,
+        RedirectStandardOutput = true,
+        RedirectStandardError = true,
+        UseShellExecute = false,
+        CreateNoWindow = true
+    };
+    try
+    {
+        using var p = System.Diagnostics.Process.Start(psi);
+        if (p == null) return (-1, "", "无法启动 docker 进程");
+        var outTask = p.StandardOutput.ReadToEndAsync();
+        var errTask = p.StandardError.ReadToEndAsync();
+        using var cts = new CancellationTokenSource(timeoutMs);
+        try { await p.WaitForExitAsync(cts.Token); }
+        catch (OperationCanceledException) { try { p.Kill(true); } catch { } return (-1, "", "docker 命令超时"); }
+        return (p.ExitCode, await outTask, await errTask);
+    }
+    catch (Exception ex)
+    {
+        return (-1, "", ex.Message);
+    }
+}
+
+static bool IsValidRelayAddr(string addr)
+{
+    // 允许 域名/IPv4[:端口]，禁止空白与 shell 元字符
+    if (string.IsNullOrWhiteSpace(addr) || addr.Length > 253) return false;
+    if (addr.Any(c => char.IsWhiteSpace(c) || "\"'`$&|;<>()\\".Contains(c))) return false;
+    return System.Text.RegularExpressions.Regex.IsMatch(addr, @"^[A-Za-z0-9._\-]+(:\d{1,5})?$");
+}
+
+static bool IsValidNetIf(string? netIf)
+{
+    if (string.IsNullOrWhiteSpace(netIf)) return true;
+    return System.Text.RegularExpressions.Regex.IsMatch(netIf.Trim(), @"^[A-Za-z0-9_.@\-]{1,32}$");
+}
+
+app.MapGet("/api/lan/presets", () => Results.Ok(lanPresets.Select(p => new { addr = p.Addr, label = p.Label })));
+
+app.MapGet("/api/lan/status", async () =>
+{
+    bool exists = false, running = false;
+    string serverAddr = "", netIf = "", startedAt = "", statusText = "";
+    var logs = new List<string>();
+
+    var (inspectCode, inspectOut, _) = await RunDockerAsync($"inspect {LanContainerName} --format \"{{{{.State.Running}}}}|{{{{.State.StartedAt}}}}|{{{{.State.Status}}}}\"");
+    if (inspectCode == 0 && !string.IsNullOrWhiteSpace(inspectOut))
+    {
+        exists = true;
+        var parts = inspectOut.Trim().Split('|');
+        if (parts.Length >= 3)
+        {
+            running = parts[0].Trim().Equals("true", StringComparison.OrdinalIgnoreCase);
+            startedAt = parts[1].Trim();
+            statusText = parts[2].Trim();
+        }
+    }
+
+    // 从容器环境变量里读回当前中继与网卡（逐行，避免 format 内换行转义）
+    var (envCode, envOut, _) = await RunDockerAsync($"inspect {LanContainerName} --format \"{{{{range .Config.Env}}}}{{{{.}}}} {{{{end}}}}\"");
+    if (envCode == 0 && !string.IsNullOrWhiteSpace(envOut))
+    {
+        foreach (var line in envOut.Split(new[] { ' ', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var l = line.Trim();
+            if (l.StartsWith("RELAY_SERVER=")) serverAddr = l["RELAY_SERVER=".Length..].Trim('"');
+            else if (l.StartsWith("NETIF=")) netIf = l["NETIF=".Length..].Trim('"');
+        }
+    }
+
+    if (exists)
+    {
+        var (logCode, logOut, logErr) = await RunDockerAsync($"logs --tail 20 {LanContainerName}");
+        var combined = string.IsNullOrWhiteSpace(logOut) ? logErr : logOut;
+        if (logCode == 0 && !string.IsNullOrWhiteSpace(combined))
+        {
+            logs = combined.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                           .Select(l => l.TrimEnd('\r'))
+                           .ToList();
+        }
+    }
+
+    var (imgCode, _, _) = await RunDockerAsync($"image inspect {LanImageName} --format \"{{{{.Id}}}}\"");
+    bool imageReady = imgCode == 0;
+
+    return Results.Ok(new
+    {
+        exists,
+        running,
+        imageReady,
+        serverAddr,
+        netIf,
+        startedAt,
+        status = statusText,
+        logs,
+        presets = lanPresets.Select(p => new { addr = p.Addr, label = p.Label })
+    });
+});
+
+app.MapPost("/api/lan/start", async (LanStartRequest req) =>
+{
+    string serverAddr = (req.ServerAddr ?? "").Trim();
+    string netIf = (req.NetIf ?? "").Trim();
+
+    if (!IsValidRelayAddr(serverAddr))
+        return Results.BadRequest(new { success = false, message = "中继服务器地址格式非法，应形如 域名或IP:端口（如 lan.pdmx.net:11451）" });
+    if (!IsValidNetIf(netIf))
+        return Results.BadRequest(new { success = false, message = "网卡名称格式非法（仅允许字母数字与 _ . @ -）" });
+
+    var (imgCode, _, _) = await RunDockerAsync($"image inspect {LanImageName} --format \"{{{{.Id}}}}\"");
+    if (imgCode != 0)
+        return Results.Json(new { success = false, message = $"传输镜像 {LanImageName} 尚未构建，请先执行 docker compose --profile lan build lan-play-client" }, statusCode: 503);
+
+    // 重建容器（先移除旧实例，保证中继地址生效）
+    await RunDockerAsync($"rm -f {LanContainerName}");
+
+    // 通过临时 env-file 传参，避免命令行多级引号转义问题
+    string envFile = Path.Combine(Path.GetTempPath(), $"lan-play-{Guid.NewGuid():N}.env");
+    try
+    {
+        await File.WriteAllTextAsync(envFile, $"RELAY_SERVER={serverAddr}\nNETIF={netIf}\n");
+
+        string runArgs = $"run -d --name {LanContainerName} --network host --cap-add NET_ADMIN --cap-add NET_RAW " +
+                         $"--env-file {envFile} --restart unless-stopped {LanImageName}";
+        var (runCode, runOut, runErr) = await RunDockerAsync(runArgs, 60000);
+        if (runCode != 0)
+            return Results.Json(new { success = false, message = "启动 LAN-Play 容器失败: " + (string.IsNullOrWhiteSpace(runErr) ? runOut : runErr).Trim() }, statusCode: 500);
+
+        return Results.Ok(new { success = true, message = $"已连接中继 {serverAddr}", containerId = runOut.Trim() });
+    }
+    finally
+    {
+        try { File.Delete(envFile); } catch { }
+    }
+});
+
+app.MapPost("/api/lan/stop", async () =>
+{
+    var (code, _, err) = await RunDockerAsync($"rm -f {LanContainerName}");
+    if (code != 0)
+        return Results.Json(new { success = false, message = "停止 LAN-Play 容器失败: " + err.Trim() }, statusCode: 500);
+    return Results.Ok(new { success = true, message = "已断开 LAN-Play 传输" });
+});
+
 app.Run("http://0.0.0.0:8080");
 
 record GenerateRequest(string Text, string? ForceContainer = null, string? HonorMode = null, string? TargetTrainerName = null, string? TargetLanguage = null, bool? DefaultShiny = null);
 record PrebuildRequest(ushort StartSpecies = 1, ushort EndSpecies = 1025, string? HonorMode = null);
+record LanStartRequest(string? ServerAddr = null, string? NetIf = null);
