@@ -506,8 +506,12 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
         <div id="swshUnavailable" class="preview-box error hidden" style="max-height:none;margin-bottom:12px;"></div>
 
         <div class="grid-2" style="margin-bottom:12px;">
-          <label class="field">树莓派在本局域网的 IP（Switch 要能 ping 通）
-            <input id="swshOurIp" type="text" placeholder="如 192.168.0.164" />
+          <label class="field">树莓派在本局域网的 IP（留空 = 自动探测）
+            <div style="display:flex;gap:6px;">
+              <input id="swshOurIp" type="text" placeholder="留空自动探测，如 192.168.0.164" style="flex:1;" />
+              <button class="chip" type="button" onclick="swshAutoFillIp()" title="重新扫描本机网卡">🎯 自动获取本机 IP</button>
+            </div>
+            <span id="swshIpHint" style="font-size:0.78rem;color:var(--muted);margin-top:4px;display:block;">正在探测…</span>
           </label>
           <label class="field">游戏中显示的名字（最多 12 字符）
             <input id="swshPlayerName" type="text" value="PKHEX-ALM" maxlength="12" />
@@ -546,7 +550,7 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
 2. 打开《宝可梦 剑/盾》，走到可通信的地方（旷野地带、宝可梦中心都行）
 3. 游戏内按 <b>L + R + 按下左摇杆</b> 切换为「局域网模式」（画面上会出现 LAN 图标）
 4. 在游戏里选择 <b>通信 → 交换</b> → 等待房间
-5. 回到本页点「▶ 启动交换服务」，日志出现
+5. 回到本页，「树莓派 IP」留空即可（自动探测），直接点「▶ 启动交换服务」，日志出现
    <code>[lan] session ... waiting for a console</code> 即为就绪
 6. 游戏里应当能看到本服务创建的房间，进入后即可交换
    队列里的每一只按顺序提供，用「⏭ 切下一只并重启」换下一只</div>
@@ -1478,17 +1482,51 @@ DNS        ：8.8.8.8</div>
       if (un) {
         un.classList.toggle("hidden", available !== false);
         if (available === false) {
-          un.textContent = "⚠️ swsh-lan 服务未运行。请在树莓派执行：\n" +
-            "docker start swsh-lan    （或首次：cd ~/pkhex-alm-collector/swsh-lan && docker build -t swsh-lan:latest . && docker run -d --name swsh-lan --network host --cap-add NET_ADMIN --cap-add NET_RAW -v /opt/docker/pkhex-alm/exports:/app/exports -v /opt/docker/pkhex-alm/exports/received:/app/data/received --restart unless-stopped swsh-lan:latest）";
+          un.textContent = "⚠️ swsh-lan 服务未运行。在树莓派项目目录执行一次即可（幂等，可重复运行）：\n" +
+            "bash scripts/setup_swsh_lan.sh\n" +
+            "脚本会自动建目录、构建镜像、用 docker compose 拉起并做健康检查。";
         }
       }
       swshRenderQueue();
+    }
+
+    // 把探测结果写进输入框：默认留空交给后端自动探测，只有用户点按钮或探测到明显变化时才填值
+    function swshApplyDetectedIp(info, opts) {
+      const hint = document.getElementById("swshIpHint");
+      const field = document.getElementById("swshOurIp");
+      if (!hint) return;
+      if (!info || !info.ip) {
+        hint.textContent = "⚠️ 没探测到局域网 IP：请确认已连上路由器，或手动填写";
+        hint.style.color = "var(--red, #ef4444)";
+        return;
+      }
+      const others = (info.candidates || []).filter(c => c.ip !== info.ip && !c.virtualNic && c.up);
+      const extra = others.length ? `；另有 ${others.map(c => `${c.iface}=${c.ip}`).join("、")}` : "";
+      hint.textContent = `本机当前 IP：${info.ip}（网卡 ${info.iface}，来源 ${info.source}）${extra}`;
+      hint.style.color = "var(--muted)";
+      const shouldFill = (opts && opts.force) || (field && !field.value);
+      if (shouldFill && field) field.value = info.ip;
+    }
+
+    // 「自动获取本机 IP」按钮：强制刷新探测并填入输入框
+    async function swshAutoFillIp() {
+      try {
+        const resp = await fetch("/api/swsh/netinfo?refresh=true");
+        const info = await resp.json();
+        swshApplyDetectedIp(info, { force: true });
+        swshLog(info.ip ? `🎯 已获取本机 IP：${info.ip}（${info.iface}）` : "❌ 没探测到局域网 IP，请手动填写");
+      } catch (e) {
+        swshLog("获取本机 IP 失败：" + e.message);
+      }
     }
 
     async function swshRefresh() {
       try {
         const resp = await fetch("/api/swsh/status");
         const data = await resp.json();
+        if (data.detectedIp !== undefined) {
+          swshApplyDetectedIp({ ip: data.detectedIp, iface: data.detectedIface, source: data.detectedSource });
+        }
         if (!data.available) {
           swshSetState(false, "服务未运行", false);
           return;
@@ -1504,6 +1542,11 @@ DNS        ：8.8.8.8</div>
           }
         }
         swshSetState(d.running, d.running ? `运行中（第 ${(d.index || 0) + 1} 只）` : "已停止", true);
+        // IP 变了（换 Wi-Fi / DHCP 续租）时提示用户重启会话
+        if (data.ipStale && data.hint) {
+          const hint = document.getElementById("swshIpHint");
+          if (hint) { hint.textContent = "⚠️ " + data.hint; hint.style.color = "#f59e0b"; }
+        }
         const logs = (d.logs || []).join("\n");
         if (logs && logs !== swshState.lastLog) {
           swshState.lastLog = logs;
@@ -1524,6 +1567,7 @@ DNS        ：8.8.8.8</div>
         alert("队列为空：请先在「整队批量导入」里生成 .pk8 并点「发送到第 4 栏」。");
         return;
       }
+      // IP 留空时由后端自动探测，这里原样传空字符串
       const ourIp = document.getElementById("swshOurIp").value.trim();
       const playerName = document.getElementById("swshPlayerName").value.trim() || "PKHEX-ALM";
 
@@ -1534,7 +1578,9 @@ DNS        ：8.8.8.8</div>
         return;
       }
 
-      swshLog("⏳ 正在启动交换服务，约 3~8 秒后出现 waiting for a console...");
+      swshLog(ourIp
+        ? `⏳ 正在启动交换服务（使用指定 IP ${ourIp}）...`
+        : "⏳ 正在启动交换服务（自动探测本机局域网 IP）...");
       const resp = await fetch("/api/swsh/start", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1545,10 +1591,14 @@ DNS        ：8.8.8.8</div>
         swshSetState(false, "服务未运行", false);
         return;
       }
-      const d = data.data || {};
-      if (!d.success) {
-        swshLog("❌ " + (d.message || data.message || "启动失败"));
+      if (!data.success) {
+        swshLog("❌ " + (data.message || "启动失败"));
         return;
+      }
+      if (data.usedIp) {
+        const field = document.getElementById("swshOurIp");
+        if (field && !field.value) field.value = data.usedIp;
+        swshLog(`✅ 已用 ${data.usedIp} 启动（${data.ipSource === "manual" ? "手动指定" : "自动探测"}）`);
       }
       swshSetState(true, "运行中", true);
       setTimeout(swshRefresh, 2500);
@@ -1585,12 +1635,11 @@ DNS        ：8.8.8.8</div>
     }
 
     async function swshInit() {
-      // 自动填树莓派 IP：用浏览器访问本页时用的主机名
-      const ipField = document.getElementById("swshOurIp");
-      if (ipField && !ipField.value) {
-        const host = location.hostname;
-        if (host && host !== "localhost" && !host.includes(":")) ipField.value = host;
-      }
+      // IP 输入框保持留空 = 交给后端自动探测；只有探测不到时才提示手动填
+      try {
+        const resp = await fetch("/api/swsh/netinfo");
+        swshApplyDetectedIp(await resp.json());
+      } catch (e) { /* 探测失败不影响其它功能 */ }
       await swshReloadFiles(false);
       swshRefresh();
       swshToggleAuto();

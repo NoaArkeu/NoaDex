@@ -1088,22 +1088,21 @@ app.MapPost("/api/lan/stop", async () =>
 });
 
 // ============ 剑盾局域网模式直连交换（swsh-lan 服务代理） ============
-// swsh-lan 容器与本服务共用 host 网络，内部用 127.0.0.1:8099 通信。
+// swsh-lan 与 pkhex-web 共用网络命名空间，内部用 127.0.0.1:SWSH_SERVICE_PORT 通信。
+// 所有地址/端口/目录都走环境变量带默认值，换机或改名不会失效。
 // 容器不可用时所有接口都返回 200 + available=false，前端只显示提示，不报错。
-const string SwshServiceBase = "http://127.0.0.1:8099";
+var swshCfg = new SwshConfig();
+string SwshServiceBase = "http://" + swshCfg.Host + ":" + swshCfg.Port;
 var swshHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
 
-// 导出目录：整队生成后的 .pk8 落在这里，队列条目就是这里的文件名
-string SwshExportDir = Environment.GetEnvironmentVariable("PK_EXPORT_DIR") ?? "/app/exports";
+// 探测结果缓存：避免每次 3 秒轮询都去扫网卡
+var swshIpCacheLock = new object();
+var swshIpCache = new SwshIpResult("", "", "none");
+long swshIpCacheAt = 0;
+const int SwshIpCacheMs = 5000;
 
-static bool IsSafePk8Name(string name)
-{
-    if (string.IsNullOrWhiteSpace(name)) return false;
-    if (name != Path.GetFileName(name)) return false;
-    if (name.StartsWith('.')) return false;
-    if (!name.EndsWith(".pk8", StringComparison.OrdinalIgnoreCase)) return false;
-    return name.IndexOfAny(new[] { '/', '\\', ':', '\0' }) < 0;
-}
+// 导出目录：整队生成后的 .pk8 落在这里，队列条目就是这里的文件名
+string SwshExportDir = swshCfg.ExportDir;
 
 async Task<(bool Ok, JsonNode? Node, string Error)> SwshCallAsync(string method, string path, object? body = null)
 {
@@ -1128,6 +1127,21 @@ async Task<(bool Ok, JsonNode? Node, string Error)> SwshCallAsync(string method,
     }
 }
 
+// 带缓存地取探测结果
+SwshIpResult GetSwshLanIpv4(bool force = false)
+{
+    lock (swshIpCacheLock)
+    {
+        long now = Environment.TickCount64;
+        if (!force && swshIpCache.Ip.Length > 0 && now - swshIpCacheAt < SwshIpCacheMs)
+            return swshIpCache;
+        var result = SwshNetwork.DetectLanIpv4();
+        swshIpCache = result;
+        swshIpCacheAt = now;
+        return result;
+    }
+}
+
 // 返回可用导出目录：优先 PK_EXPORT_DIR，其次回退到 ./exports
 string ResolveSwshExportDir()
 {
@@ -1135,6 +1149,21 @@ string ResolveSwshExportDir()
     var fallback = Path.Combine(AppContext.BaseDirectory, "exports");
     return Directory.Exists(fallback) ? fallback : SwshExportDir;
 }
+
+// 自动探测本机局域网 IP（前端「自动获取本机 IP」按钮 / 状态接口都用它）
+app.MapGet("/api/swsh/netinfo", (bool? refresh) =>
+{
+    var pick = GetSwshLanIpv4(refresh == true);
+    return Results.Ok(new
+    {
+        success = true,
+        ip = pick.Ip,
+        iface = pick.Iface,
+        source = pick.Source,
+        candidates = SwshNetwork.ListCandidates(),
+        service = new { host = swshCfg.Host, port = swshCfg.Port, baseUrl = SwshServiceBase },
+    });
+});
 
 // 列出可交换的 .pk8（整队生成后会自动出现在这里）
 app.MapGet("/api/swsh/files", () =>
@@ -1159,16 +1188,33 @@ app.MapGet("/api/swsh/files", () =>
 
 app.MapGet("/api/swsh/status", async () =>
 {
+    var pick = GetSwshLanIpv4();
     var (ok, node, err) = await SwshCallAsync("GET", "/status");
     if (!ok)
-        return Results.Ok(new { success = true, available = false, error = err, running = false });
-    return Results.Ok(new { success = true, available = true, data = node });
+        return Results.Ok(new
+        {
+            success = true, available = false, error = err, running = false,
+            detectedIp = pick.Ip, detectedIface = pick.Iface, detectedSource = pick.Source,
+        });
+
+    // 服务在跑但 IP 与实际网卡不一致（换 Wi-Fi / DHCP 续租后 IP 变了），主动标出来
+    string activeIp = node?["ourIp"]?.ToString() ?? "";
+    bool running = node?["running"]?.GetValue<bool>() == true;
+    bool ipStale = running && pick.Ip.Length > 0 && activeIp.Length > 0 && activeIp != pick.Ip;
+
+    return Results.Ok(new
+    {
+        success = true, available = true, data = node,
+        detectedIp = pick.Ip, detectedIface = pick.Iface, detectedSource = pick.Source,
+        ipStale,
+        hint = ipStale ? $"服务当前监听 {activeIp}，但本机现在是 {pick.Ip}，建议点「自动获取本机 IP」后重启交换" : null,
+    });
 });
 
 app.MapPost("/api/swsh/queue", async (SwshQueueRequest req) =>
 {
     var names = (req.Files ?? new List<string>())
-        .Where(IsSafePk8Name)
+        .Where(SwshNetwork.IsSafePk8Name)
         .Distinct()
         .Take(24)
         .ToList();
@@ -1179,13 +1225,41 @@ app.MapPost("/api/swsh/queue", async (SwshQueueRequest req) =>
 
 app.MapPost("/api/swsh/start", async (SwshStartRequest req) =>
 {
+    // IP 留空 = 自动探测；显式填了非私有地址则直接拒绝，避免把公网/回环写进会话
+    string requestedIp = (req.OurIp ?? "").Trim();
+    string usedIp;
+    string ipSource;
+    if (requestedIp.Length == 0)
+    {
+        var pick = GetSwshLanIpv4(force: true);
+        if (pick.Ip.Length == 0)
+            return Results.Ok(new
+            {
+                success = false, available = true,
+                message = "没能自动探测到局域网 IP。请确认树莓派已连上路由器，或手动填写 192.168.x.x / 10.x.x.x",
+            });
+        usedIp = pick.Ip;
+        ipSource = $"auto:{pick.Source}:{pick.Iface}";
+    }
+    else
+    {
+        if (!SwshNetwork.IsPrivateLanIpv4(requestedIp))
+            return Results.Ok(new
+            {
+                success = false, available = true,
+                message = $"「{requestedIp}」不是私有局域网地址（需 192.168.x.x / 10.x.x.x / 172.16-31.x.x）。留空即可自动探测。",
+            });
+        usedIp = requestedIp;
+        ipSource = "manual";
+    }
+
     var (ok, node, err) = await SwshCallAsync("POST", "/start", new
     {
-        ourIp = req.OurIp ?? "",
-        playerName = string.IsNullOrWhiteSpace(req.PlayerName) ? "PKHEX-ALM" : req.PlayerName.Trim(),
+        ourIp = usedIp,
+        playerName = string.IsNullOrWhiteSpace(req.PlayerName) ? swshCfg.DefaultPlayer : req.PlayerName.Trim(),
     });
     if (!ok) return Results.Ok(new { success = false, available = false, message = err });
-    return Results.Ok(new { success = true, available = true, data = node });
+    return Results.Ok(new { success = true, available = true, usedIp, ipSource, data = node });
 });
 
 app.MapPost("/api/swsh/stop", async () =>
@@ -1219,7 +1293,10 @@ app.MapGet("/api/swsh/received", () =>
     return Results.File(bytes, "application/octet-stream", $"received_{File.GetLastWriteTime(path):yyyyMMdd_HHmmss}.pk8");
 });
 
-app.Run("http://0.0.0.0:8080");
+// 监听地址优先取 ASPNETCORE_URLS（compose 里可配），否则回落到 8080
+var listenUrls = Environment.GetEnvironmentVariable("ASPNETCORE_URLS");
+if (string.IsNullOrWhiteSpace(listenUrls)) listenUrls = "http://0.0.0.0:8080";
+app.Run(listenUrls);
 
 record GenerateRequest(string Text, string? ForceContainer = null, string? HonorMode = null, string? TargetTrainerName = null, string? TargetLanguage = null, bool? DefaultShiny = null);
 record PrebuildRequest(ushort StartSpecies = 1, ushort EndSpecies = 1025, string? HonorMode = null);

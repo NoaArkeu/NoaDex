@@ -1,3 +1,7 @@
+# 统一编排：docker compose up -d pkhex-web swsh-lan
+# 所有路径 / 端口都可用环境变量覆盖，换机、换目录、换端口都不需要改文件。
+# 换系统或换机器后直接跑 scripts/setup_swsh_lan.sh（幂等）。
+
 services:
   pkhex-web:
     build:
@@ -6,14 +10,23 @@ services:
     image: pkhex-alm-collector:dev
     container_name: pkhex-alm
     restart: unless-stopped
-    ports:
-      - "8080:8080"
+    # 必须用宿主网络：swsh-lan 共享本容器的网络命名空间，
+    # 才能看到真实局域网网卡（192.168.x.x）并发 Pia 广播。
+    # 若落在 docker 网桥里，只能看到 172.x.x.x，Switch 永远发现不了房间。
+    network_mode: host
     environment:
-      - ASPNETCORE_URLS=http://+:8080
-      - LAN_IMAGE=lan-play-client:latest
+      # host 网络下不能绑 0.0.0.0，否则会和宿主机 127.0.0.1:8080（如 webdav）抢端口。
+      # 默认只绑回环；局域网入口由脚本按探测到的 IP 追加，也可直接用 WEB_LISTEN 覆盖。
+      - ASPNETCORE_URLS=${WEB_LISTEN:-http://127.0.0.1:8080}
+      - LAN_IMAGE=${LAN_IMAGE:-lan-play-client:latest}
+      - PK_EXPORT_DIR=/app/exports
+      # 与 swsh-lan 共用网络命名空间，控制面走回环
+      - SWSH_SERVICE_HOST=${SWSH_SERVICE_HOST:-127.0.0.1}
+      - SWSH_SERVICE_PORT=${SWSH_SERVICE_PORT:-8099}
+      - SWSH_PLAYER_NAME=${SWSH_PLAYER_NAME:-PKHEX-ALM}
     volumes:
-      - /opt/docker/pkhex-alm/data:/app/data
-      - /opt/docker/pkhex-alm/exports:/app/exports
+      - ${PKHEX_DATA_DIR:-/opt/docker/pkhex-alm/data}:/app/data
+      - ${PKHEX_EXPORT_DIR:-/opt/docker/pkhex-alm/exports}:/app/exports
       # 允许网页端通过 docker CLI 启停同级 lan-play-client 容器
       - /var/run/docker.sock:/var/run/docker.sock
 
@@ -30,12 +43,14 @@ services:
     network_mode: "service:pkhex-web"
     depends_on:
       - pkhex-web
-    cap_add:
-      - NET_ADMIN
-      - NET_RAW
+    environment:
+      - PK_EXPORT_DIR=/app/exports
+      - PK_RECEIVED_DIR=/app/data/received
+      - LAN_SERVICE_PORT=${SWSH_SERVICE_PORT:-8099}
+      - LAN_SESSION_SECONDS=${LAN_SESSION_SECONDS:-3600}
     volumes:
-      - /opt/docker/pkhex-alm/exports:/app/exports
-      - /opt/docker/pkhex-alm/exports/received:/app/data/received
+      - ${PKHEX_EXPORT_DIR:-/opt/docker/pkhex-alm/exports}:/app/exports
+      - ${PKHEX_EXPORT_DIR:-/opt/docker/pkhex-alm/exports}/received:/app/data/received
 
   # 剑盾局域网传输客户端（公网中继方案）：默认不启动（profile: lan），由网页按需启停
   lan-play-client:
@@ -52,7 +67,7 @@ services:
       - NET_RAW
     environment:
       # 默认中继，可被网页 /api/lan/start 覆盖
-      - RELAY_SERVER=lan.pdmx.net:11451
+      - RELAY_SERVER=${RELAY_SERVER:-switch.carlzeng.com:11451}
       - NETIF=
     profiles:
       - lan

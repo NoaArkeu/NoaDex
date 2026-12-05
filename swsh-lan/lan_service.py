@@ -32,6 +32,7 @@ EXPORT_DIR = Path(os.environ.get("PK_EXPORT_DIR", "/app/exports"))
 RECEIVED_DIR = Path(os.environ.get("PK_RECEIVED_DIR", "/app/data/received"))
 DEFAULT_SECONDS = int(os.environ.get("LAN_SESSION_SECONDS", "3600"))
 LISTEN_PORT = int(os.environ.get("LAN_SERVICE_PORT", "8099"))
+DEFAULT_PLAYER = os.environ.get("SWSH_PLAYER_NAME", "PKHEX-ALM")
 LOG_LIMIT = 300
 
 _state_lock = threading.RLock()   # 可重入：log() 会在持锁时被再次调用
@@ -39,7 +40,7 @@ _proc = None
 _queue = []          # 待交换的 .pk8 文件名（相对 EXPORT_DIR）
 _index = 0           # 当前要交换的那一只
 _our_ip = ""
-_player_name = "PKHEX-ALM"
+_player_name = DEFAULT_PLAYER
 _net_if = ""
 _started_at = 0.0
 _logs = deque(maxlen=LOG_LIMIT)
@@ -143,6 +144,9 @@ def _start_locked():
     cmd = [sys.executable, "-u", str(HOST_SCRIPT), "--lan"]
     if _our_ip:
         cmd += ["--our-ip", _our_ip]
+    else:
+        # 没指定就交给 swsh_host.py 自己探测（pokeldn 会按路由自动挑地址）
+        log("[svc] 未指定 IP，交给 host 自动探测本机局域网地址")
     cmd += ["--player-name", _player_name]
     cmd += offers
     cmd += ["--received", str(RECEIVED_DIR / "received.pk8"), "--seconds", str(DEFAULT_SECONDS)]
