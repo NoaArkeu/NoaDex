@@ -473,8 +473,8 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
       <div class="panel">
         <div class="section-title"><span>⚒️ 按物种 / 球种快捷重生成并覆盖母版</span></div>
         <div class="grid-3" style="margin-bottom:12px;">
-          <input id="regenSpecies" type="text" placeholder="物种中文或英文名，如 伊布 / 月月熊 / 耿鬼" />
-          <input id="regenBall" type="text" placeholder="可选球种，如 豪华球 / 月亮球 / 贵重球" />
+          <input id="regenSpecies" type="text" list="speciesDatalist" placeholder="物种中文或英文名，如 伊布 / 月月熊 / 耿鬼" />
+          <input id="regenBall" type="text" list="ballDatalist" placeholder="可选球种，如 豪华球 / 月亮球 / 贵重球" />
           <select id="regenShiny">
             <option value="">默认闪光规则 (随表或 HighestHonor)</option>
             <option value="false">强制非闪</option>
@@ -518,38 +518,15 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
     <option value="Paldea"></option><option value="Therian"></option><option value="Origin"></option>
     <option value="Rapid-Strike"></option><option value="Wash"></option><option value="Heat"></option>
   </datalist>
-  <datalist id="moveDatalist">
-    <option value="Protect"></option><option value="Earthquake"></option><option value="Rock Slide"></option>
-    <option value="Stone Edge"></option><option value="Crunch"></option><option value="Knock Off"></option>
-    <option value="Ice Punch"></option><option value="Low Kick"></option><option value="Close Combat"></option>
-    <option value="Megahorn"></option><option value="Facade"></option><option value="Moonblast"></option>
-    <option value="Psychic"></option><option value="Psyshock"></option><option value="Shadow Ball"></option>
-    <option value="Trick"></option><option value="Mystical Fire"></option><option value="Healing Wish"></option>
-    <option value="Ice Beam"></option><option value="Spikes"></option><option value="Destiny Bond"></option>
-    <option value="Triple Axel"></option><option value="Poltergeist"></option><option value="Taunt"></option>
-    <option value="Will-O-Wisp"></option><option value="Body Slam"></option><option value="Curse"></option>
-    <option value="Rest"></option><option value="High Horsepower"></option><option value="Belly Drum"></option>
-    <option value="Swords Dance"></option><option value="Dragon Dance"></option><option value="Calm Mind"></option>
-    <option value="Nasty Plot"></option><option value="U-turn"></option><option value="Volt Switch"></option>
-    <option value="Thunderbolt"></option><option value="Flamethrower"></option><option value="Sludge Bomb"></option>
-    <option value="Perish Song"></option><option value="Fake Out"></option><option value="Tailwind"></option>
-    <option value="Trick Room"></option><option value="Stealth Rock"></option><option value="Helping Hand"></option>
-  </datalist>
-  <datalist id="abilityDatalist">
-    <option value="Sand Stream"></option><option value="Trace"></option><option value="Synchronize"></option>
-    <option value="Guts"></option><option value="Moxie"></option><option value="Thick Fat"></option>
-    <option value="Gluttony"></option><option value="Cursed Body"></option><option value="Technician"></option>
-    <option value="Sharpness"></option><option value="Intimidate"></option><option value="Levitate"></option>
-    <option value="Natural Cure"></option><option value="Drought"></option><option value="Magnet Pull"></option>
-    <option value="Sturdy"></option><option value="Pressure"></option>
-  </datalist>
-  <datalist id="itemDatalist">
-    <option value="Leftovers"></option><option value="Assault Vest"></option><option value="Choice Band"></option>
-    <option value="Choice Specs"></option><option value="Choice Scarf"></option><option value="Focus Sash"></option>
-    <option value="Life Orb"></option><option value="Flame Orb"></option><option value="Black Sludge"></option>
-    <option value="Booster Energy"></option><option value="Heavy-Duty Boots"></option><option value="Sitrus Berry"></option>
-    <option value="Gengarite"></option><option value="Tyranitarite"></option><option value="Gardevoirite"></option>
-    <option value="Heracronite"></option><option value="Scizorite"></option><option value="Galladite"></option>
+  <datalist id="moveDatalist"><option value="守住 (Protect)"></option><option value="地震 (Earthquake)"></option><option value="岩崩 (Rock Slide)"></option><option value="尖石攻击 (Stone Edge)"></option><option value="咬碎 (Crunch)"></option><option value="拍落 (Knock Off)"></option><option value="冷冻拳 (Ice Punch)"></option><option value="踢倒 (Low Kick)"></option><option value="近身战 (Close Combat)"></option><option value="百万吨角击 (Megahorn)"></option><option value="硬撑 (Facade)"></option><option value="月亮之力 (Moonblast)"></option><option value="精神强念 (Psychic)"></option><option value="精神冲击 (Psyshock)"></option><option value="暗影球 (Shadow Ball)"></option><option value="戏法 (Trick)"></option><option value="魔法火焰 (Mystical Fire)"></option><option value="治愈之愿 (Healing Wish)"></option><option value="急冻光线 (Ice Beam)"></option><option value="撒菱 (Spikes)"></option><option value="同命 (Destiny Bond)"></option><option value="三旋击 (Triple Axel)"></option><option value="潜灵奇袭 (Poltergeist)"></option><option value="挑衅 (Taunt)"></option><option value="鬼火 (Will-O-Wisp)"></option><option value="泰山压顶 (Body Slam)"></option><option value="诅咒 (Curse)"></option><option value="睡觉 (Rest)"></option><option value="十万马力 (High Horsepower)"></option><option value="腹鼓 (Belly Drum)"></option><option value="剑舞 (Swords Dance)"></option><option value="龙之舞 (Dragon Dance)"></option><option value="冥想 (Calm Mind)"></option><option value="诡计 (Nasty Plot)"></option><option value="急速折返 (U-turn)"></option><option value="伏特替换 (Volt Switch)"></option><option value="十万伏特 (Thunderbolt)"></option><option value="喷射火焰 (Flamethrower)"></option><option value="污泥炸弹 (Sludge Bomb)"></option><option value="灭亡之歌 (Perish Song)"></option><option value="击掌奇袭 (Fake Out)"></option><option value="顺风 (Tailwind)"></option><option value="戏法空间 (Trick Room)"></option><option value="隐形岩 (Stealth Rock)"></option><option value="帮忙 (Helping Hand)"></option></datalist>
+  <datalist id="abilityDatalist"><option value="扬沙 (Sand Stream)"></option><option value="复制 (Trace)"></option><option value="同步 (Synchronize)"></option><option value="毅力 (Guts)"></option><option value="自信过度 (Moxie)"></option><option value="厚脂肪 (Thick Fat)"></option><option value="贪吃鬼 (Gluttony)"></option><option value="诅咒之躯 (Cursed Body)"></option><option value="技术高手 (Technician)"></option><option value="锋利 (Sharpness)"></option><option value="威吓 (Intimidate)"></option><option value="飘浮 (Levitate)"></option><option value="自然回复 (Natural Cure)"></option><option value="日照 (Drought)"></option><option value="磁力 (Magnet Pull)"></option><option value="结实 (Sturdy)"></option><option value="压迫感 (Pressure)"></option></datalist>
+  <datalist id="itemDatalist"><option value="吃剩的东西 (Leftovers)"></option><option value="突击背心 (Assault Vest)"></option><option value="讲究头带 (Choice Band)"></option><option value="讲究眼镜 (Choice Specs)"></option><option value="讲究围巾 (Choice Scarf)"></option><option value="气势披带 (Focus Sash)"></option><option value="生命宝玉 (Life Orb)"></option><option value="火焰宝珠 (Flame Orb)"></option><option value="黑色污泥 (Black Sludge)"></option><option value="驱劲能量 (Booster Energy)"></option><option value="厚底鞋 (Heavy-Duty Boots)"></option><option value="文柚果 (Sitrus Berry)"></option><option value="耿鬼石 (Gengarite)"></option><option value="班基拉斯石 (Tyranitarite)"></option><option value="沙奈朵石 (Gardevoirite)"></option><option value="赫拉克罗斯石 (Heracronite)"></option><option value="巨钳螳螂石 (Scizorite)"></option><option value="艾路雷朵石 (Galladite)"></option></datalist>
+  <datalist id="ballDatalist">
+    <option value="月亮球 (Moon)"></option><option value="甜蜜球 (Love)"></option><option value="沉重球 (Heavy)"></option>
+    <option value="友友球 (Friend)"></option><option value="诱饵球 (Lure)"></option><option value="等级球 (Level)"></option>
+    <option value="速度球 (Fast)"></option><option value="梦境球 (Dream)"></option><option value="究极球 (Beast)"></option>
+    <option value="狩猎球 (Safari)"></option><option value="豪华球 (Luxury)"></option><option value="纪念球 (Premier)"></option>
+    <option value="竞赛球 (Sport)"></option><option value="贵重球 (Cherish)"></option><option value="精灵球 (Poke)"></option>
   </datalist>
 
   <script>
@@ -598,86 +575,6 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
     let activeTab = "visual";
     let statMode = "32";
     let statValues = { HP: 1, Atk: 0, Def: 0, SpA: 32, SpD: 1, Spe: 32 };
-
-    const QUICK_SAMPLES = {
-      Tyranitar: {
-        species: "Tyranitar", form: "", gender: "AUTO", shiny: true, nature: "Jolly",
-        ability: "Sand Stream", item: "Choice Band", tera: "",
-        moves: ["Stone Edge", "Crunch", "Earthquake", "Ice Punch"],
-        sp32: { HP: 1, Atk: 32, Def: 0, SpA: 0, SpD: 1, Spe: 32 },
-        ev252: { HP: 4, Atk: 252, Def: 0, SpA: 0, SpD: 4, Spe: 248 }
-      },
-      Gardevoir: {
-        species: "Gardevoir", form: "", gender: "F", shiny: true, nature: "Timid",
-        ability: "Trace", item: "Choice Specs", tera: "Fairy",
-        moves: ["Moonblast", "Psychic", "Shadow Ball", "Trick"],
-        sp32: { HP: 1, Atk: 0, Def: 0, SpA: 32, SpD: 1, Spe: 32 },
-        ev252: { HP: 4, Atk: 0, Def: 0, SpA: 252, SpD: 0, Spe: 252 }
-      },
-      Heracross: {
-        species: "Heracross", form: "", gender: "AUTO", shiny: true, nature: "Adamant",
-        ability: "Guts", item: "Flame Orb", tera: "",
-        moves: ["Close Combat", "Megahorn", "Facade", "Rock Slide"],
-        sp32: { HP: 1, Atk: 32, Def: 1, SpA: 0, SpD: 0, Spe: 32 },
-        ev252: { HP: 0, Atk: 252, Def: 4, SpA: 0, SpD: 0, Spe: 252 }
-      },
-      Snorlax: {
-        species: "Snorlax", form: "", gender: "F", shiny: true, nature: "Careful",
-        ability: "Thick Fat", item: "Leftovers", tera: "",
-        moves: ["Body Slam", "Earthquake", "Curse", "Rest"],
-        sp32: { HP: 32, Atk: 0, Def: 2, SpA: 0, SpD: 32, Spe: 0 },
-        ev252: { HP: 252, Atk: 0, Def: 4, SpA: 0, SpD: 252, Spe: 0 }
-      },
-      Froslass: {
-        species: "Froslass", form: "", gender: "F", shiny: true, nature: "Timid",
-        ability: "Cursed Body", item: "Focus Sash", tera: "", ball: "",
-        moves: ["Ice Beam", "Shadow Ball", "Spikes", "Destiny Bond"],
-        sp32: { HP: 1, Atk: 0, Def: 0, SpA: 32, SpD: 1, Spe: 32 },
-        ev252: { HP: 4, Atk: 0, Def: 0, SpA: 252, SpD: 0, Spe: 252 }
-      },
-      Eevee: {
-        species: "Eevee", form: "", gender: "AUTO", shiny: true, nature: "Timid",
-        ability: "Adaptability", item: "Eviolite", tera: "Normal", ball: "",
-        moves: ["Hyper Voice", "Shadow Ball", "Substitute", "Protect"],
-        sp32: { HP: 32, Atk: 0, Def: 1, SpA: 1, SpD: 0, Spe: 32 },
-        ev252: { HP: 252, Atk: 0, Def: 4, SpA: 4, SpD: 0, Spe: 250 }
-      },
-      IncineroarShiny: {
-        species: "Incineroar", form: "", gender: "F", shiny: true, nature: "Careful",
-        ability: "Intimidate", item: "Assault Vest", tera: "Grass", ball: "",
-        moves: ["Fake Out", "Knock Off", "Flare Blitz", "Parting Shot"],
-        sp32: { HP: 32, Atk: 1, Def: 10, SpA: 0, SpD: 21, Spe: 2 },
-        ev252: { HP: 252, Atk: 4, Def: 76, SpA: 0, SpD: 164, Spe: 14 }
-      },
-      IncineroarEvent: {
-        species: "Incineroar", form: "", gender: "M", shiny: false, nature: "Impish",
-        ability: "Intimidate", item: "Sitrus Berry", tera: "Bug", ball: "Cherish",
-        moves: ["Fake Out", "Knock Off", "Flare Blitz", "Parting Shot"],
-        sp32: { HP: 32, Atk: 1, Def: 10, SpA: 0, SpD: 21, Spe: 2 },
-        ev252: { HP: 252, Atk: 4, Def: 76, SpA: 0, SpD: 164, Spe: 14 }
-      },
-      RillaboomShiny: {
-        species: "Rillaboom", form: "", gender: "F", shiny: true, nature: "Adamant",
-        ability: "Grassy Surge", item: "Assault Vest", tera: "Fire", ball: "",
-        moves: ["Fake Out", "Grassy Glide", "Wood Hammer", "U-turn"],
-        sp32: { HP: 32, Atk: 32, Def: 1, SpA: 0, SpD: 1, Spe: 0 },
-        ev252: { HP: 252, Atk: 252, Def: 4, SpA: 0, SpD: 2, Spe: 0 }
-      },
-      RillaboomEvent: {
-        species: "Rillaboom", form: "", gender: "M", shiny: false, nature: "Adamant",
-        ability: "Grassy Surge", item: "Assault Vest", tera: "Fire", ball: "Cherish",
-        moves: ["Fake Out", "Grassy Glide", "Wood Hammer", "U-turn"],
-        sp32: { HP: 32, Atk: 32, Def: 1, SpA: 0, SpD: 1, Spe: 0 },
-        ev252: { HP: 252, Atk: 252, Def: 4, SpA: 0, SpD: 2, Spe: 0 }
-      },
-      Gengar: {
-        species: "Gengar", form: "", gender: "F", shiny: true, nature: "Timid",
-        ability: "Cursed Body", item: "Gengarite", tera: "",
-        moves: ["Shadow Ball", "Sludge Bomb", "Perish Song", "Protect"],
-        sp32: { HP: 32, Atk: 0, Def: 1, SpA: 1, SpD: 24, Spe: 8 },
-        ev252: { HP: 252, Atk: 0, Def: 4, SpA: 4, SpD: 188, Spe: 60 }
-      }
-    };
 
     function sp32ToEv(p) {
       return p <= 0 ? 0 : Math.min(252, 8 * p - 4);
@@ -812,29 +709,8 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
       updatePreview();
     }
 
-    function loadQuickSample(name) {
-      const s = QUICK_SAMPLES[name];
-      if (!s) return;
-      document.getElementById("speciesInput").value = s.species;
-      document.getElementById("formInput").value = s.form;
-      document.getElementById("genderSelect").value = s.gender;
-      document.getElementById("shinyCheck").checked = s.shiny;
-      document.getElementById("natureSelect").value = s.nature;
-      document.getElementById("abilityInput").value = s.ability;
-      document.getElementById("itemInput").value = s.item;
-      document.getElementById("teraSelect").value = s.tera;
-      document.getElementById("ballSelect").value = s.ball || "";
-      document.getElementById("move1").value = s.moves[0] || "";
-      document.getElementById("move2").value = s.moves[1] || "";
-      document.getElementById("move3").value = s.moves[2] || "";
-      document.getElementById("move4").value = s.moves[3] || "";
-      statValues = { ...(statMode === "32" ? s.sp32 : s.ev252) };
-      renderStatRows();
-      updatePreview();
-    }
-
     function resolveSpeciesName(raw) {
-      const trimmed = (raw || "").trim();
+      const trimmed = normalizeEnName(raw);
       if (!trimmed) return "Tyranitar";
       return CN_SPECIES_MAP[trimmed] || trimmed;
     }
@@ -843,8 +719,8 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
       const sp = resolveSpeciesName(document.getElementById("speciesInput").value);
       const form = document.getElementById("formInput").value.trim();
       const gender = document.getElementById("genderSelect").value;
-      const item = document.getElementById("itemInput").value.trim();
-      const ability = document.getElementById("abilityInput").value.trim();
+      const item = normalizeEnName(document.getElementById("itemInput").value);
+      const ability = normalizeEnName(document.getElementById("abilityInput").value);
       const level = Math.max(1, Math.min(100, parseInt(document.getElementById("levelInput").value, 10) || 100));
       const shiny = document.getElementById("shinyCheck").checked;
       const tera = document.getElementById("teraSelect").value;
@@ -879,7 +755,7 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
       else if (ivPreset === "6V") lines.push("IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe");
 
       ["move1", "move2", "move3", "move4"].forEach(id => {
-        const m = document.getElementById(id).value.trim();
+        const m = normalizeEnName(document.getElementById(id).value);
         if (m) lines.push(`- ${m}`);
       });
 
@@ -925,39 +801,47 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
       if (ball) params.set("ball", ball);
       if (shiny !== "") params.set("shiny", shiny);
 
-      const res = await fetch("/api/vault?" + params.toString());
-      const data = await res.json();
-      vaultLastMatched = data.totalMatched || 0;
-
-      document.getElementById("vaultBrowseSummary").textContent =
-        `库内总文件：${data.totalVaultFiles} | 当前筛选匹配：${vaultLastMatched}`;
-
-      const startIdx = vaultLastMatched === 0 ? 0 : vaultOffset + 1;
-      const endIdx = Math.min(vaultOffset + (data.items?.length || 0), vaultLastMatched);
-      document.getElementById("vaultPageInfo").textContent = `显示 ${startIdx} - ${endIdx} / ${vaultLastMatched}`;
-
       const tbody = document.getElementById("vaultTbody");
-      tbody.innerHTML = "";
-      for (const item of (data.items || [])) {
-        const tr = document.createElement("tr");
-        const earthTag = item.hasEarthRibbon ? ' <span class="tag-pill earth">地球奖章</span>' : "";
-        const ballDisplay = item.ballZh || item.ball;
-        const originDisplay = item.originGameZh || item.originGame;
-        tr.innerHTML = `
-          <td>${item.species ? "#" + String(item.species).padStart(4, "0") : "-"}</td>
-          <td><strong>${item.speciesName}</strong>${item.parseError ? ' <span class="tag-pill err">解析异常</span>' : ""}</td>
-          <td>${item.gen ? "第 " + item.gen + " 世代" : "-"}</td>
-          <td>${originDisplay} · 第${item.originGen || "?"}代</td>
-          <td><span class="tag-pill">${ballDisplay}</span></td>
-          <td>${item.isShiny ? '<span class="tag-pill shiny">★ 闪光</span>' : "非闪"}</td>
-          <td>${item.ribbonsCount} 枚${earthTag}</td>
-          <td style="color:var(--muted);font-size:0.76rem;">${item.fileName}</td>
-          <td style="white-space:nowrap;">
-            <button class="chip" onclick="downloadVaultFile('${item.fileName}')">下载</button>
-            <button class="chip" onclick="regenFromRow('${item.speciesName}', ${item.isShiny})">重铸</button>
-          </td>
-        `;
-        tbody.appendChild(tr);
+      try {
+        const res = await fetch("/api/vault?" + params.toString());
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        vaultLastMatched = data.totalMatched || 0;
+
+        document.getElementById("vaultBrowseSummary").textContent =
+          `库内总文件：${data.totalVaultFiles} | 当前筛选匹配：${vaultLastMatched}`;
+
+        const startIdx = vaultLastMatched === 0 ? 0 : vaultOffset + 1;
+        const endIdx = Math.min(vaultOffset + (data.items?.length || 0), vaultLastMatched);
+        document.getElementById("vaultPageInfo").textContent = `显示 ${startIdx} - ${endIdx} / ${vaultLastMatched}`;
+
+        tbody.innerHTML = "";
+        for (const item of (data.items || [])) {
+          const tr = document.createElement("tr");
+          const earthTag = item.hasEarthRibbon ? ' <span class="tag-pill earth">地球奖章</span>' : "";
+          const ballDisplay = item.ballZh || item.ball;
+          const originDisplay = item.originGameZh || item.originGame;
+          tr.innerHTML = `
+            <td>${item.species ? "#" + String(item.species).padStart(4, "0") : "-"}</td>
+            <td><strong>${item.speciesName}</strong>${item.parseError ? ' <span class="tag-pill err">解析异常</span>' : ""}</td>
+            <td>${item.gen ? "第 " + item.gen + " 世代" : "-"}</td>
+            <td>${originDisplay} · 第${item.originGen || "?"}代</td>
+            <td><span class="tag-pill">${ballDisplay}</span></td>
+            <td>${item.isShiny ? '<span class="tag-pill shiny">★ 闪光</span>' : "非闪"}</td>
+            <td>${item.ribbonsCount} 枚${earthTag}</td>
+            <td style="color:var(--muted);font-size:0.76rem;">${item.fileName}</td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="chip btn-dl">下载</button>
+              <button type="button" class="chip btn-regen">重铸</button>
+            </td>
+          `;
+          tr.querySelector(".btn-dl").addEventListener("click", () => downloadVaultFile(item.fileName));
+          tr.querySelector(".btn-regen").addEventListener("click", () => regenFromRow(item.speciesNameEn || item.speciesName, !!item.isShiny));
+          tbody.appendChild(tr);
+        }
+      } catch (err) {
+        document.getElementById("vaultBrowseSummary").textContent = "❌ 加载母版库失败：" + (err?.message || err);
+        tbody.innerHTML = "";
       }
     }
 
@@ -990,54 +874,138 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
     function vaultPrevPage() { loadVault(Math.max(0, vaultOffset - vaultPageSize)); }
     function vaultNextPage() { if (vaultOffset + vaultPageSize < vaultLastMatched) loadVault(vaultOffset + vaultPageSize); }
 
+    function normalizeEnName(val) {
+      if (!val) return "";
+      const s = String(val).trim();
+      const m = s.match(/\(([^()]+)\)\s*$/);
+      return m ? m[1].trim() : s;
+    }
+
+    (function bindZhInputs() {
+      const ids = ["move1", "move2", "move3", "move4", "abilityInput", "itemInput", "regenBall"];
+      window.addEventListener("DOMContentLoaded", () => {
+        for (const id of ids) {
+          const el = document.getElementById(id);
+          if (!el) continue;
+          const normalizeField = () => {
+            const clean = normalizeEnName(el.value);
+            if (clean && clean !== el.value) {
+              el.value = clean;
+              if (id !== "regenBall" && typeof updatePreview === "function") updatePreview();
+            }
+          };
+          el.addEventListener("change", normalizeField);
+          el.addEventListener("input", normalizeField);
+        }
+      });
+    })();
+
+    let isRegenBusy = false;
+
     async function regenFromRow(speciesName, isShiny) {
-      document.getElementById("regenSpecies").value = speciesName;
-      document.getElementById("regenShiny").value = isShiny ? "true" : "false";
+      if (isRegenBusy) return;
+      const spEl = document.getElementById("regenSpecies");
+      const ballEl = document.getElementById("regenBall");
+      const shinyEl = document.getElementById("regenShiny");
+      if (spEl) spEl.value = normalizeEnName(speciesName);
+      if (ballEl) ballEl.value = "";
+      if (shinyEl) shinyEl.value = isShiny ? "true" : "false";
       await quickRegen();
     }
 
     async function quickRegen() {
-      const species = document.getElementById("regenSpecies").value.trim();
-      const ball = document.getElementById("regenBall").value.trim();
-      const shinyRaw = document.getElementById("regenShiny").value;
-      if (!species) return;
-
+      if (isRegenBusy) return;
+      const rawSpecies = document.getElementById("regenSpecies")?.value.trim() || "";
+      const species = normalizeEnName(rawSpecies);
+      const ball = normalizeEnName(document.getElementById("regenBall")?.value.trim() || "");
+      const shinyRaw = document.getElementById("regenShiny")?.value || "";
       const out = document.getElementById("vaultActionOutput");
-      out.className = "log-box";
-      out.textContent = `⏳ 正在重铸并更新母版：${species}...`;
-
-      const payload = { showdown: species };
-      if (ball) payload.ball = ball;
-      if (shinyRaw === "true") payload.shiny = true;
-      if (shinyRaw === "false") payload.shiny = false;
-
-      const res = await fetch("/api/vault/regenerate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      out.className = data.success ? "log-box" : "log-box error";
-      if (data.success) {
-        out.textContent = `✅ 重铸成功：${data.speciesName} (#${String(data.species).padStart(4, "0")})\n` +
-          `起源：${data.originGameZh || data.originGame} (第${data.originGen}代) -> 容器 ${data.containerFormat}\n` +
-          `球种：${data.ballZh || data.ball} | 闪光：${data.isShiny ? "★ 闪光" : "非闪"} | 奖章：${data.ribbonsCount} 枚${data.hasEarthRibbon ? "（含地球奖章）" : ""}\n` +
-          `合法性：${data.legality} | 文件名：${data.fileName}`;
-      } else {
-        out.textContent = "❌ 重铸失败：" + (data.error || JSON.stringify(data));
+      if (!species) {
+        if (out) {
+          out.className = "log-box error";
+          out.textContent = "⚠️ 请先填写或选择要重铸的宝可梦名称（支持中文或英文）。";
+        }
+        return;
       }
-      await loadVault(vaultOffset);
-      refreshVault();
+
+      isRegenBusy = true;
+      if (out) {
+        out.className = "log-box";
+        out.textContent = `⏳ 正在重铸并更新母版：${species}...`;
+        out.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      try {
+        const payload = { showdown: species };
+        if (ball) payload.ball = ball;
+        if (shinyRaw === "true") payload.shiny = true;
+        if (shinyRaw === "false") payload.shiny = false;
+
+        const res = await fetch("/api/vault/regenerate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch {
+          throw new Error(`接口返回非 JSON（HTTP ${res.status}）：${text.slice(0, 200)}`);
+        }
+
+        if (!res.ok && data.success === undefined) {
+          data.success = false;
+        }
+
+        if (out) {
+          out.className = data.success ? "log-box" : "log-box error";
+          if (data.success) {
+            out.textContent =
+              `✅ 重铸成功：${data.speciesName} (#${String(data.species || 0).padStart(4, "0")})\n` +
+              `起源：${data.originGameZh || data.originGame || "未知"} (第${data.originGen || "?"}代) -> 容器 ${data.containerFormat || "-"}\n` +
+              `球种：${data.ballZh || data.ball || "默认"} | 闪光：${data.isShiny ? "★ 闪光" : "非闪"} | 奖章：${data.ribbonsCount ?? 0} 枚${data.hasEarthRibbon ? "（含地球奖章）" : ""}\n` +
+              `合法性：${data.legality || "已校验"} | 文件名：${data.fileName || "-"}`;
+          } else {
+            out.textContent = "❌ 重铸失败：" + (data.error || JSON.stringify(data));
+          }
+          out.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+
+        await loadVault(typeof vaultOffset === "number" ? vaultOffset : 0);
+        refreshVault();
+      } catch (err) {
+        if (out) {
+          out.className = "log-box error";
+          out.textContent = "❌ 重铸请求异常：" + (err && err.message ? err.message : String(err));
+          out.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      } finally {
+        isRegenBusy = false;
+      }
     }
 
     async function runAudit() {
+      if (isRegenBusy) return;
       const out = document.getElementById("vaultActionOutput");
+      isRegenBusy = true;
       out.className = "log-box";
       out.textContent = "🧪 正在运行 45 项全链路批量回归校验 (/api/audit)...";
-      const res = await fetch("/api/audit", { method: "POST" });
-      const data = await res.json();
-      out.className = data.failed === 0 ? "log-box" : "log-box error";
-      out.textContent = JSON.stringify(data, null, 2);
+      out.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      try {
+        const res = await fetch("/api/audit", { method: "POST" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        out.className = data.failed === 0 ? "log-box" : "log-box error";
+        out.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        out.className = "log-box error";
+        out.textContent = "❌ 批量回归校验异常：" + (err?.message || err);
+      } finally {
+        isRegenBusy = false;
+        out.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
     }
 
     const AI_PROMPT_TEXT = `你现在是「PKHeX 全世代极品收藏翻译官」。请将我发送的队伍截图或中文组队需求，精准输出为可直接粘贴导入的纯标准 Showdown 文本：

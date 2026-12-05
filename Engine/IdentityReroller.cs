@@ -342,7 +342,7 @@ public static class IdentityReroller
 
     private static void RerollTrackerOnly(PKM pk)
     {
-        if (pk is IHomeTrack homeTrack && pk.Generation < 8)
+        if (pk is IHomeTrack homeTrack && pk.Generation < pk.Format)
         {
             ulong origTracker = homeTrack.Tracker;
             homeTrack.Tracker = (ulong)Random.Shared.NextInt64(100_000_000_000, 999_999_999_999);

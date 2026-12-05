@@ -18,7 +18,7 @@ APILegality.UseCompetitiveMarkings = true;
 APILegality.AllowTrainerOverride = false;
 APILegality.Timeout = 6;
 
-var exportDir = Environment.GetEnvironmentVariable("PK_EXPORT_DIR");
+var exportDir = Environment.GetEnvironmentVariable("PK_EXPORT_DIR") ?? (Directory.Exists("exports") ? "exports" : null);
 
 // 后台全图鉴预生成任务状态
 var prebuildLock = new object();
@@ -617,10 +617,19 @@ static string GetBallZh(Ball b, GameStrings zh)
 static string ResolveZhSpeciesName(string raw, GameStrings zh)
 {
     string trimmed = raw.Trim();
+    if (trimmed is "Nidoran♂" or "尼多朗") return "Nidoran-M";
+    if (trimmed is "Nidoran♀" or "尼多兰") return "Nidoran-F";
     for (int i = 1; i < zh.Species.Count && i < GameInfo.Strings.Species.Count; i++)
     {
         if (string.Equals(zh.Species[i], trimmed, StringComparison.OrdinalIgnoreCase))
-            return GameInfo.Strings.Species[i];
+        {
+            return i switch
+            {
+                32 => "Nidoran-M",
+                29 => "Nidoran-F",
+                _ => GameInfo.Strings.Species[i]
+            };
+        }
     }
     return trimmed;
 }
@@ -637,28 +646,17 @@ static string ResolveZhBallName(string raw, GameStrings zh)
     return trimmed;
 }
 
-// 母版库图鉴分页浏览（全中文展示 + 支持中英文检索与过滤）
-app.MapGet("/api/vault", (string? q, int? gen, string? ball, int? shiny, int? limit, int? offset) =>
+static int InferDexGen(int species) => species switch
 {
-    var safeLimit = Math.Clamp(limit ?? 50, 1, 500);
-    var safeOffset = Math.Max(offset ?? 0, 0);
+    <= 151 => 1, <= 251 => 2, <= 386 => 3, <= 493 => 4,
+    <= 649 => 5, <= 721 => 6, <= 809 => 7, <= 905 => 8, _ => 9
+};
+
+static (int TotalFiles, List<(string FileName, string FullPath, byte[] RawBytes, PKM? Pkm, string SpeciesZh, string SpeciesEn, int Gen, string BallEn, string BallZh, string OriginEn, string OriginZh, bool IsShiny, bool HasEarthRibbon, int RibbonsCount)> Items)
+    ScanAndFilterVault(string? q, int? gen, string? ball, int? shiny, GameStrings zh)
+{
     var query = (q ?? string.Empty).Trim();
     var vaultDir = MasterTemplateVault.StorageDirectory;
-    var zh = GetZhStrings();
-
-    static int InferDexGen(int species) => species switch
-    {
-        <= 151 => 1,
-        <= 251 => 2,
-        <= 386 => 3,
-        <= 493 => 4,
-        <= 649 => 5,
-        <= 721 => 6,
-        <= 809 => 7,
-        <= 905 => 8,
-        _ => 9
-    };
-
     var files = Directory.Exists(vaultDir)
         ? Directory.GetFiles(vaultDir, "*.*", SearchOption.TopDirectoryOnly)
             .Where(f => !f.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
@@ -668,35 +666,18 @@ app.MapGet("/api/vault", (string? q, int? gen, string? ball, int? shiny, int? li
             .ToArray()
         : Array.Empty<string>();
 
-    var allItems = new List<object>();
+    var list = new List<(string, string, byte[], PKM?, string, string, int, string, string, string, string, bool, bool, int)>();
     foreach (var file in files)
     {
         var fileName = Path.GetFileName(file);
+        var rawBytes = File.ReadAllBytes(file);
         PKM? pkm = null;
-        try { pkm = EntityFormat.GetFromBytes(File.ReadAllBytes(file)); } catch { }
+        try { pkm = EntityFormat.GetFromBytes(rawBytes); } catch { }
         if (pkm == null || pkm.Species == 0)
         {
             if (string.IsNullOrEmpty(query) || fileName.Contains(query, StringComparison.OrdinalIgnoreCase))
             {
-                allItems.Add(new
-                {
-                    fileName,
-                    parseError = true,
-                    species = 0,
-                    speciesName = fileName,
-                    speciesNameEn = fileName,
-                    gen = 0,
-                    originGen = 0,
-                    ball = "Unknown",
-                    ballZh = "未知球种",
-                    originGame = "Unknown",
-                    originGameZh = "未知起源",
-                    isShiny = false,
-                    hasEarthRibbon = false,
-                    ribbonsCount = 0,
-                    metLocation = 0,
-                    sizeBytes = new FileInfo(file).Length
-                });
+                list.Add((fileName, file, rawBytes, null, fileName, fileName, 0, "Unknown", "未知球种", "Unknown", "未知起源", false, false, 0));
             }
             continue;
         }
@@ -730,7 +711,7 @@ app.MapGet("/api/vault", (string? q, int? gen, string? ball, int? shiny, int? li
         if (shiny.HasValue && ((shiny.Value == 1) != isShiny)) continue;
         if (!string.IsNullOrWhiteSpace(query))
         {
-            var matched = speciesNameZh.Contains(query, StringComparison.OrdinalIgnoreCase)
+            bool matched = speciesNameZh.Contains(query, StringComparison.OrdinalIgnoreCase)
                 || speciesNameEn.Contains(query, StringComparison.OrdinalIgnoreCase)
                 || speciesId.ToString().Equals(query, StringComparison.OrdinalIgnoreCase)
                 || fileName.Contains(query, StringComparison.OrdinalIgnoreCase)
@@ -741,34 +722,44 @@ app.MapGet("/api/vault", (string? q, int? gen, string? ball, int? shiny, int? li
             if (!matched) continue;
         }
 
-        allItems.Add(new
-        {
-            fileName,
-            parseError = false,
-            species = speciesId,
-            speciesName = speciesNameZh,
-            speciesNameEn,
-            gen = itemGen,
-            originGen = (int)pkm.Generation,
-            ball = ballNameEn,
-            ballZh = ballNameZh,
-            originGame = originGameEn,
-            originGameZh,
-            isShiny,
-            hasEarthRibbon,
-            ribbonsCount,
-            metLocation = pkm.MetLocation,
-            sizeBytes = new FileInfo(file).Length
-        });
+        list.Add((fileName, file, rawBytes, pkm, speciesNameZh, speciesNameEn, itemGen, ballNameEn, ballNameZh, originGameEn, originGameZh, isShiny, hasEarthRibbon, ribbonsCount));
     }
 
-    var totalMatched = allItems.Count;
-    var paged = allItems.Skip(safeOffset).Take(safeLimit).ToList();
+    return (files.Length, list);
+}
+
+// 母版库图鉴分页浏览（全中文展示 + 支持中英文检索与过滤）
+app.MapGet("/api/vault", (string? q, int? gen, string? ball, int? shiny, int? limit, int? offset) =>
+{
+    var safeLimit = Math.Clamp(limit ?? 50, 1, 500);
+    var safeOffset = Math.Max(offset ?? 0, 0);
+    var zh = GetZhStrings();
+    var (totalVaultFiles, filtered) = ScanAndFilterVault(q, gen, ball, shiny, zh);
+
+    var paged = filtered.Skip(safeOffset).Take(safeLimit).Select(item => new
+    {
+        fileName = item.FileName,
+        parseError = item.Pkm == null,
+        species = item.Pkm?.Species ?? 0,
+        speciesName = item.SpeciesZh,
+        speciesNameEn = item.SpeciesEn,
+        gen = item.Gen,
+        originGen = item.Pkm != null ? (int)item.Pkm.Generation : 0,
+        ball = item.BallEn,
+        ballZh = item.BallZh,
+        originGame = item.OriginEn,
+        originGameZh = item.OriginZh,
+        isShiny = item.IsShiny,
+        hasEarthRibbon = item.HasEarthRibbon,
+        ribbonsCount = item.RibbonsCount,
+        metLocation = item.Pkm?.MetLocation ?? 0,
+        sizeBytes = item.RawBytes.Length
+    }).ToList();
 
     return Results.Ok(new
     {
-        totalVaultFiles = files.Length,
-        totalMatched,
+        totalVaultFiles,
+        totalMatched = filtered.Count,
         offset = safeOffset,
         limit = safeLimit,
         items = paged
@@ -833,9 +824,16 @@ app.MapPost("/api/vault/regenerate", async (HttpRequest req) =>
         if (parsed.Species != 0)
         {
             string normMode = string.Equals(honorMode, "ForceShiny", StringComparison.OrdinalIgnoreCase) ? "ForceShiny" : "HighestHonor";
-            string vaultMode = CollectorEngine.GetVaultHonorMode(normMode, parsed.Shiny);
             foreach (var cFmt in new[] { "PK8", "PK7", "PK9" })
-                MasterTemplateVault.Invalidate(parsed.Species, parsed.Form, cFmt, vaultMode);
+            {
+                MasterTemplateVault.Invalidate(parsed.Species, parsed.Form, cFmt, CollectorEngine.GetVaultHonorMode(normMode, true));
+                MasterTemplateVault.Invalidate(parsed.Species, parsed.Form, cFmt, CollectorEngine.GetVaultHonorMode(normMode, false));
+                if (parsed.Species == 774 && parsed.Form == 0)
+                {
+                    MasterTemplateVault.Invalidate(parsed.Species, 7, cFmt, CollectorEngine.GetVaultHonorMode(normMode, true));
+                    MasterTemplateVault.Invalidate(parsed.Species, 7, cFmt, CollectorEngine.GetVaultHonorMode(normMode, false));
+                }
+            }
         }
 
         var result = CollectorEngine.GenerateBest(finalSetText, forceContainer, honorMode);
@@ -884,7 +882,6 @@ app.MapPost("/api/vault/regenerate", async (HttpRequest req) =>
     }
 });
 
-
 // 下载单个母版文件（原样二进制供 PKHeX 直接对比核查）
 app.MapGet("/api/vault/file/{fileName}", (string fileName) =>
 {
@@ -903,71 +900,21 @@ app.MapGet("/api/vault/file/{fileName}", (string fileName) =>
 // 一键打包下载母版库（支持沿用当前筛选条件或全量导出 .zip）
 app.MapGet("/api/vault/download-zip", async (string? q, int? gen, string? ball, int? shiny) =>
 {
-    var query = (q ?? string.Empty).Trim();
-    var vaultDir = MasterTemplateVault.StorageDirectory;
     var zh = GetZhStrings();
-
-    static int InferDexGenZip(int species) => species switch
-    {
-        <= 151 => 1, <= 251 => 2, <= 386 => 3, <= 493 => 4,
-        <= 649 => 5, <= 721 => 6, <= 809 => 7, <= 905 => 8, _ => 9
-    };
-
-    var files = Directory.Exists(vaultDir)
-        ? Directory.GetFiles(vaultDir, "*.*", SearchOption.TopDirectoryOnly)
-            .Where(f => !f.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
-                     && !f.EndsWith(".bak", StringComparison.OrdinalIgnoreCase)
-                     && !f.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase))
-            .OrderBy(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase)
-            .ToArray()
-        : Array.Empty<string>();
+    var (_, filtered) = ScanAndFilterVault(q, gen, ball, shiny, zh);
 
     using var ms = new MemoryStream();
     int packed = 0;
     using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, true))
     {
-        foreach (var file in files)
+        foreach (var item in filtered)
         {
-            var rawName = Path.GetFileName(file);
-            var rawBytes = await File.ReadAllBytesAsync(file);
-            PKM? pkm = null;
-            try { pkm = EntityFormat.GetFromBytes(rawBytes); } catch { }
-            if (pkm == null || pkm.Species == 0) continue;
-
-            var speciesId = pkm.Species;
-            var spEn = speciesId < GameInfo.Strings.Species.Count ? GameInfo.Strings.Species[speciesId] : $"Species_{speciesId}";
-            var spZh = speciesId < zh.Species.Count && !string.IsNullOrWhiteSpace(zh.Species[speciesId]) ? zh.Species[speciesId] : spEn;
-            var itemGen = InferDexGenZip(speciesId);
-            var ballEnum = (Ball)pkm.Ball;
-            var ballEn = ballEnum.ToString();
-            var ballZh = GetBallZh(ballEnum, zh);
-            var originEn = pkm.Version.ToString();
-            var originZh = GetOriginZh(pkm.Version);
-            var isShiny = pkm.IsShiny;
-
-            if (gen.HasValue && gen.Value > 0 && itemGen != gen.Value) continue;
-            if (!string.IsNullOrWhiteSpace(ball) &&
-                !ballEn.Contains(ball.Trim(), StringComparison.OrdinalIgnoreCase) &&
-                !ballZh.Contains(ball.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
-            if (shiny.HasValue && ((shiny.Value == 1) != isShiny)) continue;
-            if (!string.IsNullOrWhiteSpace(query))
-            {
-                bool matched = spZh.Contains(query, StringComparison.OrdinalIgnoreCase)
-                    || spEn.Contains(query, StringComparison.OrdinalIgnoreCase)
-                    || speciesId.ToString().Equals(query, StringComparison.OrdinalIgnoreCase)
-                    || rawName.Contains(query, StringComparison.OrdinalIgnoreCase)
-                    || originZh.Contains(query, StringComparison.OrdinalIgnoreCase)
-                    || originEn.Contains(query, StringComparison.OrdinalIgnoreCase)
-                    || ballZh.Contains(query, StringComparison.OrdinalIgnoreCase)
-                    || ballEn.Contains(query, StringComparison.OrdinalIgnoreCase);
-                if (!matched) continue;
-            }
-
-            string shinyTag = isShiny ? "_闪光" : "_非闪";
-            string entryName = $"{speciesId:0000}_{spZh}_{originEn}_{ballZh}{shinyTag}_{rawName}";
+            if (item.Pkm == null) continue;
+            string shinyTag = item.IsShiny ? "_闪光" : "_非闪";
+            string entryName = $"{item.Pkm.Species:0000}_{item.SpeciesZh}_{item.OriginEn}_{item.BallZh}{shinyTag}_{item.FileName}";
             var entry = zip.CreateEntry(entryName);
             using var es = entry.Open();
-            await es.WriteAsync(rawBytes);
+            await es.WriteAsync(item.RawBytes);
             packed++;
         }
     }
