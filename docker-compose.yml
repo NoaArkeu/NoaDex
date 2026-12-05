@@ -17,7 +17,27 @@ services:
       # 允许网页端通过 docker CLI 启停同级 lan-play-client 容器
       - /var/run/docker.sock:/var/run/docker.sock
 
-  # 剑盾局域网传输客户端：默认不启动（profile: lan），由网页按需启停
+  # 剑盾局域网直连交换（pokeldn 局域网模式宿主），由网页第 4 栏启停
+  # 关键：共用 pkhex-web 的网络命名空间，网页端用 127.0.0.1:8099 直连，
+  # 既绕开宿主机 ufw 对 docker0 的 DROP，又不丢宿主网卡的 LAN 广播能力。
+  swsh-lan:
+    build:
+      context: ./swsh-lan
+      dockerfile: Dockerfile
+    image: swsh-lan:latest
+    container_name: swsh-lan
+    restart: unless-stopped
+    network_mode: "service:pkhex-web"
+    depends_on:
+      - pkhex-web
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    volumes:
+      - /opt/docker/pkhex-alm/exports:/app/exports
+      - /opt/docker/pkhex-alm/exports/received:/app/data/received
+
+  # 剑盾局域网传输客户端（公网中继方案）：默认不启动（profile: lan），由网页按需启停
   lan-play-client:
     build:
       context: ./lan-play

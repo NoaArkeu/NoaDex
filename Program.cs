@@ -1087,8 +1087,143 @@ app.MapPost("/api/lan/stop", async () =>
     return Results.Ok(new { success = true, message = "已断开 LAN-Play 传输" });
 });
 
+// ============ 剑盾局域网模式直连交换（swsh-lan 服务代理） ============
+// swsh-lan 容器与本服务共用 host 网络，内部用 127.0.0.1:8099 通信。
+// 容器不可用时所有接口都返回 200 + available=false，前端只显示提示，不报错。
+const string SwshServiceBase = "http://127.0.0.1:8099";
+var swshHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+
+// 导出目录：整队生成后的 .pk8 落在这里，队列条目就是这里的文件名
+string SwshExportDir = Environment.GetEnvironmentVariable("PK_EXPORT_DIR") ?? "/app/exports";
+
+static bool IsSafePk8Name(string name)
+{
+    if (string.IsNullOrWhiteSpace(name)) return false;
+    if (name != Path.GetFileName(name)) return false;
+    if (name.StartsWith('.')) return false;
+    if (!name.EndsWith(".pk8", StringComparison.OrdinalIgnoreCase)) return false;
+    return name.IndexOfAny(new[] { '/', '\\', ':', '\0' }) < 0;
+}
+
+async Task<(bool Ok, JsonNode? Node, string Error)> SwshCallAsync(string method, string path, object? body = null)
+{
+    try
+    {
+        using var req = new HttpRequestMessage(new HttpMethod(method), SwshServiceBase + path);
+        if (body != null)
+        {
+            string json = System.Text.Json.JsonSerializer.Serialize(body);
+            req.Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
+        }
+        using var resp = await swshHttp.SendAsync(req);
+        string text = await resp.Content.ReadAsStringAsync();
+        var node = string.IsNullOrWhiteSpace(text) ? null : JsonNode.Parse(text);
+        if (!resp.IsSuccessStatusCode)
+            return (false, node, $"swsh-lan 返回 {(int)resp.StatusCode}");
+        return (true, node, "");
+    }
+    catch (Exception ex)
+    {
+        return (false, null, "无法连接 swsh-lan 服务（" + ex.Message + "）");
+    }
+}
+
+// 返回可用导出目录：优先 PK_EXPORT_DIR，其次回退到 ./exports
+string ResolveSwshExportDir()
+{
+    if (Directory.Exists(SwshExportDir)) return SwshExportDir;
+    var fallback = Path.Combine(AppContext.BaseDirectory, "exports");
+    return Directory.Exists(fallback) ? fallback : SwshExportDir;
+}
+
+// 列出可交换的 .pk8（整队生成后会自动出现在这里）
+app.MapGet("/api/swsh/files", () =>
+{
+    var dir = ResolveSwshExportDir();
+    if (!Directory.Exists(dir))
+        return Results.Ok(new { success = true, dir, files = Array.Empty<object>() });
+
+    var files = new DirectoryInfo(dir)
+        .GetFiles("*.pk8", SearchOption.TopDirectoryOnly)
+        .OrderByDescending(f => f.LastWriteTimeUtc)
+        .Take(300)
+        .Select(f => new
+        {
+            name = f.Name,
+            size = f.Length,
+            mtime = f.LastWriteTimeUtc.ToString("O"),
+        })
+        .ToList();
+    return Results.Ok(new { success = true, dir, files });
+});
+
+app.MapGet("/api/swsh/status", async () =>
+{
+    var (ok, node, err) = await SwshCallAsync("GET", "/status");
+    if (!ok)
+        return Results.Ok(new { success = true, available = false, error = err, running = false });
+    return Results.Ok(new { success = true, available = true, data = node });
+});
+
+app.MapPost("/api/swsh/queue", async (SwshQueueRequest req) =>
+{
+    var names = (req.Files ?? new List<string>())
+        .Where(IsSafePk8Name)
+        .Distinct()
+        .Take(24)
+        .ToList();
+    var (ok, node, err) = await SwshCallAsync("POST", "/queue", new { files = names, index = req.Index ?? 0 });
+    if (!ok) return Results.Ok(new { success = false, available = false, message = err });
+    return Results.Ok(new { success = true, available = true, data = node });
+});
+
+app.MapPost("/api/swsh/start", async (SwshStartRequest req) =>
+{
+    var (ok, node, err) = await SwshCallAsync("POST", "/start", new
+    {
+        ourIp = req.OurIp ?? "",
+        playerName = string.IsNullOrWhiteSpace(req.PlayerName) ? "PKHEX-ALM" : req.PlayerName.Trim(),
+    });
+    if (!ok) return Results.Ok(new { success = false, available = false, message = err });
+    return Results.Ok(new { success = true, available = true, data = node });
+});
+
+app.MapPost("/api/swsh/stop", async () =>
+{
+    var (ok, node, err) = await SwshCallAsync("POST", "/stop");
+    if (!ok) return Results.Ok(new { success = false, available = false, message = err });
+    return Results.Ok(new { success = true, available = true, data = node });
+});
+
+app.MapPost("/api/swsh/next", async (SwshNextRequest? req) =>
+{
+    bool restart = req?.Restart ?? true;
+    var (ok, node, err) = await SwshCallAsync("POST", "/next", new { restart });
+    if (!ok) return Results.Ok(new { success = false, available = false, message = err });
+    return Results.Ok(new { success = true, available = true, data = node });
+});
+
+// 下载收到的精灵（游戏里交换过来的那一只）
+app.MapGet("/api/swsh/received", () =>
+{
+    var dir = ResolveSwshExportDir();
+    var candidates = new[]
+    {
+        Path.Combine(dir, "received", "received.pk8"),
+        Path.Combine(AppContext.BaseDirectory, "data", "received", "received.pk8"),
+    };
+    var path = candidates.FirstOrDefault(File.Exists);
+    if (path == null)
+        return Results.NotFound(new { error = "还没有收到精灵（或收到文件尚未落盘）" });
+    var bytes = File.ReadAllBytes(path);
+    return Results.File(bytes, "application/octet-stream", $"received_{File.GetLastWriteTime(path):yyyyMMdd_HHmmss}.pk8");
+});
+
 app.Run("http://0.0.0.0:8080");
 
 record GenerateRequest(string Text, string? ForceContainer = null, string? HonorMode = null, string? TargetTrainerName = null, string? TargetLanguage = null, bool? DefaultShiny = null);
 record PrebuildRequest(ushort StartSpecies = 1, ushort EndSpecies = 1025, string? HonorMode = null);
 record LanStartRequest(string? ServerAddr = null, string? NetIf = null);
+record SwshQueueRequest(List<string>? Files = null, int? Index = null);
+record SwshStartRequest(string? OurIp = null, string? PlayerName = null);
+record SwshNextRequest(bool? Restart = null);

@@ -168,7 +168,7 @@
         <button id="tabVisual" class="tab-btn active" onclick="switchMode('visual')">🎮 《宝可梦 冠军》可视化拉点与选招</button>
         <button id="tabRaw" class="tab-btn" onclick="switchMode('raw')">📝 Showdown 纯文本 / 整队批量导入</button>
         <button id="tabVault" class="tab-btn" onclick="switchMode('vault')">🗄️ 母版库图鉴浏览与重铸</button>
-        <button id="tabLan" class="tab-btn" onclick="switchMode('lan')">🌐 剑盾局域网传输 (LAN-Play)</button>
+        <button id="tabLan" class="tab-btn" onclick="switchMode('lan')">🔗 剑盾局域网交换</button>
       </div>
       <button class="gold" onclick="copyAiPrompt()">📋 复制 AI 识图/组队提示词</button>
     </div>
@@ -335,6 +335,7 @@
           <button class="chip" onclick="document.getElementById('txtFileInput').click()">📂 导入 .txt 文件</button>
           <button class="chip" onclick="syncVisualToRaw()">📥 从可视化面板同步</button>
           <button class="primary" style="padding:6px 14px;font-size:0.84rem;" onclick="generatePk()">🚀 一键生成整队</button>
+          <button class="chip" id="sendToLanBtn" onclick="generatePk({ toLan: true })">📤 生成并发送到第 4 栏</button>
         </div>
       </div>
       <input id="txtFileInput" type="file" accept=".txt,text/plain" class="hidden" onchange="importTxtFile(event)" />
@@ -492,63 +493,130 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
 
     <!-- 剑盾局域网传输（LAN-Play）控制面板 -->
     <div id="lanPanel" class="hidden">
+      <!-- ① 同局域网直连交换（主界面）：Switch 与树莓派同一 Wi-Fi，游戏内 LAN Mode 直接交换 -->
       <div class="panel">
         <div class="section-title">
-          <span>🌐 剑盾局域网传输（switch-lan-play 中继）</span>
+          <span>🔗 剑盾局域网直连交换（无需中继，Switch 无需破解）</span>
           <div style="display:flex;gap:10px;align-items:center;">
-            <span id="lanStatusDot" style="width:10px;height:10px;border-radius:50%;background:#64748b;display:inline-block;"></span>
-            <span id="lanStatusText" style="font-size:0.86rem;color:var(--muted);">未连接</span>
+            <span id="swshStatusDot" style="width:10px;height:10px;border-radius:50%;background:#64748b;display:inline-block;"></span>
+            <span id="swshStatusText" style="font-size:0.86rem;color:var(--muted);">未启动</span>
           </div>
         </div>
 
+        <div id="swshUnavailable" class="preview-box error hidden" style="max-height:none;margin-bottom:12px;"></div>
+
         <div class="grid-2" style="margin-bottom:12px;">
-          <label class="field">常用中继服务器预设
-            <select id="lanPresetSelect" onchange="applyLanPreset()">
-              <option value="">— 请选择预设 —</option>
-            </select>
+          <label class="field">树莓派在本局域网的 IP（Switch 要能 ping 通）
+            <input id="swshOurIp" type="text" placeholder="如 192.168.0.164" />
           </label>
-          <label class="field">中继服务器地址（域名或 IP:端口）
-            <input id="lanServerAddr" type="text" value="switch.carlzeng.com:11451" placeholder="如 switch.carlzeng.com:11451" />
+          <label class="field">游戏中显示的名字（最多 12 字符）
+            <input id="swshPlayerName" type="text" value="PKHEX-ALM" maxlength="12" />
           </label>
         </div>
 
-        <details style="margin-bottom:12px;">
-          <summary style="cursor:pointer;color:var(--muted);font-size:0.86rem;">⚙️ 高级选项（网卡指定，默认自动识别）</summary>
-          <label class="field" style="margin-top:10px;">监听网卡名（留空 = 自动监听全部）
-            <input id="lanNetIf" type="text" placeholder="如 eth0 / end0 / wlan0，留空即可" />
-          </label>
-        </details>
+        <div class="section-title" style="margin-top:4px;">
+          <span>📦 待交换队列</span>
+          <span id="swshQueueSummary" style="font-size:0.84rem;color:var(--muted);font-weight:400;">队列为空</span>
+        </div>
+        <div id="swshQueueList" class="preview-box" style="max-height:260px;min-height:70px;white-space:normal;padding:8px;">
+          <span style="color:var(--muted);">还没有精灵。请到「📝 Showdown 纯文本 / 整队批量导入」生成整队，然后点那里的「📤 发送到第 4 栏」。</span>
+        </div>
 
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-          <button class="primary" id="lanStartBtn" onclick="startLan()">▶ 启动传输</button>
-          <button class="secondary" id="lanStopBtn" onclick="stopLan()">■ 断开连接</button>
-          <button class="secondary" onclick="refreshLanStatus()">🔄 刷新状态</button>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;">
+          <button class="primary" id="swshStartBtn" onclick="swshStart()">▶ 启动交换服务</button>
+          <button class="secondary" id="swshStopBtn" onclick="swshStop()">■ 停止</button>
+          <button class="secondary" id="swshNextBtn" onclick="swshNext()">⏭ 切下一只并重启</button>
+          <button class="secondary" onclick="swshRefresh()">🔄 刷新</button>
+          <button class="chip" onclick="swshReloadFiles()">🗂 扫描导出目录</button>
+          <a class="chip" href="/api/swsh/received" style="text-decoration:none;color:var(--text);">⬇ 下载收到的精灵</a>
           <label style="display:flex;align-items:center;gap:6px;font-size:0.84rem;color:var(--muted);">
-            <input type="checkbox" id="lanAutoRefresh" checked onchange="toggleLanAuto()" /> 自动刷新 (3s)
+            <input type="checkbox" id="swshAutoRefresh" checked onchange="swshToggleAuto()" /> 自动刷新 (3s)
           </label>
         </div>
 
-        <div class="section-title" style="margin-top:6px;"><span>📜 实时运行日志（最近 20 行）</span></div>
-        <div id="lanLogBox" class="preview-box" style="max-height:240px;min-height:100px;color:var(--green);">等待启动传输...</div>
+        <div class="section-title"><span>📜 交换日志</span></div>
+        <div id="swshLogBox" class="log-box" style="max-height:280px;overflow:auto;">等待启动...</div>
       </div>
 
+      <!-- ② 连接步骤 -->
       <div class="panel">
-        <div class="section-title"><span>🎮 Switch 端固定网络参数（重要）</span></div>
+        <div class="section-title"><span>🎮 Switch 端操作步骤</span></div>
         <div class="grid-2">
-          <div class="preview-box" style="max-height:none;">
+          <div class="preview-box" style="max-height:none;white-space:pre-wrap;color:#cbd5e1;">1. Switch 与树莓派连同一个路由器 / Wi-Fi（普通 DHCP 即可，<b>不需要</b>填 10.13.37.x 那套固定 IP）
+2. 打开《宝可梦 剑/盾》，走到可通信的地方（旷野地带、宝可梦中心都行）
+3. 游戏内按 <b>L + R + 按下左摇杆</b> 切换为「局域网模式」（画面上会出现 LAN 图标）
+4. 在游戏里选择 <b>通信 → 交换</b> → 等待房间
+5. 回到本页点「▶ 启动交换服务」，日志出现
+   <code>[lan] session ... waiting for a console</code> 即为就绪
+6. 游戏里应当能看到本服务创建的房间，进入后即可交换
+   队列里的每一只按顺序提供，用「⏭ 切下一只并重启」换下一只</div>
+          <div class="preview-box" style="max-height:none;white-space:pre-wrap;color:#cbd5e1;">常见卡点：
+· 日志一直显示 <b>no console browsed</b>：Switch 没切到局域网模式，或两边不在同一网段 / 路由器开了 AP 隔离
+· 端口被占：30000 / 49152 起 4 个端口必须空闲（同一时间只能有一个交换服务在跑）
+· 树莓派有多个网卡（eth0 / wlan0 / tailscale）：请把「树莓派 IP」填成与 Switch 同一网段的那一个
+· 首次启动会加载加密与网络栈，约 3~8 秒后才出现 waiting for a console，属正常
+· 收到对方精灵后点「⬇ 下载收到的精灵」可取回 .pk8</div>
+        </div>
+        <div style="margin-top:12px;font-size:0.84rem;color:var(--muted);line-height:1.7;">
+          说明：本功能使用 <code>swsh-lan</code> 容器（pokeldn 的 Pia 局域网实现），<code>network_mode: host</code> +
+          <code>NET_ADMIN/NET_RAW</code> 权限，直接在宿主网卡上监听 Switch 的局域网广播。
+          不依赖中继服务器，也不需要在 Switch 上安装任何自制程序。
+        </div>
+      </div>
+
+      <!-- ③ 原来的公网中继方案，折叠保留 -->
+      <div class="panel">
+        <details>
+          <summary style="cursor:pointer;color:var(--muted);font-size:0.9rem;font-weight:600;">
+            🌐 公网中继方案（switch-lan-play，跨网络远程联机时用，一般用不到）
+          </summary>
+
+          <div class="section-title" style="margin-top:14px;">
+            <span>中继连接状态</span>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <span id="lanStatusDot" style="width:10px;height:10px;border-radius:50%;background:#64748b;display:inline-block;"></span>
+              <span id="lanStatusText" style="font-size:0.86rem;color:var(--muted);">未连接</span>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:12px;">
+            <label class="field">常用中继服务器预设
+              <select id="lanPresetSelect" onchange="applyLanPreset()">
+                <option value="">— 请选择预设 —</option>
+              </select>
+            </label>
+            <label class="field">中继服务器地址（域名或 IP:端口）
+              <input id="lanServerAddr" type="text" value="switch.carlzeng.com:11451" placeholder="如 switch.carlzeng.com:11451" />
+            </label>
+          </div>
+
+          <details style="margin-bottom:12px;">
+            <summary style="cursor:pointer;color:var(--muted);font-size:0.86rem;">⚙️ 高级选项（网卡指定，默认自动识别）</summary>
+            <label class="field" style="margin-top:10px;">监听网卡名（留空 = 自动监听全部）
+              <input id="lanNetIf" type="text" placeholder="如 eth0 / end0 / wlan0，留空即可" />
+            </label>
+          </details>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <button class="primary" id="lanStartBtn" onclick="startLan()">▶ 启动中继传输</button>
+            <button class="secondary" id="lanStopBtn" onclick="stopLan()">■ 断开连接</button>
+            <button class="secondary" onclick="refreshLanStatus()">🔄 刷新状态</button>
+          </div>
+
+          <div class="section-title" style="margin-top:6px;"><span>📜 中继运行日志（最近 20 行）</span></div>
+          <div id="lanLogBox" class="preview-box" style="max-height:240px;min-height:100px;color:var(--green);">等待启动传输...</div>
+
+          <div class="grid-2" style="margin-top:14px;">
+            <div class="preview-box" style="max-height:none;">
 IP 地址    ：10.13.37.2
 子网掩码   ：255.255.0.0
 网关       ：10.13.37.1
 DNS        ：8.8.8.8</div>
-          <div class="preview-box" style="max-height:none;white-space:pre-wrap;color:#cbd5e1;">1. Switch 设置 → 互联网 → 互联网设置 → 选择 WiFi → 更改设置
-2. 将上面的 IP / 掩码 / 网关 / DNS 填入「手动设置」
-3. 启动《宝可梦 剑/盾》，在游戏内按 <b>L + R + 按下左摇杆</b> 切换为「局域网模式」
-4. 回到本页点击「启动传输」，连接成功后再在游戏内发起通信对战 / 交换</div>
-        </div>
-        <div style="margin-top:12px;font-size:0.84rem;color:var(--muted);line-height:1.7;">
-          说明：传输容器使用 <code>network_mode: host</code> + <code>NET_ADMIN/NET_RAW</code> 权限，直接在宿主网卡上监听 Switch 的局域网广播包。
-          首次使用请先在树莓派执行 <code>docker compose --profile lan build lan-play-client</code> 构建镜像。
-        </div>
+            <div class="preview-box" style="max-height:none;white-space:pre-wrap;color:#cbd5e1;">中继模式下需要把 Switch 的 WiFi 改成上面这套固定参数，
+再在游戏内按 <b>L + R + 按下左摇杆</b> 切到局域网模式。
+两边都连同一个中继服务器才能相遇。</div>
+          </div>
+        </details>
       </div>
     </div>
 
@@ -844,14 +912,14 @@ DNS        ：8.8.8.8</div>
       document.getElementById("vaultPanel").classList.toggle("hidden", mode !== "vault");
       document.getElementById("lanPanel").classList.toggle("hidden", mode !== "lan");
       document.getElementById("generateActionPanel").classList.toggle("hidden", mode === "vault" || mode === "lan");
+      if (mode === "lan") swshInit();
       if (mode === "vault") {
         loadVault(vaultOffset);
       }
       if (mode === "lan") {
         refreshLanStatus();
-        toggleLanAuto();
       } else {
-        toggleLanAuto(false);
+        if (swshState.timer) { clearInterval(swshState.timer); swshState.timer = null; }
       }
     }
 
@@ -859,10 +927,11 @@ DNS        ：8.8.8.8</div>
     let lanTimer = null;
 
     function toggleLanAuto(force) {
+      // 中继面板已折叠，自动刷新统一由 swshToggleAuto 负责
       const want = typeof force === "boolean" ? force : document.getElementById("lanAutoRefresh").checked;
       if (lanTimer) { clearInterval(lanTimer); lanTimer = null; }
-      if (want && activeTab === "lan") {
-        lanTimer = setInterval(refreshLanStatus, 3000);
+      if (want && activeTab === "lan" && document.getElementById("lanAutoRefresh")) {
+        lanTimer = setInterval(refreshLanStatus, 5000);
       }
     }
 
@@ -1276,7 +1345,259 @@ DNS        ：8.8.8.8</div>
       }
     }
 
-    async function generatePk() {
+    // ================= 第 4 栏：剑盾局域网直连交换（swsh-lan） =================
+    const swshState = {
+      queue: [],        // [{ name, label, no }]
+      index: 0,
+      running: false,
+      timer: null,
+      lastLog: "",
+    };
+
+    // 从生成结果里抽出物种编号与中文名（"0006_Charizard_Gen3_..._Shiny.pk8"）
+    function parsePk8Name(fileName) {
+      const base = String(fileName || "").replace(/\.pk8$/i, "");
+      const m = base.match(/^(\d{1,4})_(.+?)(?:_(Gen\d|PK\d)|$)/);
+      const no = m ? parseInt(m[1], 10) : 0;
+      let label = m ? m[2] : base;
+      label = label.replace(/_Shiny$/i, "").replace(/_/g, " ");
+      const shiny = /shiny/i.test(base);
+      return { no, label, shiny, name: fileName };
+    }
+
+    function swshRenderQueue() {
+      const list = document.getElementById("swshQueueList");
+      const summary = document.getElementById("swshQueueSummary");
+      if (!list) return;
+
+      if (!swshState.queue.length) {
+        list.innerHTML = '<span style="color:var(--muted);">还没有精灵。请到「📝 Showdown 纯文本 / 整队批量导入」生成整队，然后点那里的「📤 发送到第 4 栏」。</span>';
+        summary.textContent = "队列为空";
+        return;
+      }
+
+      const cur = swshState.index;
+      summary.textContent = `共 ${swshState.queue.length} 只，当前第 ${cur + 1} 只${swshState.running ? "（正在提供）" : ""}`;
+
+      list.innerHTML = swshState.queue.map((item, i) => {
+        const isCur = i === cur;
+        const bg = isCur ? "rgba(52,211,153,0.18)" : "transparent";
+        const border = isCur ? "1px solid var(--green)" : "1px solid transparent";
+        const badge = isCur
+          ? '<span style="color:var(--green);font-weight:700;margin-left:6px;">▶ 当前</span>'
+          : "";
+        return `<div onclick="swshSelect(${i})" style="display:flex;align-items:center;gap:10px;padding:6px 8px;margin-bottom:4px;border-radius:6px;background:${bg};border:${border};cursor:pointer;">
+          <span style="color:var(--muted);font-family:ui-monospace,monospace;min-width:28px;">#${i + 1}</span>
+          <span style="font-weight:700;min-width:52px;">No.${item.no}</span>
+          <span style="flex:1;">${item.label}${item.shiny ? " ✨" : ""}${badge}</span>
+          <span style="color:var(--muted);font-size:0.78rem;font-family:ui-monospace,monospace;">${item.name}</span>
+        </div>`;
+      }).join("");
+    }
+
+    function swshSelect(i) {
+      if (i < 0 || i >= swshState.queue.length) return;
+      swshState.index = i;
+      swshRenderQueue();
+      swshPushQueue();
+      if (swshState.running) {
+        swshNext(false);   // 重启服务，让新的第一只生效
+      }
+    }
+
+    function swshSetQueue(files, index) {
+      swshState.queue = (files || []).map(parsePk8Name);
+      swshState.index = Math.max(0, Math.min(index || 0, swshState.queue.length - 1));
+      swshRenderQueue();
+    }
+
+    async function swshPushQueue() {
+      try {
+        const resp = await fetch("/api/swsh/queue", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ files: swshState.queue.map(q => q.name), index: swshState.index })
+        });
+        return await resp.json();
+      } catch (e) {
+        return { success: false, message: e.message };
+      }
+    }
+
+    // 「发送到第 4 栏」入口
+    async function sendToLanTab(fileNames) {
+      const names = (fileNames || []).filter(n => /\.pk8$/i.test(n));
+      if (!names.length) {
+        alert("这次没有生成 .pk8（可能是 pk7/pk9 容器）。请把「导出容器」改为「剑盾容器 (.pk8)」再生成。");
+        return;
+      }
+      swshSetQueue(names, 0);
+      await swshPushQueue();
+      switchMode("lan");
+      swshReloadFiles(false);
+      swshRefresh();
+    }
+
+    async function swshReloadFiles(merge) {
+      try {
+        const resp = await fetch("/api/swsh/files");
+        const data = await resp.json();
+        const files = (data.files || []).map(f => f.name);
+        const pk8 = files.filter(n => /\.pk8$/i.test(n));
+        if (!pk8.length) {
+          if (!merge) swshLog("（导出目录里还没有 .pk8，先生成一队吧）");
+          return;
+        }
+        if (!swshState.queue.length) {
+          swshSetQueue(pk8.slice(0, 12), 0);
+          await swshPushQueue();
+          swshLog(`已从导出目录载入 ${Math.min(pk8.length, 12)} 只到队列`);
+        } else {
+          swshLog(`导出目录现有 ${pk8.length} 个 .pk8（队列保持不变）`);
+        }
+      } catch (e) {
+        swshLog("扫描导出目录失败：" + e.message);
+      }
+    }
+
+    function swshLog(line) {
+      const box = document.getElementById("swshLogBox");
+      if (!box) return;
+      box.className = "log-box";
+      box.textContent = line;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function swshSetState(running, text, available) {
+      swshState.running = !!running;
+      const dot = document.getElementById("swshStatusDot");
+      const label = document.getElementById("swshStatusText");
+      if (dot) dot.style.background = !available ? "#64748b" : (running ? "var(--green)" : "#f59e0b");
+      if (label) label.textContent = text;
+      const un = document.getElementById("swshUnavailable");
+      if (un) {
+        un.classList.toggle("hidden", available !== false);
+        if (available === false) {
+          un.textContent = "⚠️ swsh-lan 服务未运行。请在树莓派执行：\n" +
+            "docker start swsh-lan    （或首次：cd ~/pkhex-alm-collector/swsh-lan && docker build -t swsh-lan:latest . && docker run -d --name swsh-lan --network host --cap-add NET_ADMIN --cap-add NET_RAW -v /opt/docker/pkhex-alm/exports:/app/exports -v /opt/docker/pkhex-alm/exports/received:/app/data/received --restart unless-stopped swsh-lan:latest）";
+        }
+      }
+      swshRenderQueue();
+    }
+
+    async function swshRefresh() {
+      try {
+        const resp = await fetch("/api/swsh/status");
+        const data = await resp.json();
+        if (!data.available) {
+          swshSetState(false, "服务未运行", false);
+          return;
+        }
+        const d = data.data || {};
+        if (Array.isArray(d.queue) && d.queue.length) {
+          // 服务端队列为准，但保留本地显示顺序
+          const remote = d.queue;
+          if (remote.join("|") !== swshState.queue.map(q => q.name).join("|")) {
+            swshSetQueue(remote, d.index || 0);
+          } else {
+            swshState.index = d.index || 0;
+          }
+        }
+        swshSetState(d.running, d.running ? `运行中（第 ${(d.index || 0) + 1} 只）` : "已停止", true);
+        const logs = (d.logs || []).join("\n");
+        if (logs && logs !== swshState.lastLog) {
+          swshState.lastLog = logs;
+          const box = document.getElementById("swshLogBox");
+          box.className = "log-box";
+          box.textContent = logs;
+          box.scrollTop = box.scrollHeight;
+          const failed = logs.includes("no console browsed") || logs.includes("Traceback");
+          if (failed && !d.running) box.className = "log-box error";
+        }
+      } catch (e) {
+        swshSetState(false, "无法连接后端", false);
+      }
+    }
+
+    async function swshStart() {
+      if (!swshState.queue.length) {
+        alert("队列为空：请先在「整队批量导入」里生成 .pk8 并点「发送到第 4 栏」。");
+        return;
+      }
+      const ourIp = document.getElementById("swshOurIp").value.trim();
+      const playerName = document.getElementById("swshPlayerName").value.trim() || "PKHEX-ALM";
+
+      swshLog("⏳ 正在把队列推送到交换服务...");
+      const q = await swshPushQueue();
+      if (!q.success) {
+        swshSetState(false, "服务未运行", false);
+        return;
+      }
+
+      swshLog("⏳ 正在启动交换服务，约 3~8 秒后出现 waiting for a console...");
+      const resp = await fetch("/api/swsh/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ourIp, playerName })
+      });
+      const data = await resp.json();
+      if (!data.available) {
+        swshSetState(false, "服务未运行", false);
+        return;
+      }
+      const d = data.data || {};
+      if (!d.success) {
+        swshLog("❌ " + (d.message || data.message || "启动失败"));
+        return;
+      }
+      swshSetState(true, "运行中", true);
+      setTimeout(swshRefresh, 2500);
+      setTimeout(swshRefresh, 6000);
+    }
+
+    async function swshStop() {
+      const resp = await fetch("/api/swsh/stop", { method: "POST" });
+      const data = await resp.json();
+      swshSetState(false, "已停止", data.available !== false);
+      swshLog("■ 已停止交换服务");
+    }
+
+    async function swshNext(restart = true) {
+      const resp = await fetch("/api/swsh/next", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ restart: !!restart })
+      });
+      const data = await resp.json();
+      const d = data.data || {};
+      if (!data.available) { swshSetState(false, "服务未运行", false); return; }
+      if (!d.success) { swshLog("❌ " + (d.message || "切换失败")); return; }
+      swshState.index = d.index || 0;
+      swshRenderQueue();
+      swshSetState(d.running, d.running ? `运行中（第 ${(d.index || 0) + 1} 只）` : "已停止", true);
+      setTimeout(swshRefresh, 2500);
+    }
+
+    function swshToggleAuto() {
+      const on = document.getElementById("swshAutoRefresh").checked;
+      if (swshState.timer) { clearInterval(swshState.timer); swshState.timer = null; }
+      if (on) swshState.timer = setInterval(swshRefresh, 3000);
+    }
+
+    async function swshInit() {
+      // 自动填树莓派 IP：用浏览器访问本页时用的主机名
+      const ipField = document.getElementById("swshOurIp");
+      if (ipField && !ipField.value) {
+        const host = location.hostname;
+        if (host && host !== "localhost" && !host.includes(":")) ipField.value = host;
+      }
+      await swshReloadFiles(false);
+      swshRefresh();
+      swshToggleAuto();
+    }
+
+    async function generatePk(opts) {
+      const toLan = !!(opts && opts.toLan);
       const log = document.getElementById("statusLog");
       const text = activeTab === "visual"
         ? buildShowdownTextFromVisual()
@@ -1315,19 +1636,29 @@ DNS        ：8.8.8.8</div>
         const fileName = match ? match[1] : "collector_pokemon.pk8";
 
         const blob = await resp.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fileName;
-        a.click();
-        URL.revokeObjectURL(url);
+        if (!toLan) {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          a.click();
+          URL.revokeObjectURL(url);
+        }
 
         const summaryLines = summary.split("\n").filter(l => l.trim().length > 0);
         const formatted = summaryLines.map((line, idx) => `[${idx + 1}] ${line}`).join("\n");
 
         log.className = "log-box";
-        log.textContent = `✅ 已生成并触发下载（${fileName}，共 ${summaryLines.length} 只，均已落盘 exports）：\n` + formatted;
+        log.textContent = (toLan
+          ? `✅ 已生成 ${summaryLines.length} 只并发送到第 4 栏（队列已就绪，可直接启动交换）：\n`
+          : `✅ 已生成并触发下载（${fileName}，共 ${summaryLines.length} 只，均已落盘 exports）：\n`) + formatted;
         refreshVault();
+
+        if (toLan) {
+          // 从战报里抽出真实落盘文件名
+          const names = summaryLines.map(l => l.split("|")[0].trim()).filter(n => /\.pk8$/i.test(n));
+          await sendToLanTab(names);
+        }
       } catch (e) {
         log.className = "log-box error";
         log.textContent = "❌ 请求异常：" + e.message;

@@ -1,0 +1,12 @@
+# swsh-lan 运行时依赖
+# LDN 采用仓库内 vendored 版本（含 host 侧兼容补丁），必须在其他包之前安装，
+# 让 pip 只解析到一个来源。
+-e ./vendor/LDN
+pycryptodome==3.23.0
+trio==0.33.0
+zstandard==0.25.0
+pyserial==3.5
+unicorn==2.1.4
+websockets==17.1
+certifi==2026.7.22
+bleak==3.0.2
