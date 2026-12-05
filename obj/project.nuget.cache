@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "dgSpecHash": "uSfHq6WyhWg=",
+  "success": false,
+  "projectFilePath": "/home/runner/work/pkhex-alm-collector/pkhex-alm-collector/PkGenerator.csproj",
+  "expectedPackageFiles": [
+    "/home/runner/.nuget/packages/pkhex.core/26.12.2/pkhex.core.26.12.2.nupkg.sha512"
+  ],
+  "logs": [
+    {
+      "code": "NU1101",
+      "level": "Error",
+      "message": "Unable to find package PKHeX.Core.AutoMod. No packages exist with this id in source(s): nuget.org",
+      "projectPath": "/home/runner/work/pkhex-alm-collector/pkhex-alm-collector/PkGenerator.csproj",
+      "filePath": "/home/runner/work/pkhex-alm-collector/pkhex-alm-collector/PkGenerator.csproj",
+      "libraryId": "PKHeX.Core.AutoMod",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    }
+  ]
+}
