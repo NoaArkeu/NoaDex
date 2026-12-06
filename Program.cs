@@ -1257,6 +1257,7 @@ app.MapPost("/api/swsh/start", async (SwshStartRequest req) =>
     {
         ourIp = usedIp,
         playerName = string.IsNullOrWhiteSpace(req.PlayerName) ? swshCfg.DefaultPlayer : req.PlayerName.Trim(),
+        idleSeconds = req.IdleSeconds,
     });
     if (!ok) return Results.Ok(new { success = false, available = false, message = err });
     return Results.Ok(new { success = true, available = true, usedIp, ipSource, data = node });
@@ -1277,20 +1278,140 @@ app.MapPost("/api/swsh/next", async (SwshNextRequest? req) =>
     return Results.Ok(new { success = true, available = true, data = node });
 });
 
-// 下载收到的精灵（游戏里交换过来的那一只）
-app.MapGet("/api/swsh/received", () =>
+string? ResolveSwshReceivedDir()
 {
     var dir = ResolveSwshExportDir();
     var candidates = new[]
     {
-        Path.Combine(dir, "received", "received.pk8"),
-        Path.Combine(AppContext.BaseDirectory, "data", "received", "received.pk8"),
+        Path.Combine(dir, "received"),
+        Path.Combine(AppContext.BaseDirectory, "data", "received"),
     };
-    var path = candidates.FirstOrDefault(File.Exists);
-    if (path == null)
-        return Results.NotFound(new { error = "还没有收到精灵（或收到文件尚未落盘）" });
+    return candidates.FirstOrDefault(Directory.Exists);
+}
+
+// 列出所有收到的精灵（供第 4 栏“已收到精灵”展示框使用）
+app.MapGet("/api/swsh/received/list", () =>
+{
+    var receivedDir = ResolveSwshReceivedDir();
+    if (receivedDir == null)
+        return Results.Ok(new { success = true, count = 0, items = Array.Empty<object>() });
+
+    var zh = GetZhStrings();
+    var files = Directory.GetFiles(receivedDir, "*.pk8", SearchOption.TopDirectoryOnly)
+        .Select(f => new FileInfo(f))
+        .OrderByDescending(f => f.LastWriteTimeUtc)
+        .ThenByDescending(f => f.Name, StringComparer.OrdinalIgnoreCase)
+        .Take(50)
+        .ToList();
+
+    var items = new List<object>();
+    foreach (var fi in files)
+    {
+        try
+        {
+            var raw = File.ReadAllBytes(fi.FullName);
+            var pk = EntityFormat.GetFromBytes(raw);
+            if (pk == null || pk.Species == 0)
+            {
+                items.Add(new
+                {
+                    fileName = fi.Name,
+                    parseError = true,
+                    species = 0,
+                    speciesName = fi.Name,
+                    speciesNameEn = fi.Name,
+                    level = 0,
+                    isShiny = false,
+                    gender = 2,
+                    ball = "Unknown",
+                    ballZh = "未知球种",
+                    ot = "-",
+                    tid = "-",
+                    nature = "-",
+                    sizeBytes = fi.Length,
+                    receivedAt = fi.LastWriteTimeUtc.ToString("O")
+                });
+                continue;
+            }
+
+            var spId = pk.Species;
+            var spEn = spId < GameInfo.Strings.Species.Count ? GameInfo.Strings.Species[spId] : $"Species#{spId}";
+            var spZh = spId < zh.Species.Count && !string.IsNullOrWhiteSpace(zh.Species[spId]) ? zh.Species[spId] : spEn;
+            var ballEnum = (Ball)pk.Ball;
+            items.Add(new
+            {
+                fileName = fi.Name,
+                parseError = false,
+                species = (int)spId,
+                speciesName = spZh,
+                speciesNameEn = spEn,
+                level = (int)pk.CurrentLevel,
+                isShiny = pk.IsShiny,
+                gender = (int)pk.Gender,
+                ball = ballEnum.ToString(),
+                ballZh = GetBallZh(ballEnum, zh),
+                ot = pk.OriginalTrainerName,
+                tid = pk.DisplayTID.ToString("D5"),
+                nature = pk.StatAlignment.ToString(),
+                sizeBytes = fi.Length,
+                receivedAt = fi.LastWriteTimeUtc.ToString("O")
+            });
+        }
+        catch
+        {
+            items.Add(new
+            {
+                fileName = fi.Name,
+                parseError = true,
+                species = 0,
+                speciesName = fi.Name,
+                speciesNameEn = fi.Name,
+                level = 0,
+                isShiny = false,
+                gender = 2,
+                ball = "Unknown",
+                ballZh = "未知球种",
+                ot = "-",
+                tid = "-",
+                nature = "-",
+                sizeBytes = fi.Length,
+                receivedAt = fi.LastWriteTimeUtc.ToString("O")
+            });
+        }
+    }
+
+    return Results.Ok(new { success = true, count = items.Count, items });
+});
+
+// 下载指定已收到的 .pk8 精灵
+app.MapGet("/api/swsh/received/{fileName}", (string fileName) =>
+{
+    if (!SwshNetwork.IsSafePk8Name(fileName))
+        return Results.BadRequest(new { error = "非法文件名" });
+    var receivedDir = ResolveSwshReceivedDir();
+    if (receivedDir == null)
+        return Results.NotFound(new { error = "还没有收到精灵" });
+    var path = Path.Combine(receivedDir, fileName);
+    if (!File.Exists(path))
+        return Results.NotFound(new { error = $"未找到文件: {fileName}" });
     var bytes = File.ReadAllBytes(path);
-    return Results.File(bytes, "application/octet-stream", $"received_{File.GetLastWriteTime(path):yyyyMMdd_HHmmss}.pk8");
+    return Results.File(bytes, "application/octet-stream", fileName);
+});
+
+// 下载最近收到的精灵（向后兼容原快捷按钮）
+app.MapGet("/api/swsh/received", () =>
+{
+    var receivedDir = ResolveSwshReceivedDir();
+    var latest = receivedDir == null
+        ? null
+        : Directory.GetFiles(receivedDir, "*.pk8", SearchOption.TopDirectoryOnly)
+            .Select(f => new FileInfo(f))
+            .OrderByDescending(f => f.LastWriteTimeUtc)
+            .FirstOrDefault();
+    if (latest == null)
+        return Results.NotFound(new { error = "还没有收到精灵（或收到文件尚未落盘）" });
+    var bytes = File.ReadAllBytes(latest.FullName);
+    return Results.File(bytes, "application/octet-stream", $"received_{latest.LastWriteTime:yyyyMMdd_HHmmss}.pk8");
 });
 
 // 监听地址优先取 ASPNETCORE_URLS（compose 里可配），否则回落到 8080
@@ -1302,5 +1423,5 @@ record GenerateRequest(string Text, string? ForceContainer = null, string? Honor
 record PrebuildRequest(ushort StartSpecies = 1, ushort EndSpecies = 1025, string? HonorMode = null);
 record LanStartRequest(string? ServerAddr = null, string? NetIf = null);
 record SwshQueueRequest(List<string>? Files = null, int? Index = null);
-record SwshStartRequest(string? OurIp = null, string? PlayerName = null);
+record SwshStartRequest(string? OurIp = null, string? PlayerName = null, int? IdleSeconds = null);
 record SwshNextRequest(bool? Restart = null);

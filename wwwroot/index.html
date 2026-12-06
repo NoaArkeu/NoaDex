@@ -513,9 +513,21 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
             </div>
             <span id="swshIpHint" style="font-size:0.78rem;color:var(--muted);margin-top:4px;display:block;">正在探测…</span>
           </label>
-          <label class="field">游戏中显示的名字（最多 12 字符）
-            <input id="swshPlayerName" type="text" value="PKHEX-ALM" maxlength="12" />
-          </label>
+          <div class="grid-2" style="gap:10px;">
+            <label class="field">游戏中显示的名字（最多 12 字符）
+              <input id="swshPlayerName" type="text" value="PKHEX-ALM" maxlength="12" />
+            </label>
+            <label class="field">无活跃连接闲置自动关闭
+              <select id="swshIdleSeconds">
+                <option value="300">5 分钟 (300s)</option>
+                <option value="600" selected>10 分钟 (600s · 默认)</option>
+                <option value="1200">20 分钟 (1200s)</option>
+                <option value="1800">30 分钟 (1800s)</option>
+                <option value="3600">60 分钟 (3600s)</option>
+                <option value="0">不自动关闭</option>
+              </select>
+            </label>
+          </div>
         </div>
 
         <div class="section-title" style="margin-top:4px;">
@@ -528,14 +540,22 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
 
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;">
           <button class="primary" id="swshStartBtn" onclick="swshStart()">▶ 启动交换服务</button>
-          <button class="secondary" id="swshStopBtn" onclick="swshStop()">■ 停止</button>
+          <button class="secondary" id="swshStopBtn" onclick="swshStop()">■ 手动关闭服务</button>
           <button class="secondary" id="swshNextBtn" onclick="swshNext()">⏭ 切下一只并重启</button>
           <button class="secondary" onclick="swshRefresh()">🔄 刷新</button>
           <button class="chip" onclick="swshReloadFiles()">🗂 扫描导出目录</button>
-          <a class="chip" href="/api/swsh/received" style="text-decoration:none;color:var(--text);">⬇ 下载收到的精灵</a>
+          <a class="chip" href="/api/swsh/received" style="text-decoration:none;color:var(--text);">⬇ 下载最新收到精灵</a>
           <label style="display:flex;align-items:center;gap:6px;font-size:0.84rem;color:var(--muted);">
             <input type="checkbox" id="swshAutoRefresh" checked onchange="swshToggleAuto()" /> 自动刷新 (3s)
           </label>
+        </div>
+
+        <div class="section-title" style="margin-top:6px;">
+          <span>📥 已收到精灵</span>
+          <span id="swshReceivedSummary" style="font-size:0.84rem;color:var(--muted);font-weight:400;">暂未收到</span>
+        </div>
+        <div id="swshReceivedList" class="preview-box" style="max-height:220px;min-height:64px;white-space:normal;padding:8px;margin-bottom:12px;">
+          <span style="color:var(--muted);">尚未收到来自 Switch 的精灵。完成一次局域网交换后，对方交换过来的 .pk8 会自动保存在此并展示明细。</span>
         </div>
 
         <div class="section-title"><span>📜 交换日志</span></div>
@@ -1520,7 +1540,65 @@ DNS        ：8.8.8.8</div>
       }
     }
 
+    function swshEsc(str) {
+      return String(str ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[c]);
+    }
+
+    function swshFmtDuration(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+    }
+
+    function swshRenderReceived(items) {
+      const list = document.getElementById("swshReceivedList");
+      const summary = document.getElementById("swshReceivedSummary");
+      if (!list || !summary) return;
+      if (!items || !items.length) {
+        summary.textContent = "暂未收到";
+        list.innerHTML = '<span style="color:var(--muted);">尚未收到来自 Switch 的精灵。完成一次局域网交换后，对方交换过来的 .pk8 会自动保存在此并展示明细。</span>';
+        return;
+      }
+      summary.textContent = `共收到 ${items.length} 只`;
+      list.innerHTML = items.map((item, idx) => {
+        const genderTag = item.gender === 1 ? "♀" : (item.gender === 0 ? "♂" : "");
+        const shinyTag = item.isShiny ? " ✨闪光" : "";
+        const title = item.parseError
+          ? swshEsc(item.fileName)
+          : `No.${item.species} ${swshEsc(item.speciesName)} (${swshEsc(item.speciesNameEn)}) ${genderTag}${shinyTag}`;
+        const meta = item.parseError
+          ? `无法解析结构 · ${item.sizeBytes || 0} B`
+          : `Lv.${item.level} · ${swshEsc(item.ballZh)} · 性格:${swshEsc(item.nature)} · OT:${swshEsc(item.ot)} (${swshEsc(item.tid)})`;
+        const ts = item.receivedAt ? new Date(item.receivedAt).toLocaleString() : "";
+        return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 8px;margin-bottom:4px;border-radius:6px;background:rgba(15,23,42,0.55);border:1px solid var(--border);flex-wrap:wrap;">
+          <div style="display:flex;flex-direction:column;gap:2px;min-width:220px;flex:1;">
+            <div style="font-weight:600;color:var(--text);font-size:0.86rem;">
+              <span style="color:var(--muted);font-family:ui-monospace,monospace;margin-right:6px;">#${idx + 1}</span>${title}
+            </div>
+            <div style="font-size:0.78rem;color:var(--muted);">${meta}${ts ? ` · ${swshEsc(ts)}` : ""}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="color:var(--muted);font-size:0.76rem;font-family:ui-monospace,monospace;">${swshEsc(item.fileName)}</span>
+            <a class="chip" href="/api/swsh/received/${encodeURIComponent(item.fileName)}" style="text-decoration:none;color:var(--text);padding:4px 9px;font-size:0.76rem;">⬇ 下载</a>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    async function swshRefreshReceived() {
+      try {
+        const resp = await fetch("/api/swsh/received/list");
+        if (!resp.ok) return;
+        const data = await resp.json();
+        swshRenderReceived(data.items || []);
+      } catch (e) { /* 静默忽略轮询异常 */ }
+    }
+
     async function swshRefresh() {
+      swshRefreshReceived();
       try {
         const resp = await fetch("/api/swsh/status");
         const data = await resp.json();
@@ -1541,7 +1619,26 @@ DNS        ：8.8.8.8</div>
             swshState.index = d.index || 0;
           }
         }
-        swshSetState(d.running, d.running ? `运行中（第 ${(d.index || 0) + 1} 只）` : "已停止", true);
+        const idleSelect = document.getElementById("swshIdleSeconds");
+        if (idleSelect && d.idleSeconds !== undefined && !d.running) {
+          const valStr = String(d.idleSeconds);
+          if ([...idleSelect.options].some(o => o.value === valStr)) {
+            idleSelect.value = valStr;
+          }
+        }
+        let statusText;
+        if (d.running) {
+          if ((d.activeConnections || 0) > 0) {
+            statusText = `运行中（已连接 ${(d.activePeers || []).join(", ")} · 第 ${(d.index || 0) + 1} 只）`;
+          } else if (d.idleRemainingSeconds != null) {
+            statusText = `运行中（第 ${(d.index || 0) + 1} 只 · 闲置 ${swshFmtDuration(d.idleElapsedSeconds)} / ${swshFmtDuration(d.idleSeconds)} 自动关闭）`;
+          } else {
+            statusText = `运行中（第 ${(d.index || 0) + 1} 只）`;
+          }
+        } else {
+          statusText = d.stopDetail || "已停止";
+        }
+        swshSetState(d.running, statusText, true);
         // IP 变了（换 Wi-Fi / DHCP 续租）时提示用户重启会话
         if (data.ipStale && data.hint) {
           const hint = document.getElementById("swshIpHint");
@@ -1570,6 +1667,7 @@ DNS        ：8.8.8.8</div>
       // IP 留空时由后端自动探测，这里原样传空字符串
       const ourIp = document.getElementById("swshOurIp").value.trim();
       const playerName = document.getElementById("swshPlayerName").value.trim() || "PKHEX-ALM";
+      const idleSeconds = parseInt(document.getElementById("swshIdleSeconds")?.value ?? "600", 10);
 
       swshLog("⏳ 正在把队列推送到交换服务...");
       const q = await swshPushQueue();
@@ -1584,7 +1682,7 @@ DNS        ：8.8.8.8</div>
       const resp = await fetch("/api/swsh/start", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ourIp, playerName })
+        body: JSON.stringify({ ourIp, playerName, idleSeconds: Number.isNaN(idleSeconds) ? 600 : idleSeconds })
       });
       const data = await resp.json();
       if (!data.available) {
@@ -1601,15 +1699,25 @@ DNS        ：8.8.8.8</div>
         swshLog(`✅ 已用 ${data.usedIp} 启动（${data.ipSource === "manual" ? "手动指定" : "自动探测"}）`);
       }
       swshSetState(true, "运行中", true);
-      setTimeout(swshRefresh, 2500);
-      setTimeout(swshRefresh, 6000);
+      setTimeout(swshRefresh, 2000);
+      setTimeout(swshRefresh, 5500);
     }
 
     async function swshStop() {
-      const resp = await fetch("/api/swsh/stop", { method: "POST" });
-      const data = await resp.json();
-      swshSetState(false, "已停止", data.available !== false);
-      swshLog("■ 已停止交换服务");
+      try {
+        const resp = await fetch("/api/swsh/stop", { method: "POST" });
+        const data = await resp.json();
+        if (!data.available) {
+          swshSetState(false, "服务未运行", false);
+          return;
+        }
+        const d = data.data || {};
+        const msg = d.message || "已手动停止";
+        swshSetState(false, msg, true);
+        await swshRefresh();
+      } catch (e) {
+        swshSetState(false, "手动停止请求失败", false);
+      }
     }
 
     async function swshNext(restart = true) {

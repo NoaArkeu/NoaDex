@@ -48,6 +48,7 @@ services:
       - PK_RECEIVED_DIR=/app/data/received
       - LAN_SERVICE_PORT=${SWSH_SERVICE_PORT:-8099}
       - LAN_SESSION_SECONDS=${LAN_SESSION_SECONDS:-3600}
+      - LAN_IDLE_SECONDS=${LAN_IDLE_SECONDS:-600}
     volumes:
       - ${PKHEX_EXPORT_DIR:-/opt/docker/pkhex-alm/exports}:/app/exports
       - ${PKHEX_EXPORT_DIR:-/opt/docker/pkhex-alm/exports}/received:/app/data/received

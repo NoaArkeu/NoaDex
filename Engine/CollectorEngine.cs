@@ -407,7 +407,11 @@ public static class CollectorEngine
                     templatePk.Gender = explicitGenderVal;
                 }
 
-                bool rerolled = IdentityReroller.RerollUniqueIdentity(templatePk, templatePid, templateTid);
+                bool wantZeroAtk = desiredCompetitiveSet.IVs.Length >= 6 && desiredCompetitiveSet.IVs[1] == 0;
+                bool wantZeroSpa = desiredCompetitiveSet.IVs.Length >= 6 && desiredCompetitiveSet.IVs[4] == 0;
+                bool rerolled = IdentityReroller.RerollUniqueIdentity(
+                    templatePk, templatePid, templateTid,
+                    preferZeroAtk: wantZeroAtk, preferZeroSpa: wantZeroSpa);
                 ApplyModernCompetitiveBuild(templatePk, desiredCompetitiveSet);
 
                 if (rerolled)
@@ -759,7 +763,11 @@ public static class CollectorEngine
 
             ApplyTrainerProfileSafely(pk);
             if (isCxdOrigin)
-                IdentityReroller.RerollUniqueIdentity(pk);
+            {
+                bool wantZeroAtk = fullDesiredSet.IVs.Length >= 6 && fullDesiredSet.IVs[1] == 0;
+                bool wantZeroSpa = fullDesiredSet.IVs.Length >= 6 && fullDesiredSet.IVs[4] == 0;
+                IdentityReroller.RerollUniqueIdentity(pk, preferZeroAtk: wantZeroAtk, preferZeroSpa: wantZeroSpa);
+            }
 
             if (pk.GetType() != targetSav.BlankPKM.GetType())
             {
@@ -873,6 +881,19 @@ public static class CollectorEngine
 
     private static void ApplyModernCompetitiveBuild(PKM pk, ShowdownSet set)
     {
+        int targetLevel = set.Level is >= 1 and <= 100 ? set.Level : 100;
+        if (pk.CurrentLevel != targetLevel && targetLevel >= pk.MetLevel)
+        {
+            byte origLevel = pk.CurrentLevel;
+            uint origExp = pk.EXP;
+            pk.CurrentLevel = (byte)targetLevel;
+            if (!new LegalityAnalysis(pk).Valid)
+            {
+                pk.CurrentLevel = origLevel;
+                pk.EXP = origExp;
+            }
+        }
+
         if (set.Moves.Any(m => m != 0))
         {
             pk.SetMoves(set.Moves);
@@ -943,7 +964,8 @@ public static class CollectorEngine
             }
         }
 
-        if (pk.Generation >= 6 && set.IVs.Length >= 6)
+        // Gen 5+ 标准个体允许在合法性校验保护下直接覆写目标 IV（包含 0 攻 / 0 特攻与满 31）
+        if (pk.Generation >= 5 && set.IVs.Length >= 6)
         {
             int[] origIvs = { pk.IV_HP, pk.IV_ATK, pk.IV_DEF, pk.IV_SPE, pk.IV_SPA, pk.IV_SPD };
             pk.IV_HP = set.IVs[0];
@@ -964,14 +986,25 @@ public static class CollectorEngine
             }
         }
 
-        if (pk is IHyperTrain ht && pk.CurrentLevel == 100 && set.IVs.Length >= 6)
+        bool canHyperTrain = pk.CurrentLevel == 100 || (pk.Format >= 9 && pk.CurrentLevel >= 50);
+        if (pk is IHyperTrain ht && canHyperTrain && set.IVs.Length >= 6)
         {
+            bool[] origHt = { ht.HT_HP, ht.HT_ATK, ht.HT_DEF, ht.HT_SPE, ht.HT_SPA, ht.HT_SPD };
             ht.HT_HP = pk.IV_HP < 31 && set.IVs[0] == 31;
             ht.HT_ATK = pk.IV_ATK < 31 && set.IVs[1] == 31;
             ht.HT_DEF = pk.IV_DEF < 31 && set.IVs[2] == 31;
             ht.HT_SPE = pk.IV_SPE < 31 && set.IVs[3] == 31;
             ht.HT_SPA = pk.IV_SPA < 31 && set.IVs[4] == 31;
             ht.HT_SPD = pk.IV_SPD < 31 && set.IVs[5] == 31;
+            if (!new LegalityAnalysis(pk).Valid)
+            {
+                ht.HT_HP = origHt[0];
+                ht.HT_ATK = origHt[1];
+                ht.HT_DEF = origHt[2];
+                ht.HT_SPE = origHt[3];
+                ht.HT_SPA = origHt[4];
+                ht.HT_SPD = origHt[5];
+            }
         }
 
         if (set.HeldItem > 0)
@@ -1288,8 +1321,8 @@ public static class CollectorEngine
         if (Regex.IsMatch(showdownText, @"^IVs:", RegexOptions.Multiline | RegexOptions.IgnoreCase))
             return showdownText;
 
-        var specialNatures = new HashSet<Nature> { Nature.Modest, Nature.Timid, Nature.Bold, Nature.Calm };
-        var physicalNatures = new HashSet<Nature> { Nature.Adamant, Nature.Jolly, Nature.Impish, Nature.Careful };
+        var specialNatures = new HashSet<Nature> { Nature.Modest, Nature.Timid, Nature.Bold, Nature.Calm, Nature.Quiet };
+        var physicalNatures = new HashSet<Nature> { Nature.Adamant, Nature.Jolly, Nature.Impish, Nature.Careful, Nature.Brave };
 
         int evAtk = set.EVs.Length > 1 ? set.EVs[1] : 0;
         int evSpA = set.EVs.Length > 4 ? set.EVs[4] : 0;
@@ -1508,27 +1541,50 @@ public static class CollectorEngine
 
     private static void MaximizeSizeScalarsSafely(PKM pk)
     {
-        if (pk is IScaledSize size)
+        var size = pk as IScaledSize;
+        var size3 = pk as IScaledSize3;
+        if (size == null && size3 == null)
+            return;
+
+        byte origH = size?.HeightScalar ?? 0;
+        byte origW = size?.WeightScalar ?? 0;
+        byte origS = size3?.Scale ?? 0;
+
+        void ApplyScalars(byte? h, byte? w, byte? s)
         {
-            byte origH = size.HeightScalar;
-            byte origW = size.WeightScalar;
-            size.HeightScalar = 255;
-            size.WeightScalar = 255;
-            if (!new LegalityAnalysis(pk).Valid)
+            if (size != null)
             {
-                size.HeightScalar = origH;
-                size.WeightScalar = origW;
+                size.HeightScalar = h ?? origH;
+                size.WeightScalar = w ?? origW;
+            }
+            if (size3 != null)
+            {
+                size3.Scale = s ?? origS;
             }
         }
-        if (pk is IScaledSize3 size3)
+
+        // Gen 8 -> PK9 等跨代个体要求 Scale 与 HeightScalar 一致，必须合并设置后再统一校验
+        ApplyScalars(255, 255, 255);
+        if (new LegalityAnalysis(pk).Valid)
+            return;
+
+        // 回退尝试：优先保住最大身高与 Scale=255（满足大大之证），其次仅 Scale=255 或仅 H/W=255
+        if (size != null && size3 != null)
         {
-            byte origS = size3.Scale;
-            size3.Scale = 255;
-            if (!new LegalityAnalysis(pk).Valid)
-            {
-                size3.Scale = origS;
-            }
+            ApplyScalars(255, null, 255);
+            if (new LegalityAnalysis(pk).Valid)
+                return;
+
+            ApplyScalars(null, null, 255);
+            if (new LegalityAnalysis(pk).Valid)
+                return;
+
+            ApplyScalars(255, 255, null);
+            if (new LegalityAnalysis(pk).Valid)
+                return;
         }
+
+        ApplyScalars(null, null, null);
     }
 
     private static void MaximizeContestStatsAndFriendship(PKM pk)

@@ -10,7 +10,12 @@ namespace PkGenerator.Engine;
 /// </summary>
 public static class IdentityReroller
 {
-    public static bool RerollUniqueIdentity(PKM pk, uint? avoidPid = null, ushort? avoidTid = null)
+    public static bool RerollUniqueIdentity(
+        PKM pk,
+        uint? avoidPid = null,
+        ushort? avoidTid = null,
+        bool preferZeroAtk = false,
+        bool preferZeroSpa = false)
     {
         // 仅真正配信礼物锁身份；XD 暗黑净化精灵（虽带 FatefulEncounter 标志）仍允许独立重铸 XDRNG 身份
         bool isEventGift = pk.FatefulEncounter && pk.Version != GameVersion.CXD;
@@ -25,13 +30,19 @@ public static class IdentityReroller
 
         if (pk.Generation is 3 or 4)
         {
-            return RerollClassicGen34Identity(pk, newTid, newSid, avoidPid);
+            return RerollClassicGen34Identity(pk, newTid, newSid, avoidPid, preferZeroAtk, preferZeroSpa);
         }
 
         return RerollModernGen5PlusIdentity(pk, newTid, newSid, avoidPid);
     }
 
-    private static bool RerollClassicGen34Identity(PKM pk, ushort newTid, ushort newSid, uint? avoidPid)
+    private static bool RerollClassicGen34Identity(
+        PKM pk,
+        ushort newTid,
+        ushort newSid,
+        uint? avoidPid,
+        bool preferZeroAtk,
+        bool preferZeroSpa)
     {
         uint origPid = pk.PID;
         uint origEc = pk.EncryptionConstant;
@@ -190,6 +201,14 @@ public static class IdentityReroller
             byte derivedGender = EntityGender.GetFromPIDAndRatio(newPid, pi.Gender);
             if (derivedGender != targetGender)
                 continue;
+
+            if (attempt < 2000)
+            {
+                if (preferZeroAtk && ((iv1 >> 5) & 0x1F) != 0)
+                    continue;
+                if (preferZeroSpa && ((iv2 >> 5) & 0x1F) != 0)
+                    continue;
+            }
 
             ushort adjustedSid = newSid;
             uint xor = (newPid >> 16) ^ (newPid & 0xFFFF) ^ newTid;
