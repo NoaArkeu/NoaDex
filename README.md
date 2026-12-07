@@ -2,7 +2,7 @@
 
 当前版本 **1.1.0**（[版本记录](CHANGELOG.md)）。使用与维护规则见 [Agent 引导](docs/agent-guide.md)。
 
-给Windows朋友独立部署的解压包说明见 [Windows部署](docs/windows-package.md)：自带运行环境和母版，双击START启动，不依赖作者树莓派。打包模板位于`packaging/windows/`。
+给Windows朋友独立部署：[下载已验证的 Windows 离线完整包（约97MB）](https://github.com/NoaArkeu/pkhex-alm-collector/releases/download/windows-v1.1.0-r1/PKHeX-Collector-1.1.0-Windows-x64.zip)。完整解压后双击`START.cmd`，自带运行环境和母版，不依赖作者树莓派。说明见 [Windows部署](docs/windows-package.md)，打包模板位于`packaging/windows/`。
 
 新版首页保留原生 HTML/CSS/JavaScript，无 Node/Vite 构建链；支持整队输入预览、按形态浏览专题库、元数据索引查询、形态清单预构建与导出防覆盖。剑盾面板提供队列上移/下移/置顶重发/清理已完成，停止交换后操作；只移出队列，不删除文件。
 

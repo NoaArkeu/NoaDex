@@ -1,5 +1,7 @@
 # Windows 独立部署包
 
+[下载 Windows x64 离线完整包](https://github.com/NoaArkeu/pkhex-alm-collector/releases/download/windows-v1.1.0-r1/PKHeX-Collector-1.1.0-Windows-x64.zip) · [发布页与SHA256附件](https://github.com/NoaArkeu/pkhex-alm-collector/releases/tag/windows-v1.1.0-r1)。大小96,985,097字节，公开匿名下载及SHA256已核对一致。
+
 朋友在自己的Windows电脑运行，使用自己的网络和Switch；不连接作者的树莓派。目标Windows 10/11 Intel/AMD x64，运行环境、主母版和专题库随包提供。
 
 将整个ZIP解压到可写目录，双击`START.cmd`，本机浏览器自动打开。`STOP.cmd`停止服务，保留数据。无需Docker、.NET/Python安装器或首次启动在线安装依赖。Web和交换控制面只绑定本机回环地址；游戏交换仅在用户点启动后运行。端口占用时自动换空闲端口，启动窗口显示实际地址。
