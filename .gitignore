@@ -6,3 +6,5 @@ vendor/
 *.user
 __pycache__/
 *.pyc
+!swsh-lan/bin/
+!swsh-lan/bin/*.py

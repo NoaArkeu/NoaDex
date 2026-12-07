@@ -390,6 +390,13 @@ def _start_locked():
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
+    def handle(self):
+        # Browsers and the Windows launcher can close a keep-alive socket between polls.
+        try:
+            super().handle()
+        except (ConnectionResetError, BrokenPipeError):
+            pass
+
     def log_message(self, fmt, *args):      # 静音默认访问日志
         return
 
@@ -500,7 +507,7 @@ def main():
     _load_state()
     log(f"[svc] 监听 :{LISTEN_PORT}，导出目录 {EXPORT_DIR}，默认闲置自动关闭 {DEFAULT_IDLE_SECONDS}s")
     threading.Thread(target=_idle_watchdog_loop, daemon=True).start()
-    server = ThreadingHTTPServer(("0.0.0.0", LISTEN_PORT), Handler)
+    server = ThreadingHTTPServer((os.environ.get("LAN_SERVICE_HOST", "0.0.0.0"), LISTEN_PORT), Handler)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

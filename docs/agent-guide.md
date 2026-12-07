@@ -142,3 +142,5 @@
 - 版本来源 `PkGenerator.csproj` 的Version与根目录VERSION须一致，`/api/health.version` 可查运行版本；更新CHANGELOG。用户已授权验证后提交并推送GitHub，不能推送密钥、运行时日志/状态、bin/obj/外部依赖或测试副本。
 
 - 主项目DefaultItemExcludes必须保留external/**及所有层级**/bin/**、**/obj/**，避免独立词表/建库工具的生成C#与程序集属性被主项目再次编译；.gitignore只控制Git，不会阻止MSBuild扫描。
+
+- Windows独立包使用`packaging/windows/`模板、官方便携运行时及干净主库种子，不复制作者运行时状态。必须保留Git的`!swsh-lan/bin/`与`!swsh-lan/bin/*.py`例外，交换host脚本虽在bin下却是源代码。`LAN_SERVICE_HOST`可选：Windows设回环，原Pi默认不变。WindowsUDP回环和启动验证不能标成实体Switch交换已验证。
