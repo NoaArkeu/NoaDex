@@ -1,5 +1,7 @@
 # NoaDex Android 实验版 1.1.2-alpha1
 
+[下载Android APK](https://github.com/NoaArkeu/NoaDex/releases/download/android-v1.1.2-alpha1/NoaDex-1.1.2-alpha1-Android.apk) · [发布页、校验值与对应源码](https://github.com/NoaArkeu/NoaDex/releases/tag/android-v1.1.2-alpha1)。这是预发布测试包，桌面稳定版本不变。
+
 这是手机本地运行版本：APK 包含 .NET Android 引擎、Python LAN host、网页和干净的数据库种子。手机不需要连接作者树莓派、安装 Docker、Termux 或额外下载运行环境。没有改动桌面端的收藏评分、性格/PID、起源与合法性规则。
 
 ## 安装与使用
