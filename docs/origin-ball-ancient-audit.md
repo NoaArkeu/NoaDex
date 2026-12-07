@@ -1,6 +1,6 @@
 # 精灵出处、球种与“非古老起源”静态排查表
 
-> 说明：本表基于 `NoaArkeu/pkhex-alm-collector`（`ci/auto-verify-1`）当前已落盘的预设/抽检/清单精灵及引擎路由规则整理，用于**先看“每只出自哪里、用什么球、有没有一看就不是最古老/最远古合法起源的嫌疑”**。真实合法性（`LegalityAnalysis.Valid`）仍需在树莓派容器里结合 PKHeX 原生数据库与 `/api/audit` 实测确认。
+> 说明：本表基于 `NoaArkeu/NoaDex`（`ci/auto-verify-1`）当前已落盘的预设/抽检/清单精灵及引擎路由规则整理，用于**先看“每只出自哪里、用什么球、有没有一看就不是最古老/最远古合法起源的嫌疑”**。真实合法性（`LegalityAnalysis.Valid`）仍需在树莓派容器里结合 PKHeX 原生数据库与 `/api/audit` 实测确认。
 
 ---
 

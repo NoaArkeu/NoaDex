@@ -1,6 +1,6 @@
-# Windows 独立部署包
+# NoaDex Windows 独立部署包
 
-[下载 Windows x64 离线完整包](https://github.com/NoaArkeu/pkhex-alm-collector/releases/download/windows-v1.1.0-r1/PKHeX-Collector-1.1.0-Windows-x64.zip) · [发布页与SHA256附件](https://github.com/NoaArkeu/pkhex-alm-collector/releases/tag/windows-v1.1.0-r1)。大小96,985,097字节，公开匿名下载及SHA256已核对一致。
+[下载 NoaDex Windows x64 离线完整包](https://github.com/NoaArkeu/NoaDex/releases/download/noadex-v1.1.1/NoaDex-1.1.1-Windows-x64.zip) · [发布页与SHA256附件](https://github.com/NoaArkeu/NoaDex/releases/tag/noadex-v1.1.1)。
 
 朋友在自己的Windows电脑运行，使用自己的网络和Switch；不连接作者的树莓派。目标Windows 10/11 Intel/AMD x64，运行环境、主母版和专题库随包提供。
 
@@ -8,7 +8,7 @@
 
 电脑和Switch连接同一路由器，Windows网络设为专用；如防火墙拦截，可运行`ALLOW-LAN.cmd`，只对本包Python开放专用网络/本地子网需要的UDP端口。访客网络/客户端隔离会影响发现。实体Switch未在此Windows环境完成交换，不承诺每个网络自动可用。
 
-初始主母版3293条，全形态1393变体/3595文件、闪光1331变体、贵重球489变体。初始包从索引引用文件导出，逐文件记录SHA256，不包含作者的交换队列、接收精灵或运行日志。使用后`data/`、`exports/`与`logs/`属于朋友自己，更新前备份。专题库/生成器规则与1.1.0保持一致。
+初始主母版3293条，全形态1393变体/3595文件、闪光1331变体、贵重球489变体。初始包从索引引用文件导出，逐文件记录SHA256，不包含作者的交换队列、接收精灵或运行日志。使用后`data/`、`exports/`与`logs/`属于朋友自己，更新前备份。专题库/生成器规则与此前1.1.0保持一致。
 
 打包流程和离线输入见`packaging/windows/BUILD.md`、`scripts/build_windows_bundle.py`。交换host启动源码须包含`swsh-lan/bin/swsh_host.py`，Git忽略规则已作例外，不再漏掉这个入口。交换控制面增加可选`LAN_SERVICE_HOST`；Windows启动器设127.0.0.1，树莓派默认行为保持。
 

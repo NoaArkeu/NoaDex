@@ -109,7 +109,7 @@ app.MapPost("/api/generate", async (HttpContext httpContext, GenerateRequest req
                 await entryStream.WriteAsync(item.RawBytes);
             }
         }
-        return Results.File(ms.ToArray(), "application/zip", $"Collector_Batch_{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.zip");
+        return Results.File(ms.ToArray(), "application/zip", $"NoaDex_Batch_{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.zip");
     }
 });
 

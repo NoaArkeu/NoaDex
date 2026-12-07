@@ -1,6 +1,6 @@
 # 文字版规则草案：宝可梦出处、球种与“最古合法起源”对齐规范
 
-本文件作为 `NoaArkeu/pkhex-alm-collector`（`ci/auto-verify-1`）分支下的**文字版规则底稿**，先明确可机器判定的规则、球种预期与逐只精灵核查表，确认后再落入 `Engine/` 代码与 `/api/audit` 用例。
+本文件作为 `NoaArkeu/NoaDex`（`ci/auto-verify-1`）分支下的**文字版规则底稿**，先明确可机器判定的规则、球种预期与逐只精灵核查表，确认后再落入 `Engine/` 代码与 `/api/audit` 用例。
 
 ---
 

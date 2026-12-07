@@ -23,16 +23,16 @@ jobs:
       matrix:
         include:
           - rid: win-x64
-            archive: pkhex-alm-collector-win-x64.zip
+            archive: NoaDex-win-x64.zip
             is_windows: true
           - rid: linux-x64
-            archive: pkhex-alm-collector-linux-x64.tar.gz
+            archive: NoaDex-linux-x64.tar.gz
             is_windows: false
           - rid: linux-arm64
-            archive: pkhex-alm-collector-linux-arm64.tar.gz
+            archive: NoaDex-linux-arm64.tar.gz
             is_windows: false
           - rid: osx-arm64
-            archive: pkhex-alm-collector-osx-arm64.tar.gz
+            archive: NoaDex-osx-arm64.tar.gz
             is_windows: false
 
     steps:

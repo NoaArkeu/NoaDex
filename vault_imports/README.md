@@ -4,5 +4,5 @@
 
 ## 使用步骤
 1. 在树莓派上把你的 ZIP 压缩包解压到单独子目录（例如 `vault_imports/zip_batch_1`）；
-2. 将该目录提交并推送到 `NoaArkeu/pkhex-alm-collector` 的 `ci/auto-verify-1` 分支（注意剔除系统临时文件、密钥或敏感配置）；
+2. 将该目录提交并推送到 `NoaArkeu/NoaDex` 的 `ci/auto-verify-1` 分支（注意剔除系统临时文件、密钥或敏感配置）；
 3. 告知路径后，我会直接读取该目录内的文件/清单，帮你逐一核查精灵出处、球种与“非古老”风险。

@@ -144,3 +144,8 @@
 - 主项目DefaultItemExcludes必须保留external/**及所有层级**/bin/**、**/obj/**，避免独立词表/建库工具的生成C#与程序集属性被主项目再次编译；.gitignore只控制Git，不会阻止MSBuild扫描。
 
 - Windows独立包使用`packaging/windows/`模板、官方便携运行时及干净主库种子，不复制作者运行时状态。必须保留Git的`!swsh-lan/bin/`与`!swsh-lan/bin/*.py`例外，交换host脚本虽在bin下却是源代码。`LAN_SERVICE_HOST`可选：Windows设回环，原Pi默认不变。WindowsUDP回环和启动验证不能标成实体Switch交换已验证。
+
+## NoaDex 品牌
+
+- 用户选定项目名NoaDex／诺亚图鉴，并已将GitHub仓库改为NoaArkeu/NoaDex。仓库链接、主页面和新部署包统一使用此名称；PKHeX.Core/AutoMod/pokeldn等依赖声明和许可证保留，不宣称已移除这些依赖。
+- 内部程序集PkGenerator.dll、旧数据/源码路径和服务名继续兼容，不能为改品牌搬空数据或重建交换队列。localStorage主题/接收存档键保留旧键避免丢偏好。旧Release文件名和历史报告保持可追溯；新Windows包用NoaDex-1.1.1-Windows-x64.zip及NoaDex.ps1。

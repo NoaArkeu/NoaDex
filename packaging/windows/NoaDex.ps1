@@ -46,7 +46,7 @@ try {
             foreach($process in @($web,$lan)) { if($process) { Stop-Process -Id $process.Id -ErrorAction SilentlyContinue } }
             Remove-Item -LiteralPath $stateFile -ErrorAction SilentlyContinue
         }
-        Write-Host 'Collector stopped. Your data and exports are preserved.'
+        Write-Host 'NoaDex stopped. Your data and exports are preserved.'
         exit 0
     }
     if($state -and (Get-OwnProcess $state.web) -and (Get-OwnProcess $state.lan)) {

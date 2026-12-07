@@ -1,6 +1,6 @@
 # Windows 离线分发包
 
-本目录为Windows启动模板，不修改线上树莓派配置。运行包为Windows x64，无需安装Docker、.NET或Python。当前程序版本1.1.0；打包改动用windows.1标识。
+本目录为Windows启动模板，不修改线上树莓派配置。运行包为Windows x64，无需安装Docker、.NET或Python。当前程序版本1.1.1，品牌NoaDex／诺亚图鉴。
 
 打包输入：正式源码、相同Core/AutoMod版本的已发布DLL、仅索引引用母版的干净种子ZIP、微软ASP.NET Core Windows x64完整运行时ZIP、Python 3.12 Windows嵌入包、已解析的Windows Python依赖目录。
 
@@ -10,7 +10,7 @@
 
 必须包含swsh-lan/bin/swsh_host.py，不能被全局bin/忽略规则漏掉。不要将维护者机器上的bin/obj或系统SDK放进包。
 
-Collector.ps1自动选择本机空闲端口，Web与交换控制接口仅绑定回环。只有用户在页面启动交换才运行游戏host；ALLOW-LAN.cmd为用户按需配置本地专用网络的UDP防火墙规则。公网Docker中继管理不纳入Windows包。
+NoaDex.ps1自动选择本机空闲端口，Web与交换控制接口仅绑定回环。只有用户在页面启动交换才运行游戏host；ALLOW-LAN.cmd为用户按需配置本地专用网络的UDP防火墙规则。公网Docker中继管理不纳入Windows包。
 
 交付前在Windows实测START/STOP、母版计数、抽测、真实生成、浏览器与手机布局、host导入/UDP回环。再停止并清除测试副本中的状态，重新从干净种子组装ZIP，并在另一个带空格/中文的目录解压测试。实体Switch交换必须另行实测，不能用UDP回环代替。
 

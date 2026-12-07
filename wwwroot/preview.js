@@ -8,7 +8,7 @@ const make=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.classNa
 const container=document.querySelector('.container');
 const originalHeading=container.querySelector('h1'),originalSub=container.querySelector('p.sub'),settingsPanel=container.querySelector('.panel');
 const header=make('header','studio-header');
-header.innerHTML='<div class="studio-brand"><span class="studio-mark" aria-hidden="true"></span><div><div class="studio-name">COLLECTOR <span style="font-weight:400">HOME</span><span class="studio-preview-badge">HOME STYLE</span></div><div class="studio-caption">你的宝可梦收藏与构筑空间</div></div></div><div class="studio-tools"><a href="./legacy.html" target="_top">经典版 ↗</a></div>';
+header.innerHTML='<div class="studio-brand"><span class="studio-mark" aria-hidden="true"></span><div><div class="studio-name">NoaDex<span class="studio-preview-badge">诺亚图鉴</span></div><div class="studio-caption">你的宝可梦收藏与构筑空间</div></div></div><div class="studio-tools"><a href="./legacy.html" target="_top">经典版 ↗</a></div>';
 const theme=make('button');theme.type='button';theme.setAttribute('aria-label','切换深色与浅色主题');
 function setTheme(value){document.documentElement.dataset.theme=value;theme.textContent=value==='dark'?'☀ 浅色外观':'☾ 深色外观';theme.setAttribute('aria-pressed',String(value==='light'));try{localStorage.setItem('collector-preview-home-theme',value);}catch(_){}}
 let preference='light';try{preference=localStorage.getItem('collector-preview-home-theme')||'light';}catch(_){}

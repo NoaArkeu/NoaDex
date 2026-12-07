@@ -1,8 +1,12 @@
-# 🏆 PKHeX 极品传世宝可梦秒出器 (`Noa` 定制版)
+# NoaDex · 诺亚图鉴
 
-当前版本 **1.1.0**（[版本记录](CHANGELOG.md)）。使用与维护规则见 [Agent 引导](docs/agent-guide.md)。
+宝可梦收藏、配队与局域网交换工作台。
 
-给Windows朋友独立部署：[下载已验证的 Windows 离线完整包（约97MB）](https://github.com/NoaArkeu/pkhex-alm-collector/releases/download/windows-v1.1.0-r1/PKHeX-Collector-1.1.0-Windows-x64.zip)。完整解压后双击`START.cmd`，自带运行环境和母版，不依赖作者树莓派。说明见 [Windows部署](docs/windows-package.md)，打包模板位于`packaging/windows/`。
+当前版本 **1.1.1**（[版本记录](CHANGELOG.md)）。使用与维护规则见 [Agent 引导](docs/agent-guide.md)。
+
+给Windows朋友独立部署：[下载 NoaDex Windows 离线完整包](https://github.com/NoaArkeu/NoaDex/releases/download/noadex-v1.1.1/NoaDex-1.1.1-Windows-x64.zip)。完整解压后双击`START.cmd`，自带运行环境和母版，不依赖作者树莓派。说明见 [Windows部署](docs/windows-package.md)，打包模板位于`packaging/windows/`。
+
+NoaDex 的收藏策略、数据库、网页与部署流程由本项目组织；底层宝可梦数据与合法性分析依赖 **PKHeX.Core / AutoMod**，交换功能使用随仓库保留的 **pokeldn / LDN** 组件。依赖源码、致谢和许可证继续保留。
 
 新版首页保留原生 HTML/CSS/JavaScript，无 Node/Vite 构建链；支持整队输入预览、按形态浏览专题库、元数据索引查询、形态清单预构建与导出防覆盖。剑盾面板提供队列上移/下移/置顶重发/清理已完成，停止交换后操作；只移出队列，不删除文件。
 

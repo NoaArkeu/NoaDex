@@ -1,7 +1,7 @@
-PKHeX Collector 1.1.0 — Windows 64 位独立部署包
+NoaDex · 诺亚图鉴 1.1.1 — Windows 64 位独立部署包
 
 使用方法
-1. 将整个 ZIP 解压到一个可写目录，例如 D:\PKHeX-Collector。不要在压缩包内直接运行。
+1. 将整个 ZIP 解压到一个可写目录，例如 D:\NoaDex。不要在压缩包内直接运行。
 2. 双击 START.cmd，启动本机网页和交换控制服务，并自动打开浏览器。
 3. 网页地址为 http://127.0.0.1:8080；如端口占用会自动换一个，启动窗口会显示地址。
 4. 用完双击 STOP.cmd。升级或移动目录前先停止。
@@ -40,5 +40,5 @@ data\ 为本人的母版缓存和队列状态；exports\ 为生成文件及recei
 性格/PID/闪光的历史关联仍使用原实现；本地合法性通过不等于HOME服务器认证。
 公网中继的Docker管理入口不属于本Windows包的已验证功能；使用第四栏局域网直连。
 
-源码与版本：https://github.com/NoaArkeu/pkhex-alm-collector/tree/v1.1.0
+源码与版本：https://github.com/NoaArkeu/NoaDex/tree/noadex-v1.1.1
 便携运行环境来源：Microsoft .NET官方运行时、Python.org嵌入包；各组件许可证随目录保留。
