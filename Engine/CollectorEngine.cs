@@ -413,6 +413,7 @@ public static class CollectorEngine
                     templatePk, templatePid, templateTid,
                     preferZeroAtk: wantZeroAtk, preferZeroSpa: wantZeroSpa);
                 ApplyModernCompetitiveBuild(templatePk, desiredCompetitiveSet);
+                TryPromoteGen7PlusToChineseS(templatePk);
 
                 if (rerolled)
                 {
@@ -436,7 +437,10 @@ public static class CollectorEngine
 
             if (candidates.Count > 0)
             {
-                var bestForContainer = candidates.OrderByDescending(c => c.Score).First();
+                var bestForContainer = candidates
+                    .OrderByDescending(c => c.Score)
+                    .ThenByDescending(c => IsGen7PlusChinese(c.Pokemon))
+                    .First();
 
                 if (!hasExplicitBall)
                 {
@@ -457,28 +461,40 @@ public static class CollectorEngine
         }
 
         var (lastSav, lastFormat) = containerPlans.Last();
-        var fallback = TryGenerateTwoStage(
-            fullDesiredSet: desiredCompetitiveSet,
-            explicitBallLine: explicitBallLine,
-            hasExplicitBall: hasExplicitBall,
-            originVer: lastSav.Version,
-            targetSav: lastSav,
-            containerFormat: lastFormat,
-            tryShiny: desiredCompetitiveSet.Shiny,
-            allowGenderRelaxation: !hasExplicitGender
-        );
-        if (fallback == null && desiredCompetitiveSet.Shiny && normalizedHonorMode == "HighestHonor")
+        CollectorResult? GenerateFallbackWithLangPref(bool tryShiny)
         {
-            fallback = TryGenerateTwoStage(
+            var eng = TryGenerateTwoStage(
                 fullDesiredSet: desiredCompetitiveSet,
                 explicitBallLine: explicitBallLine,
                 hasExplicitBall: hasExplicitBall,
                 originVer: lastSav.Version,
                 targetSav: lastSav,
                 containerFormat: lastFormat,
-                tryShiny: false,
-                allowGenderRelaxation: !hasExplicitGender
+                tryShiny: tryShiny,
+                allowGenderRelaxation: !hasExplicitGender,
+                originLanguage: LanguageID.English
             );
+            if (lastSav.Generation < 7)
+                return eng;
+
+            var chs = TryGenerateTwoStage(
+                fullDesiredSet: desiredCompetitiveSet,
+                explicitBallLine: explicitBallLine,
+                hasExplicitBall: hasExplicitBall,
+                originVer: lastSav.Version,
+                targetSav: lastSav,
+                containerFormat: lastFormat,
+                tryShiny: tryShiny,
+                allowGenderRelaxation: !hasExplicitGender,
+                originLanguage: LanguageID.ChineseS
+            );
+            return PickPreferredCandidate(chs, eng);
+        }
+
+        var fallback = GenerateFallbackWithLangPref(desiredCompetitiveSet.Shiny);
+        if (fallback == null && desiredCompetitiveSet.Shiny && normalizedHonorMode == "HighestHonor")
+        {
+            fallback = GenerateFallbackWithLangPref(false);
         }
 
         if (fallback != null)
@@ -501,7 +517,7 @@ public static class CollectorEngine
 
         var rawLegalRes = lastSav.GetLegalFromSet(desiredCompetitiveSet);
         var la = new LegalityAnalysis(rawLegalRes.Created);
-        throw new InvalidOperationException($"无法生成完全合法的个体（状态：{rawLegalRes.Status}），冲突原因：\n{la.Report()}");
+        throw new LegalityFailureException($"无法生成完全合法的个体（状态：{rawLegalRes.Status}）", la);
     }
 
     private static string GetShowdownSpeciesName(ushort species) => species switch
@@ -545,7 +561,7 @@ public static class CollectorEngine
 
             foreach (bool tryShiny in shinyAttempts)
             {
-                var candidate = TryGenerateTwoStage(
+                var engCandidate = TryGenerateTwoStage(
                     fullDesiredSet: desiredCompetitiveSet,
                     explicitBallLine: explicitBallLine,
                     hasExplicitBall: hasExplicitBall,
@@ -553,8 +569,26 @@ public static class CollectorEngine
                     targetSav: targetSav,
                     containerFormat: containerFormat,
                     tryShiny: tryShiny,
-                    allowGenderRelaxation: !hasExplicitGender
+                    allowGenderRelaxation: !hasExplicitGender,
+                    originLanguage: LanguageID.English
                 );
+
+                CollectorResult? candidate = engCandidate;
+                if (originGen >= 7)
+                {
+                    var chsCandidate = TryGenerateTwoStage(
+                        fullDesiredSet: desiredCompetitiveSet,
+                        explicitBallLine: explicitBallLine,
+                        hasExplicitBall: hasExplicitBall,
+                        originVer: originVer,
+                        targetSav: targetSav,
+                        containerFormat: containerFormat,
+                        tryShiny: tryShiny,
+                        allowGenderRelaxation: !hasExplicitGender,
+                        originLanguage: LanguageID.ChineseS
+                    );
+                    candidate = PickPreferredCandidate(chsCandidate, engCandidate);
+                }
 
                 if (candidate != null)
                 {
@@ -583,7 +617,7 @@ public static class CollectorEngine
             string speciesName = GetShowdownSpeciesName(species);
             byte effectiveForm = (species == 774 && form == 0) ? (byte)7 : form;
 
-            var (_, containerFormat) = ResolveTargetSaves(species, effectiveForm, null).First();
+            var (targetSav, containerFormat) = ResolveTargetSaves(species, effectiveForm, null).First();
             string normalizedMode = string.Equals(honorMode, "ForceShiny", StringComparison.OrdinalIgnoreCase) ? "ForceShiny" : "HighestHonor";
             string shinyKeyMode = GetVaultHonorMode(normalizedMode, true);
             string nonShinyKeyMode = GetVaultHonorMode(normalizedMode, false);
@@ -596,6 +630,11 @@ public static class CollectorEngine
                 return (true, "已存在母版，跳过", existingMeta);
             }
 
+            var formSuffix = ShowdownParsing.GetStringFromForm(effectiveForm, GameInfo.Strings, species, targetSav.BlankPKM.Context);
+            if (!string.IsNullOrWhiteSpace(formSuffix)) speciesName = GameInfo.Strings.Species[species] + "-" + formSuffix;
+            var parsedForm = new ShowdownSet(speciesName);
+            if (parsedForm.Species != species || parsedForm.Form != effectiveForm)
+                throw new ArgumentException("此形态需使用形态清单预构建，不能静默回退默认形态。");
             string showdown = $"{speciesName}\nLevel: 100\nShiny: Yes";
             CollectorResult res;
             try
@@ -639,13 +678,14 @@ public static class CollectorEngine
         SaveFile targetSav,
         string containerFormat,
         bool tryShiny,
-        bool allowGenderRelaxation)
+        bool allowGenderRelaxation,
+        LanguageID originLanguage = LanguageID.English)
     {
         var res = ExecuteBirthAndModernize(
             fullDesiredSet: fullDesiredSet,
             explicitBallLine: explicitBallLine,
             hasExplicitBall: hasExplicitBall,
-            originSav: CreateFreshNoaSave(originVer),
+            originSav: CreateFreshNoaSave(originVer, originLanguage),
             targetSav: targetSav,
             containerFormat: containerFormat,
             tryShiny: tryShiny,
@@ -660,7 +700,7 @@ public static class CollectorEngine
                 fullDesiredSet: fullDesiredSet,
                 explicitBallLine: explicitBallLine,
                 hasExplicitBall: hasExplicitBall,
-                originSav: CreateFreshNoaSave(originVer),
+                originSav: CreateFreshNoaSave(originVer, originLanguage),
                 targetSav: targetSav,
                 containerFormat: containerFormat,
                 tryShiny: tryShiny,
@@ -676,7 +716,7 @@ public static class CollectorEngine
                 fullDesiredSet: fullDesiredSet,
                 explicitBallLine: explicitBallLine,
                 hasExplicitBall: hasExplicitBall,
-                originSav: CreateFreshNoaSave(originVer),
+                originSav: CreateFreshNoaSave(originVer, originLanguage),
                 targetSav: targetSav,
                 containerFormat: containerFormat,
                 tryShiny: tryShiny,
@@ -734,6 +774,16 @@ public static class CollectorEngine
             // CXD 起源绝不允许静默回退成 LG/E 孵蛋：若 tryShiny=true 被锁闪回退了，直接返回 null 让外部尝试 tryShiny=false
             if (isCxdOrigin && pk != null && pk.Version != GameVersion.CXD)
                 pk = null;
+
+            // Gen 7+ 锁闪/仅配信物种：AutoMod 默认常命中首个 ENG/JPN 卡片；若同一世代存在合法 CHS 配信卡片则优先取 CHS
+            if (pk != null && pk.FatefulEncounter && !isCxdOrigin &&
+                originSav.Generation >= 7 && originSav.Language == (int)LanguageID.ChineseS &&
+                pk.Language != (int)LanguageID.ChineseS)
+            {
+                var chsGift = TryFindChineseSMysteryGift(originSav, birthSpecies, birthForm, tryShiny, explicitBallLine, hasExplicitBall);
+                if (chsGift != null)
+                    pk = chsGift;
+            }
 
             // 若 AutoMod 对 XD/Colo 非指定进化或特殊暗黑形态未命中 Shadow，在 !tryShiny 时兜底直取暗黑遭遇确保拿到地球奖章
             if (pk == null && isCxdOrigin && !tryShiny && isCxdShadowBirth)
@@ -818,6 +868,7 @@ public static class CollectorEngine
             if (!la.Valid)
                 return null;
 
+            TryPromoteGen7PlusToChineseS(pk);
             return ScoreCandidate(pk, pk.Version, containerFormat, fromMasterVault: false);
         }
         catch
@@ -1223,9 +1274,10 @@ public static class CollectorEngine
         return plans;
     }
 
-    private static SaveFile CreateFreshNoaSave(GameVersion ver)
+    private static SaveFile CreateFreshNoaSave(GameVersion ver, LanguageID language = LanguageID.English)
     {
-        var sav = BlankSaveFile.Get(ver, "Noa", LanguageID.English);
+        LanguageID effectiveLang = GetVersionGeneration(ver) >= 7 ? language : LanguageID.English;
+        var sav = BlankSaveFile.Get(ver, "Noa", effectiveLang);
         sav.Gender = (byte)(ver == GameVersion.CXD ? 0 : 1);
 
         ushort randomTid, randomSid;
@@ -1406,7 +1458,7 @@ public static class CollectorEngine
                     continue;
 
                 var concreteVer = ResolveConcreteVersion(enc.Version, originSav.Version);
-                var encSav = CreateFreshNoaSave(concreteVer);
+                var encSav = CreateFreshNoaSave(concreteVer, (LanguageID)originSav.Language);
                 var candidate = enc.ConvertToPKM(encSav);
                 if (candidate.Species == 0)
                     continue;
@@ -1741,23 +1793,37 @@ public static class CollectorEngine
                 .Where(g => g.FixedBall == Ball.Cherish)
                 .ToList();
 
+            var candidateSaves = targetSav.Generation >= 7
+                ? new[] { CreateFreshNoaSave(targetSav.Version, LanguageID.ChineseS), targetSav }
+                : new[] { targetSav };
+
+            CollectorResult? bestGift = null;
             foreach (var gift in gifts)
             {
                 if (fullDesiredSet.Shiny && !gift.IsShiny)
                     continue;
 
-                var pk = gift.ConvertToPKM(targetSav);
-                if (pk.Species == 0) continue;
+                foreach (var sav in candidateSaves)
+                {
+                    var pk = gift.ConvertToPKM(sav);
+                    if (pk.Species == 0) continue;
 
-                MaximizeSizeScalarsSafely(pk);
-                MaximizeContestStatsAndFriendship(pk);
-                ApplyAllLegalRibbonsAndMarks(pk);
-                ApplyModernCompetitiveBuild(pk, fullDesiredSet);
-                ApplyTargetHandlerProfile(pk, targetTrainerName, targetLanguage);
+                    MaximizeSizeScalarsSafely(pk);
+                    MaximizeContestStatsAndFriendship(pk);
+                    ApplyAllLegalRibbonsAndMarks(pk);
+                    ApplyModernCompetitiveBuild(pk, fullDesiredSet);
+                    TryPromoteGen7PlusToChineseS(pk);
+                    ApplyTargetHandlerProfile(pk, targetTrainerName, targetLanguage);
 
-                if (new LegalityAnalysis(pk).Valid)
-                    return ScoreCandidate(pk, pk.Version, containerFormat, fromMasterVault: false);
+                    if (new LegalityAnalysis(pk).Valid)
+                    {
+                        var scored = ScoreCandidate(pk, pk.Version, containerFormat, fromMasterVault: false);
+                        bestGift = PickPreferredCandidate(bestGift, scored);
+                    }
+                }
             }
+            if (bestGift != null)
+                return bestGift;
         }
         catch
         {
@@ -1804,6 +1870,110 @@ public static class CollectorEngine
                     hlRev.HandlingTrainerLanguage = origHtLang;
             }
         }
+    }
+
+    private static bool IsGen7PlusChinese(PKM pk)
+        => pk.Generation >= 7 && pk.Language == (int)LanguageID.ChineseS;
+
+    private static string FormatLanguageLabel(int langId) => (LanguageID)langId switch
+    {
+        LanguageID.ChineseS => "CHS",
+        LanguageID.ChineseT => "CHT",
+        LanguageID.English  => "ENG",
+        LanguageID.Japanese => "JPN",
+        LanguageID.Korean   => "KOR",
+        LanguageID.French   => "FRE",
+        LanguageID.German   => "GER",
+        LanguageID.Italian  => "ITA",
+        LanguageID.Spanish  => "SPA",
+        _                   => ((LanguageID)langId).ToString()
+    };
+
+    /// <summary>
+    /// 仅对 Gen 7+ 个体安全尝试切换为简体中文；若会破坏合法性（如锁语言的配信或特殊遭遇），立即原样回滚。
+    /// </summary>
+    private static PKM? TryFindChineseSMysteryGift(
+        SaveFile originSav,
+        ushort birthSpecies,
+        byte birthForm,
+        bool tryShiny,
+        string? explicitBallLine,
+        bool hasExplicitBall)
+    {
+        try
+        {
+            Ball reqBall = Ball.None;
+            if (hasExplicitBall && !TryParseExplicitBall(explicitBallLine, out reqBall))
+                return null;
+
+            var probe = originSav.BlankPKM.Clone();
+            probe.Species = birthSpecies;
+            probe.Form = birthForm;
+            var gifts = EncounterMovesetGenerator
+                .GenerateEncounters(probe, originSav, Array.Empty<ushort>())
+                .OfType<MysteryGift>();
+
+            foreach (var gift in gifts)
+            {
+                if (tryShiny && !gift.IsShiny)
+                    continue;
+                if (hasExplicitBall && gift.FixedBall != reqBall)
+                    continue;
+
+                var gpk = gift.ConvertToPKM(originSav);
+                if (gpk.Species == 0 || gpk.Language != (int)LanguageID.ChineseS)
+                    continue;
+                if (tryShiny && !gpk.IsShiny)
+                    continue;
+                if (new LegalityAnalysis(gpk).Valid)
+                    return gpk;
+            }
+        }
+        catch
+        {
+            // 找不到或异常时回退原 AutoMod 结果
+        }
+        return null;
+    }
+
+    private static void TryPromoteGen7PlusToChineseS(PKM pk)
+    {
+        if (pk.Generation < 7 || pk.Language == (int)LanguageID.ChineseS)
+            return;
+
+        int origLang = pk.Language;
+        string origNickname = pk.Nickname;
+        bool origIsNicknamed = pk.IsNicknamed;
+
+        pk.Language = (int)LanguageID.ChineseS;
+        if (!pk.IsNicknamed)
+            pk.ClearNickname();
+
+        if (!new LegalityAnalysis(pk).Valid)
+        {
+            pk.Language = origLang;
+            pk.Nickname = origNickname;
+            pk.IsNicknamed = origIsNicknamed;
+        }
+    }
+
+    /// <summary>
+    /// 核心收集条件（总分：起源世代、奖章、闪光、球种、性别、体型）绝对优先；
+    /// 仅当两个合法候选项总分完全相同时，Gen 7+ 才优先选择简体中文。
+    /// </summary>
+    private static CollectorResult? PickPreferredCandidate(CollectorResult? a, CollectorResult? b)
+    {
+        if (a == null) return b;
+        if (b == null) return a;
+        if (a.Score != b.Score)
+            return a.Score > b.Score ? a : b;
+
+        bool aChs = IsGen7PlusChinese(a.Pokemon);
+        bool bChs = IsGen7PlusChinese(b.Pokemon);
+        if (aChs != bChs)
+            return aChs ? a : b;
+
+        return a;
     }
 
     private static LanguageID ParseLanguageId(string? raw) => (raw ?? "").Trim().ToUpperInvariant() switch
@@ -1867,6 +2037,7 @@ public static class CollectorEngine
         var ball = (Ball)pk.Ball;
         score += BallRarityRank.GetValueOrDefault(ball, 10) * 5;
         highlights.Add($"{ball}球");
+        highlights.Add($"语言:{FormatLanguageLabel(pk.Language)}");
         highlights.Add($"性格:{pk.StatAlignment}");
 
         if (pk.Gender == 1)
@@ -1883,10 +2054,13 @@ public static class CollectorEngine
         string otGenderTag = pk.OriginalTrainerGender == 1 ? "♀" : "♂";
         highlights.Add($"OT:{pk.OriginalTrainerName}({otGenderTag}) ID:{pk.DisplayTID:D5} PID:{pk.PID:X8}");
 
-        var speciesName = GameInfo.Strings.Species[pk.Species];
+        var speciesName = string.Concat(GameInfo.Strings.Species[pk.Species].Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '_'));
         var earthTag = hasEarthRibbon ? "_Earth" : "";
         var shinyTag = pk.IsShiny ? "_Shiny" : "";
-        var fileName = $"{pk.Species:0000}_{speciesName}_Gen{pk.Generation}_{activeRibbons.Count}Ribbons{earthTag}{shinyTag}.{pk.Extension}";
+        string genderTag = pk.Gender == 0 ? "M" : pk.Gender == 1 ? "F" : "N";
+        string decorationTag = pk.Species == 869 && pk is IFormArgument arg ? $"_Sweet{arg.FormArgument}" : "";
+        string unique = Guid.NewGuid().ToString("N");
+        var fileName = $"{pk.Species:0000}_{speciesName}_Form{pk.Form:00}_{genderTag}{decorationTag}_{pk.GetType().Name}_Gen{pk.Generation}_{activeRibbons.Count}Ribbons{earthTag}{shinyTag}_{unique}.{pk.Extension}";
 
         pk.ForcePartyData();
         byte[] rawBytes = new byte[pk.SIZE_PARTY];

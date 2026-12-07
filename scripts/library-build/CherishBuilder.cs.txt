@@ -1,0 +1,98 @@
+using PKHeX.Core;
+using PKHeX.Core.AutoMod;
+using PkGenerator.Engine;
+using System.Reflection;
+using System.Text.Json;
+using System.Security.Cryptography;
+
+// Standalone library builder, using the exact deployed assemblies. Never writes master_vault/index.
+internal static class Program
+{
+static readonly JsonSerializerOptions Json=new(){WriteIndented=true,PropertyNamingPolicy=JsonNamingPolicy.CamelCase};
+static readonly string Output=Environment.GetEnvironmentVariable("LIBRARY_OUTPUT")??"/out";
+static readonly GameStrings En=GameInfo.GetStrings("en"),Zh=GameInfo.GetStrings("zh-Hans");
+static readonly Dictionary<string,Entry> Best=new();
+static readonly Dictionary<string,PKM> Bodies=new();
+static readonly List<object> Errors=new();
+static int Generated,ValidNative,Processed;
+static readonly Dictionary<string,MethodInfo> Helpers=typeof(CollectorEngine).GetMethods(BindingFlags.NonPublic|BindingFlags.Static).GroupBy(m=>m.Name).ToDictionary(g=>g.Key,g=>g.First());
+static object? Call(string n,params object?[] args)=>Helpers[n].Invoke(null,args);
+static void SaveJson(string name,object value){var path=Path.Combine(Output,name);File.WriteAllText(path+".tmp",JsonSerializer.Serialize(value,Json));File.Move(path+".tmp",path,true);}
+static SaveFile Save(GameVersion version,LanguageID lang)=>BlankSaveFile.Get(version,"Noa",lang);
+static GameVersion Origin(MysteryGift g)=>g.Generation switch{4=>GameVersion.Pt,5=>GameVersion.B2,6=>GameVersion.AS,7=>GameVersion.UM,8=>g is WB8?GameVersion.BD:g is WA8?GameVersion.PLA:GameVersion.SW,_=>g is WA9?GameVersion.ZA:GameVersion.SL};
+static IEnumerable<(Type type,IPersonalTable table,EntityContext ctx,int pref)> Targets(PKM pk){
+ // Keep actual native gifts as fallback. Prefer supported transferable containers when scores tie.
+ yield return(typeof(PK7),PersonalTable.USUM,EntityContext.Gen7,1);
+ yield return(typeof(PK8),PersonalTable.SWSH,EntityContext.Gen8,3);
+ yield return(typeof(PK9),PersonalTable.SV,EntityContext.Gen9,2);
+}
+static PKM? Convert(PKM src,Type target){try{return src.GetType()==target?src.Clone():EntityConverter.ConvertToType(src,target,out _);}catch{return null;}}
+static void TrackIfRequired(PKM pk){if(pk is IHomeTrack h&&h.Tracker==0 && new LegalityAnalysis(pk).Report().Contains("Transfer Tracker is missing",StringComparison.Ordinal)){h.Tracker=(ulong)Random.Shared.NextInt64(100_000_000_000,999_999_999_999);}}
+static bool Valid(PKM pk){try{return new LegalityAnalysis(pk).Valid;}catch{return false;}}
+static void RefreshMoves(PKM pk){
+ ILearnSource? source=pk switch{PK7=>LearnSource7USUM.Instance,PK8=>LearnSource8SWSH.Instance,PK9=>LearnSource9SV.Instance,_=>null};
+ if(source==null)return;Span<ushort> moves=stackalloc ushort[4];source.SetEncounterMoves(pk.Species,pk.Form,pk.CurrentLevel,moves);pk.SetMoves(moves);pk.HealPP();
+}
+static void Candidate(PKM native,MysteryGift gift,ushort species,byte form,Type type,IPersonalTable? table,int pref){
+ if(table!=null&&!table.IsPresentInGame(species,form))return;
+ if(FormInfo.IsBattleOnlyForm(species,form,9)||FormInfo.IsFusedForm(species,form,9))return;
+ var pk=Convert(native,type);if(pk==null)return;
+ bool evolved=species!=native.Species||form!=native.Form;
+ if(evolved){pk.Species=species;pk.Form=form;pk.CurrentLevel=100;if(pk.EVTotal==0)pk.EV_HP=4;pk.ClearNickname();pk.RefreshAbility(pk.AbilityNumber>>1);Call("ApplyRequiredEvolutionFormArgument",pk,native.Species);RefreshMoves(pk);}
+ // Keep event identities fixed. No arbitrary SetBall/SetShiny/OT/PID edits.
+ TrackIfRequired(pk);if(!Valid(pk))return;
+ var key=$"{species:0000}_{form:00}_{(pk.IsShiny?"SHINY":"NONSHINY")}";
+ if(Best.TryGetValue(key,out var current)&&current.OriginGen<pk.Generation)return;
+ var before=pk.Clone();
+ try{Call("MaximizeSizeScalarsSafely",pk);Call("MaximizeContestStatsAndFriendship",pk);Call("ApplyAllLegalRibbonsAndMarks",pk);Call("TryPromoteGen7PlusToChineseS",pk);}catch{pk=before;}
+ if(!Valid(pk))pk=before;
+ if(pk.Ball!=(byte)Ball.Cherish||!Valid(pk))return;
+ var scored=(CollectorResult)Call("ScoreCandidate",pk,pk.Version,"PK"+pk.Format,false)!;
+ var entry=new Entry{Species=species,Form=form,Name=En.Species[species],NameZh=Zh.Species[species],FormName=ShowdownParsing.GetStringFromForm(form,En,species,pk.Context),IsShiny=pk.IsShiny,Origin=pk.Version.ToString(),OriginGen=pk.Generation,Container="PK"+pk.Format,Language=((LanguageID)pk.Language).ToString(),Ribbons=scored.RibbonAndMarkCount,Score=scored.Score,Preference=pref,FileName=$"{key}_CHERISH.{pk.Extension}",SourceSpecies=gift.Species,SourceForm=gift.Form,SourceCardId=gift.CardID,SourceCardType=gift.GetType().Name,SourceCardTitle=gift.CardTitle,SourceTrainer=gift.OriginalTrainerName,SourceShiny=gift.Shiny.ToString(),Evolved=evolved,NativeLegal=true,Valid=true,Nature=pk.Nature.ToString(),StatAlignment=pk.StatAlignment.ToString(),MetDate=pk.MetDate?.ToString(),BirthGeneration=gift.Generation};
+ bool chs=pk.Generation>=7&&pk.Language==(int)LanguageID.ChineseS;
+ bool replace=current==null||entry.OriginGen<current.OriginGen||entry.OriginGen==current.OriginGen&&(entry.Score>current.Score||entry.Score==current.Score&&(entry.Preference>current.Preference||entry.Preference==current.Preference&&chs&&current.Language!="ChineseS"));
+ if(!replace)return;
+ pk.ForcePartyData();var raw=new byte[pk.SIZE_PARTY];pk.WriteDecryptedDataParty(raw);
+ var roundtrip=EntityFormat.GetFromBytes(raw);
+ if(roundtrip==null||roundtrip.Species!=species||roundtrip.Form!=form||roundtrip.IsShiny!=pk.IsShiny||!Valid(roundtrip))return;
+ Best[key]=entry;Bodies[key]=pk.Clone();
+ File.WriteAllBytes(Path.Combine(Output,"files",entry.FileName),raw);entry.Sha256=ConvertHash(raw);
+}
+static string ConvertHash(byte[] raw)=>System.Convert.ToHexString(SHA256.HashData(raw)).ToLowerInvariant();
+static void Main(string[] args){
+ Directory.CreateDirectory(Output);Directory.CreateDirectory(Path.Combine(Output,"files"));
+ APILegality.SetAllLegalRibbons=true;APILegality.SetMatchingBalls=true;
+ var gifts=EncounterEvent.GetAllEvents().Where(g=>g.FixedBall==Ball.Cherish&&g.Species<=1025).OrderBy(g=>g.Generation).ThenBy(g=>g.Species).ToArray();
+ SaveJson("cherish-sources.json",new{version=typeof(PKM).Assembly.GetName().Version!.ToString(),source="PKHeX embedded Mystery Gift database",cards=gifts.Length,directSpecies=gifts.Select(g=>g.Species).Distinct().Count(),items=gifts.Select(g=>new{g.Species,g.Form,name=En.Species[g.Species],nameZh=Zh.Species[g.Species],g.Generation,context=g.Context.ToString(),g.CardID,type=g.GetType().Name,g.CardTitle,g.OriginalTrainerName,shiny=g.Shiny.ToString()})});
+ bool eggsOnly=args.Contains("--eggs-only");
+ if(eggsOnly){var old=JsonDocument.Parse(File.ReadAllText(Path.Combine(Output,"cherish-index.json"))).RootElement;foreach(var e in old.GetProperty("items").Deserialize<Entry[]>(Json)!)Best[$"{e.Species:0000}_{e.Form:00}_{(e.IsShiny?"SHINY":"NONSHINY")}"]=e;Processed=old.GetProperty("processedCards").GetInt32();Generated=old.GetProperty("generated").GetInt32();ValidNative=old.GetProperty("validNative").GetInt32();}
+ foreach(var gift in gifts.Where(g=>!eggsOnly||g.IsEgg)){
+ try{
+ foreach(var lang in gift.Generation>=7?new[]{LanguageID.ChineseS,LanguageID.English,LanguageID.Japanese}:new[]{LanguageID.English,LanguageID.Japanese}){
+ foreach(var wantShiny in gift.Shiny==Shiny.Random?new[]{false,true}:new[]{gift.IsShiny}){
+  PKM native;try{var criteria=EncounterCriteria.Unrestricted with{Shiny=wantShiny?Shiny.Always:Shiny.Never};native=gift.ConvertToPKM(Save(Origin(gift),lang),criteria);}catch{continue;}
+  if(native.IsEgg)CommonEdits.ForceHatchPKM(native,Save(Origin(gift),lang),false);
+  if(gift.Shiny==Shiny.Random&&wantShiny&&!native.IsShiny)native.SetShiny();
+  Generated++;TrackIfRequired(native);if(native.Ball!=(byte)Ball.Cherish||!Valid(native))continue;ValidNative++;
+  Candidate(native,gift,native.Species,native.Form,native.GetType(),null,0);
+  foreach(var target in Targets(native)){
+   var descendants=new[]{target.ctx,EntityContext.Gen8a,EntityContext.Gen9a}.SelectMany(ctx=>EvolutionTree.GetEvolutionTree(ctx).Forward.GetEvolutions(native.Species,native.Form)).Prepend((native.Species,native.Form)).Distinct().ToArray();
+   foreach(var (species,form) in descendants)if(species<=1025)Candidate(native,gift,species,form,target.type,target.table,target.pref);
+  }
+ }
+ }
+ }catch(Exception e){Errors.Add(new{gift.Species,gift.CardID,type=gift.GetType().Name,error=e.GetBaseException().Message});}
+ if(!eggsOnly)Processed++;
+ if(!eggsOnly&&Processed%25==0){WriteStatus(gifts.Length,true);Console.WriteLine($"{Processed}/{gifts.Length}: nativeValid={ValidNative}; entries={Best.Count}; species={Best.Values.Select(e=>e.Species).Distinct().Count()}");}
+ }
+ WriteStatus(gifts.Length,false);
+ Console.WriteLine($"DONE: {Best.Count} entries; {Best.Values.Select(e=>e.Species).Distinct().Count()} species; {Errors.Count} errors");
+}
+static void WriteStatus(int total,bool running){
+ SaveJson("cherish-index.json",new{version=typeof(PKM).Assembly.GetName().Version!.ToString(),updatedAt=DateTime.UtcNow,running,totalCards=total,processedCards=Processed,generated=Generated,validNative=ValidNative,directSpecies=EncounterEvent.GetAllEvents().Where(g=>g.FixedBall==Ball.Cherish).Select(g=>g.Species).Distinct().Count(),coveredSpecies=Best.Values.Select(e=>e.Species).Distinct().Count(),entries=Best.Count,shinySpecies=Best.Values.Where(e=>e.IsShiny).Select(e=>e.Species).Distinct().Count(),policy="Oldest legal origin generation first, then existing honor score, container preference PK8/PK9/PK7, Chinese only on a full tie. Event identities fixed.",items=Best.Values.OrderBy(e=>e.Species).ThenBy(e=>e.Form).ThenByDescending(e=>e.IsShiny)});
+ SaveJson("cherish-errors.json",Errors);
+}
+sealed class Entry{
+ public ushort Species{get;set;}public byte Form{get;set;}public string Name{get;set;}="";public string NameZh{get;set;}="";public string FormName{get;set;}="";public bool IsShiny{get;set;}public string Origin{get;set;}="";public byte OriginGen{get;set;}public string Container{get;set;}="";public string Language{get;set;}="";public int Ribbons{get;set;}public int Score{get;set;}public int Preference{get;set;}public string FileName{get;set;}="";public ushort SourceSpecies{get;set;}public byte SourceForm{get;set;}public int SourceCardId{get;set;}public string SourceCardType{get;set;}="";public string SourceCardTitle{get;set;}="";public string SourceTrainer{get;set;}="";public string SourceShiny{get;set;}="";public bool Evolved{get;set;}public bool NativeLegal{get;set;}public bool Valid{get;set;}public string Nature{get;set;}="";public string StatAlignment{get;set;}="";public string? MetDate{get;set;}public byte BirthGeneration{get;set;}public string Sha256{get;set;}="";
+}
+}

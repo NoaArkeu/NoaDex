@@ -1,0 +1,1776 @@
+{
+  "updatedAt": "2026-12-06T23:58:18.239984+00:00",
+  "version": "26.12.2.0",
+  "species": 1025,
+  "expectedVariants": 1393,
+  "coveredVariants": 1393,
+  "normalFiles": 3595,
+  "shinySpecies": 1001,
+  "shinyVariants": 1331,
+  "shinyFiles": 1756,
+  "unavailableShinyStates": 62,
+  "cherishSpecies": 343,
+  "cherishVariants": 489,
+  "cherishFiles": 586,
+  "mainCacheCount": 3292,
+  "verificationErrors": 0,
+  "unresolvedObtainableNonshinyStates": 0,
+  "missing": [
+    {
+      "key": "0020_02",
+      "species": 20,
+      "form": 2,
+      "decoration": -1,
+      "name": "Raticate",
+      "nameZh": "拉达",
+      "formName": "Alola-Totem",
+      "formNameZh": "大尺寸",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0025_01",
+      "species": 25,
+      "form": 1,
+      "decoration": -1,
+      "name": "Pikachu",
+      "nameZh": "皮卡丘",
+      "formName": "Original",
+      "formNameZh": "初始帽子",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0025_01_COSPLAY",
+      "species": 25,
+      "form": 1,
+      "decoration": -1,
+      "name": "Pikachu",
+      "nameZh": "皮卡丘",
+      "formName": "Rock Star",
+      "formNameZh": "重摇滚",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0025_02",
+      "species": 25,
+      "form": 2,
+      "decoration": -1,
+      "name": "Pikachu",
+      "nameZh": "皮卡丘",
+      "formName": "Hoenn",
+      "formNameZh": "丰缘帽子",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0025_02_COSPLAY",
+      "species": 25,
+      "form": 2,
+      "decoration": -1,
+      "name": "Pikachu",
+      "nameZh": "皮卡丘",
+      "formName": "Belle",
+      "formNameZh": "贵妇",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0025_03",
+      "species": 25,
+      "form": 3,
+      "decoration": -1,
+      "name": "Pikachu",
+      "nameZh": "皮卡丘",
+      "formName": "Sinnoh",
+      "formNameZh": "神奥帽子",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0025_03_COSPLAY",
+      "species": 25,
+      "form": 3,
+      "decoration": -1,
+      "name": "Pikachu",
+      "nameZh": "皮卡丘",
+      "formName": "Pop Star",
+      "formNameZh": "偶像",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0025_04",
+      "species": 25,
+      "form": 4,
+      "decoration": -1,
+      "name": "Pikachu",
+      "nameZh": "皮卡丘",
+      "formName": "Unova",
+      "formNameZh": "合众帽子",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0025_04_COSPLAY",
+      "species": 25,
+      "form": 4,
+      "decoration": -1,
+      "name": "Pikachu",
+      "nameZh": "皮卡丘",
+      "formName": "Ph.D.",
+      "formNameZh": "博士",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0025_05",
+      "species": 25,
+      "form": 5,
+      "decoration": -1,
+      "name": "Pikachu",
+      "nameZh": "皮卡丘",
+      "formName": "Kalos",
+      "formNameZh": "卡洛斯帽子",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0025_05_COSPLAY",
+      "species": 25,
+      "form": 5,
+      "decoration": -1,
+      "name": "Pikachu",
+      "nameZh": "皮卡丘",
+      "formName": "Libre",
+      "formNameZh": "蒙面",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0025_06",
+      "species": 25,
+      "form": 6,
+      "decoration": -1,
+      "name": "Pikachu",
+      "nameZh": "皮卡丘",
+      "formName": "Alola",
+      "formNameZh": "阿罗拉帽子",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0025_06_COSPLAY",
+      "species": 25,
+      "form": 6,
+      "decoration": -1,
+      "name": "Pikachu",
+      "nameZh": "皮卡丘",
+      "formName": "Cosplay",
+      "formNameZh": "换装",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0025_08_PARTNER",
+      "species": 25,
+      "form": 8,
+      "decoration": -1,
+      "name": "Pikachu",
+      "nameZh": "皮卡丘",
+      "formName": "Starter",
+      "formNameZh": "Starter",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0025_09",
+      "species": 25,
+      "form": 9,
+      "decoration": -1,
+      "name": "Pikachu",
+      "nameZh": "皮卡丘",
+      "formName": "World",
+      "formNameZh": "世界帽子",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0105_02",
+      "species": 105,
+      "form": 2,
+      "decoration": -1,
+      "name": "Marowak",
+      "nameZh": "嘎啦嘎啦",
+      "formName": "Alola-Totem",
+      "formNameZh": "大尺寸",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0133_01_PARTNER",
+      "species": 133,
+      "form": 1,
+      "decoration": -1,
+      "name": "Eevee",
+      "nameZh": "伊布",
+      "formName": "Starter",
+      "formNameZh": "Starter",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0172_01",
+      "species": 172,
+      "form": 1,
+      "decoration": -1,
+      "name": "Pichu",
+      "nameZh": "皮丘",
+      "formName": "Spiky",
+      "formNameZh": "刺刺耳皮丘",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0494_00",
+      "species": 494,
+      "form": 0,
+      "decoration": -1,
+      "name": "Victini",
+      "nameZh": "比克提尼",
+      "formName": "",
+      "formNameZh": "普通形态",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0658_01",
+      "species": 658,
+      "form": 1,
+      "decoration": -1,
+      "name": "Greninja",
+      "nameZh": "甲贺忍蛙",
+      "formName": "",
+      "formNameZh": "小智版甲贺忍蛙",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0666_19",
+      "species": 666,
+      "form": 19,
+      "decoration": -1,
+      "name": "Vivillon",
+      "nameZh": "彩粉蝶",
+      "formName": "Pokeball",
+      "formNameZh": "球球花纹",
+      "shiny": true,
+      "status": "source-shiny-unavailable",
+      "encounterCount": 206
+    },
+    {
+      "key": "0670_05",
+      "species": 670,
+      "form": 5,
+      "decoration": -1,
+      "name": "Floette",
+      "nameZh": "花叶蒂",
+      "formName": "Eternal",
+      "formNameZh": "永恒",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0720_00",
+      "species": 720,
+      "form": 0,
+      "decoration": -1,
+      "name": "Hoopa",
+      "nameZh": "胡帕",
+      "formName": "",
+      "formNameZh": "惩戒胡帕",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0720_01",
+      "species": 720,
+      "form": 1,
+      "decoration": -1,
+      "name": "Hoopa",
+      "nameZh": "胡帕",
+      "formName": "Unbound",
+      "formNameZh": "解放胡帕",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0735_01",
+      "species": 735,
+      "form": 1,
+      "decoration": -1,
+      "name": "Gumshoos",
+      "nameZh": "猫鼬探长",
+      "formName": "Totem",
+      "formNameZh": "大尺寸",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0738_01",
+      "species": 738,
+      "form": 1,
+      "decoration": -1,
+      "name": "Vikavolt",
+      "nameZh": "锹农炮虫",
+      "formName": "Totem",
+      "formNameZh": "大尺寸",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0743_01",
+      "species": 743,
+      "form": 1,
+      "decoration": -1,
+      "name": "Ribombee",
+      "nameZh": "蝶结萌虻",
+      "formName": "Totem",
+      "formNameZh": "大尺寸",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0752_01",
+      "species": 752,
+      "form": 1,
+      "decoration": -1,
+      "name": "Araquanid",
+      "nameZh": "滴蛛霸",
+      "formName": "Totem",
+      "formNameZh": "大尺寸",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0754_01",
+      "species": 754,
+      "form": 1,
+      "decoration": -1,
+      "name": "Lurantis",
+      "nameZh": "兰螳花",
+      "formName": "Totem",
+      "formNameZh": "大尺寸",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0758_01",
+      "species": 758,
+      "form": 1,
+      "decoration": -1,
+      "name": "Salazzle",
+      "nameZh": "焰后蜥",
+      "formName": "Totem",
+      "formNameZh": "大尺寸",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0777_01",
+      "species": 777,
+      "form": 1,
+      "decoration": -1,
+      "name": "Togedemaru",
+      "nameZh": "托戈德玛尔",
+      "formName": "Totem",
+      "formNameZh": "大尺寸",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0778_02",
+      "species": 778,
+      "form": 2,
+      "decoration": -1,
+      "name": "Mimikyu",
+      "nameZh": "谜拟丘",
+      "formName": "Totem",
+      "formNameZh": "大尺寸",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0784_01",
+      "species": 784,
+      "form": 1,
+      "decoration": -1,
+      "name": "Kommo-o",
+      "nameZh": "杖尾鳞甲龙",
+      "formName": "Totem",
+      "formNameZh": "大尺寸",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0789_00",
+      "species": 789,
+      "form": 0,
+      "decoration": -1,
+      "name": "Cosmog",
+      "nameZh": "科斯莫古",
+      "formName": "",
+      "formNameZh": "普通形态",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0790_00",
+      "species": 790,
+      "form": 0,
+      "decoration": -1,
+      "name": "Cosmoem",
+      "nameZh": "科斯莫姆",
+      "formName": "",
+      "formNameZh": "普通形态",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0801_00",
+      "species": 801,
+      "form": 0,
+      "decoration": -1,
+      "name": "Magearna",
+      "nameZh": "玛机雅娜",
+      "formName": "",
+      "formNameZh": "一般",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0801_01",
+      "species": 801,
+      "form": 1,
+      "decoration": -1,
+      "name": "Magearna",
+      "nameZh": "玛机雅娜",
+      "formName": "Original",
+      "formNameZh": "５００年前的颜色",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0802_00",
+      "species": 802,
+      "form": 0,
+      "decoration": -1,
+      "name": "Marshadow",
+      "nameZh": "玛夏多",
+      "formName": "",
+      "formNameZh": "普通形态",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0891_00",
+      "species": 891,
+      "form": 0,
+      "decoration": -1,
+      "name": "Kubfu",
+      "nameZh": "熊徒弟",
+      "formName": "",
+      "formNameZh": "普通形态",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0892_00",
+      "species": 892,
+      "form": 0,
+      "decoration": -1,
+      "name": "Urshifu",
+      "nameZh": "武道熊师",
+      "formName": "",
+      "formNameZh": "一击流",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0892_01",
+      "species": 892,
+      "form": 1,
+      "decoration": -1,
+      "name": "Urshifu",
+      "nameZh": "武道熊师",
+      "formName": "Rapid-Strike",
+      "formNameZh": "连击流",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0893_00",
+      "species": 893,
+      "form": 0,
+      "decoration": -1,
+      "name": "Zarude",
+      "nameZh": "萨戮德",
+      "formName": "",
+      "formNameZh": "一般",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0893_01",
+      "species": 893,
+      "form": 1,
+      "decoration": -1,
+      "name": "Zarude",
+      "nameZh": "萨戮德",
+      "formName": "Dada",
+      "formNameZh": "阿爸",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0896_00",
+      "species": 896,
+      "form": 0,
+      "decoration": -1,
+      "name": "Glastrier",
+      "nameZh": "雪暴马",
+      "formName": "",
+      "formNameZh": "普通形态",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0897_00",
+      "species": 897,
+      "form": 0,
+      "decoration": -1,
+      "name": "Spectrier",
+      "nameZh": "灵幽马",
+      "formName": "",
+      "formNameZh": "普通形态",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0898_00",
+      "species": 898,
+      "form": 0,
+      "decoration": -1,
+      "name": "Calyrex",
+      "nameZh": "蕾冠王",
+      "formName": "",
+      "formNameZh": "一般",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "0901_01",
+      "species": 901,
+      "form": 1,
+      "decoration": -1,
+      "name": "Ursaluna",
+      "nameZh": "月月熊",
+      "formName": "Bloodmoon",
+      "formNameZh": "赫月",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "1009_00",
+      "species": 1009,
+      "form": 0,
+      "decoration": -1,
+      "name": "Walking Wake",
+      "nameZh": "波荡水",
+      "formName": "",
+      "formNameZh": "普通形态",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "1010_00",
+      "species": 1010,
+      "form": 0,
+      "decoration": -1,
+      "name": "Iron Leaves",
+      "nameZh": "铁斑叶",
+      "formName": "",
+      "formNameZh": "普通形态",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "1014_00",
+      "species": 1014,
+      "form": 0,
+      "decoration": -1,
+      "name": "Okidogi",
+      "nameZh": "够赞狗",
+      "formName": "",
+      "formNameZh": "普通形态",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "1015_00",
+      "species": 1015,
+      "form": 0,
+      "decoration": -1,
+      "name": "Munkidori",
+      "nameZh": "愿增猿",
+      "formName": "",
+      "formNameZh": "普通形态",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "1016_00",
+      "species": 1016,
+      "form": 0,
+      "decoration": -1,
+      "name": "Fezandipiti",
+      "nameZh": "吉雉鸡",
+      "formName": "",
+      "formNameZh": "普通形态",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "1017_00",
+      "species": 1017,
+      "form": 0,
+      "decoration": -1,
+      "name": "Ogerpon",
+      "nameZh": "厄诡椪",
+      "formName": "",
+      "formNameZh": "碧草面具",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "1017_01",
+      "species": 1017,
+      "form": 1,
+      "decoration": -1,
+      "name": "Ogerpon",
+      "nameZh": "厄诡椪",
+      "formName": "Wellspring",
+      "formNameZh": "水井面具",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "1017_02",
+      "species": 1017,
+      "form": 2,
+      "decoration": -1,
+      "name": "Ogerpon",
+      "nameZh": "厄诡椪",
+      "formName": "Hearthflame",
+      "formNameZh": "火灶面具",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "1017_03",
+      "species": 1017,
+      "form": 3,
+      "decoration": -1,
+      "name": "Ogerpon",
+      "nameZh": "厄诡椪",
+      "formName": "Cornerstone",
+      "formNameZh": "础石面具",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "1020_00",
+      "species": 1020,
+      "form": 0,
+      "decoration": -1,
+      "name": "Gouging Fire",
+      "nameZh": "破空焰",
+      "formName": "",
+      "formNameZh": "普通形态",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "1021_00",
+      "species": 1021,
+      "form": 0,
+      "decoration": -1,
+      "name": "Raging Bolt",
+      "nameZh": "猛雷鼓",
+      "formName": "",
+      "formNameZh": "普通形态",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "1022_00",
+      "species": 1022,
+      "form": 0,
+      "decoration": -1,
+      "name": "Iron Boulder",
+      "nameZh": "铁磐岩",
+      "formName": "",
+      "formNameZh": "普通形态",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "1023_00",
+      "species": 1023,
+      "form": 0,
+      "decoration": -1,
+      "name": "Iron Crown",
+      "nameZh": "铁头壳",
+      "formName": "",
+      "formNameZh": "普通形态",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "1024_00",
+      "species": 1024,
+      "form": 0,
+      "decoration": -1,
+      "name": "Terapagos",
+      "nameZh": "太乐巴戈斯",
+      "formName": "",
+      "formNameZh": "一般",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    },
+    {
+      "key": "1025_00",
+      "species": 1025,
+      "form": 0,
+      "decoration": -1,
+      "name": "Pecharunt",
+      "nameZh": "桃歹郎",
+      "formName": "",
+      "formNameZh": "普通形态",
+      "shiny": true,
+      "status": "no-compatible-encounter",
+      "encounterCount": 0
+    }
+  ],
+  "excluded": [
+    {
+      "species": 3,
+      "form": 1,
+      "name": "Venusaur",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 6,
+      "form": 1,
+      "name": "Charizard",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 6,
+      "form": 2,
+      "name": "Charizard",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 9,
+      "form": 1,
+      "name": "Blastoise",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 15,
+      "form": 1,
+      "name": "Beedrill",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 18,
+      "form": 1,
+      "name": "Pidgeot",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 26,
+      "form": 2,
+      "name": "Raichu",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 26,
+      "form": 3,
+      "name": "Raichu",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 36,
+      "form": 1,
+      "name": "Clefable",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 59,
+      "form": 2,
+      "name": "Arcanine",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 65,
+      "form": 1,
+      "name": "Alakazam",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 71,
+      "form": 1,
+      "name": "Victreebel",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 80,
+      "form": 1,
+      "name": "Slowbro",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 94,
+      "form": 1,
+      "name": "Gengar",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 101,
+      "form": 2,
+      "name": "Electrode",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 115,
+      "form": 1,
+      "name": "Kangaskhan",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 121,
+      "form": 1,
+      "name": "Starmie",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 127,
+      "form": 1,
+      "name": "Pinsir",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 130,
+      "form": 1,
+      "name": "Gyarados",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 142,
+      "form": 1,
+      "name": "Aerodactyl",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 149,
+      "form": 1,
+      "name": "Dragonite",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 150,
+      "form": 1,
+      "name": "Mewtwo",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 150,
+      "form": 2,
+      "name": "Mewtwo",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 154,
+      "form": 1,
+      "name": "Meganium",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 160,
+      "form": 1,
+      "name": "Feraligatr",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 181,
+      "form": 1,
+      "name": "Ampharos",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 208,
+      "form": 1,
+      "name": "Steelix",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 212,
+      "form": 1,
+      "name": "Scizor",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 214,
+      "form": 1,
+      "name": "Heracross",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 227,
+      "form": 1,
+      "name": "Skarmory",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 229,
+      "form": 1,
+      "name": "Houndoom",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 248,
+      "form": 1,
+      "name": "Tyranitar",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 254,
+      "form": 1,
+      "name": "Sceptile",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 257,
+      "form": 1,
+      "name": "Blaziken",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 260,
+      "form": 1,
+      "name": "Swampert",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 282,
+      "form": 1,
+      "name": "Gardevoir",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 302,
+      "form": 1,
+      "name": "Sableye",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 303,
+      "form": 1,
+      "name": "Mawile",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 306,
+      "form": 1,
+      "name": "Aggron",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 308,
+      "form": 1,
+      "name": "Medicham",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 310,
+      "form": 1,
+      "name": "Manectric",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 319,
+      "form": 1,
+      "name": "Sharpedo",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 323,
+      "form": 1,
+      "name": "Camerupt",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 334,
+      "form": 1,
+      "name": "Altaria",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 351,
+      "form": 1,
+      "name": "Castform",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 351,
+      "form": 2,
+      "name": "Castform",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 351,
+      "form": 3,
+      "name": "Castform",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 354,
+      "form": 1,
+      "name": "Banette",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 358,
+      "form": 1,
+      "name": "Chimecho",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 359,
+      "form": 1,
+      "name": "Absol",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 359,
+      "form": 2,
+      "name": "Absol",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 362,
+      "form": 1,
+      "name": "Glalie",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 373,
+      "form": 1,
+      "name": "Salamence",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 376,
+      "form": 1,
+      "name": "Metagross",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 380,
+      "form": 1,
+      "name": "Latias",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 381,
+      "form": 1,
+      "name": "Latios",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 382,
+      "form": 1,
+      "name": "Kyogre",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 383,
+      "form": 1,
+      "name": "Groudon",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 384,
+      "form": 1,
+      "name": "Rayquaza",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 398,
+      "form": 1,
+      "name": "Staraptor",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 421,
+      "form": 1,
+      "name": "Cherrim",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 428,
+      "form": 1,
+      "name": "Lopunny",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 445,
+      "form": 1,
+      "name": "Garchomp",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 445,
+      "form": 2,
+      "name": "Garchomp",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 448,
+      "form": 1,
+      "name": "Lucario",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 448,
+      "form": 2,
+      "name": "Lucario",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 460,
+      "form": 1,
+      "name": "Abomasnow",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 475,
+      "form": 1,
+      "name": "Gallade",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 478,
+      "form": 1,
+      "name": "Froslass",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 485,
+      "form": 1,
+      "name": "Heatran",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 491,
+      "form": 1,
+      "name": "Darkrai",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 500,
+      "form": 1,
+      "name": "Emboar",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 530,
+      "form": 1,
+      "name": "Excadrill",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 531,
+      "form": 1,
+      "name": "Audino",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 545,
+      "form": 1,
+      "name": "Scolipede",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 549,
+      "form": 2,
+      "name": "Lilligant",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 555,
+      "form": 1,
+      "name": "Darmanitan",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 555,
+      "form": 3,
+      "name": "Darmanitan",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 560,
+      "form": 1,
+      "name": "Scrafty",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 604,
+      "form": 1,
+      "name": "Eelektross",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 609,
+      "form": 1,
+      "name": "Chandelure",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 623,
+      "form": 1,
+      "name": "Golurk",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 646,
+      "form": 1,
+      "name": "Kyurem",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 646,
+      "form": 2,
+      "name": "Kyurem",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 648,
+      "form": 1,
+      "name": "Meloetta",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 652,
+      "form": 1,
+      "name": "Chesnaught",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 655,
+      "form": 1,
+      "name": "Delphox",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 658,
+      "form": 2,
+      "name": "Greninja",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 658,
+      "form": 3,
+      "name": "Greninja",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 668,
+      "form": 1,
+      "name": "Pyroar",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 670,
+      "form": 6,
+      "name": "Floette",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 678,
+      "form": 2,
+      "name": "Meowstic",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 678,
+      "form": 3,
+      "name": "Meowstic",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 681,
+      "form": 1,
+      "name": "Aegislash",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 687,
+      "form": 1,
+      "name": "Malamar",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 689,
+      "form": 1,
+      "name": "Barbaracle",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 691,
+      "form": 1,
+      "name": "Dragalge",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 701,
+      "form": 1,
+      "name": "Hawlucha",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 713,
+      "form": 2,
+      "name": "Avalugg",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 716,
+      "form": 1,
+      "name": "Xerneas",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 718,
+      "form": 4,
+      "name": "Zygarde",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 718,
+      "form": 5,
+      "name": "Zygarde",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 719,
+      "form": 1,
+      "name": "Diancie",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 740,
+      "form": 1,
+      "name": "Crabominable",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 746,
+      "form": 1,
+      "name": "Wishiwashi",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 768,
+      "form": 1,
+      "name": "Golisopod",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 774,
+      "form": 0,
+      "name": "Minior",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 774,
+      "form": 1,
+      "name": "Minior",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 774,
+      "form": 2,
+      "name": "Minior",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 774,
+      "form": 3,
+      "name": "Minior",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 774,
+      "form": 4,
+      "name": "Minior",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 774,
+      "form": 5,
+      "name": "Minior",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 774,
+      "form": 6,
+      "name": "Minior",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 778,
+      "form": 1,
+      "name": "Mimikyu",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 778,
+      "form": 3,
+      "name": "Mimikyu",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 780,
+      "form": 1,
+      "name": "Drampa",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 800,
+      "form": 1,
+      "name": "Necrozma",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 800,
+      "form": 2,
+      "name": "Necrozma",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 800,
+      "form": 3,
+      "name": "Necrozma",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 801,
+      "form": 2,
+      "name": "Magearna",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 801,
+      "form": 3,
+      "name": "Magearna",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 807,
+      "form": 1,
+      "name": "Zeraora",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 845,
+      "form": 1,
+      "name": "Cramorant",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 845,
+      "form": 2,
+      "name": "Cramorant",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 870,
+      "form": 1,
+      "name": "Falinks",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 875,
+      "form": 1,
+      "name": "Eiscue",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 877,
+      "form": 1,
+      "name": "Morpeko",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 888,
+      "form": 1,
+      "name": "Zacian",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 889,
+      "form": 1,
+      "name": "Zamazenta",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 890,
+      "form": 1,
+      "name": "Eternatus",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 898,
+      "form": 1,
+      "name": "Calyrex",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 898,
+      "form": 2,
+      "name": "Calyrex",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 900,
+      "form": 1,
+      "name": "Kleavor",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 952,
+      "form": 1,
+      "name": "Scovillain",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 964,
+      "form": 1,
+      "name": "Palafin",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 970,
+      "form": 1,
+      "name": "Glimmora",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 978,
+      "form": 3,
+      "name": "Tatsugiri",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 978,
+      "form": 4,
+      "name": "Tatsugiri",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 978,
+      "form": 5,
+      "name": "Tatsugiri",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 998,
+      "form": 1,
+      "name": "Baxcalibur",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 1017,
+      "form": 4,
+      "name": "Ogerpon",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 1017,
+      "form": 5,
+      "name": "Ogerpon",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 1017,
+      "form": 6,
+      "name": "Ogerpon",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 1017,
+      "form": 7,
+      "name": "Ogerpon",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 1024,
+      "form": 1,
+      "name": "Terapagos",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "species": 1024,
+      "form": 2,
+      "name": "Terapagos",
+      "reason": "battle-only, fusion or lord state; not a standalone stored trade template"
+    },
+    {
+      "Key": "0414_01",
+      "Species": 414,
+      "Form": 1,
+      "reason": "unused internal or riding state"
+    },
+    {
+      "Key": "0414_02",
+      "Species": 414,
+      "Form": 2,
+      "reason": "unused internal or riding state"
+    },
+    {
+      "Key": "0664_19",
+      "Species": 664,
+      "Form": 19,
+      "reason": "Poké Ball-pattern pre-evolution has no obtainable source"
+    },
+    {
+      "Key": "0665_19",
+      "Species": 665,
+      "Form": 19,
+      "reason": "Poké Ball-pattern pre-evolution has no obtainable source"
+    },
+    {
+      "Key": "1007_01",
+      "Species": 1007,
+      "Form": 1,
+      "reason": "unused internal or riding state"
+    },
+    {
+      "Key": "1007_02",
+      "Species": 1007,
+      "Form": 2,
+      "reason": "unused internal or riding state"
+    },
+    {
+      "Key": "1007_03",
+      "Species": 1007,
+      "Form": 3,
+      "reason": "unused internal or riding state"
+    },
+    {
+      "Key": "1007_04",
+      "Species": 1007,
+      "Form": 4,
+      "reason": "unused internal or riding state"
+    },
+    {
+      "Key": "1008_01",
+      "Species": 1008,
+      "Form": 1,
+      "reason": "unused internal or riding state"
+    },
+    {
+      "Key": "1008_02",
+      "Species": 1008,
+      "Form": 2,
+      "reason": "unused internal or riding state"
+    },
+    {
+      "Key": "1008_03",
+      "Species": 1008,
+      "Form": 3,
+      "reason": "unused internal or riding state"
+    },
+    {
+      "Key": "1008_04",
+      "Species": 1008,
+      "Form": 4,
+      "reason": "unused internal or riding state"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+using PKHeX.Core;
+using System.Text.Json;
+using System.Security.Cryptography;
+var en=GameInfo.GetStrings("en"); var zh=GameInfo.GetStrings("zh-Hans");
+var forms=new Dictionary<string,object>(StringComparer.OrdinalIgnoreCase);
+for(ushort s=1;s<en.Species.Count;s++) {
+ forms[en.Species[s]]=new {id=s,name=en.Species[s],zh=zh.Species[s],form=0};
+ for(byte f=1;f<32;f++) {try {var suffix=ShowdownParsing.GetStringFromForm(f,en,s,EntityContext.Gen9);if(string.IsNullOrWhiteSpace(suffix))continue;var name=en.Species[s]+"-"+suffix;var parsed=new ShowdownSet(name);if(parsed.Species==s && parsed.Form==f)forms[name]=new {id=s,name,zh=zh.Species[s]+" · "+suffix,form=(int)f};}catch{}}
+}
+object[] Pairs(IReadOnlyList<string>a,IReadOnlyList<string>b)=>a.Select((n,i)=>(object)new{id=i,name=n,zh=i<b.Count?b[i]:n}).ToArray();
+var data=new {version=typeof(PKM).Assembly.GetName().Version!.ToString(),dllSha256=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(typeof(PKM).Assembly.Location))).ToLowerInvariant(),species=forms.Values,speciesNames=Pairs(en.Species,zh.Species),items=Pairs(en.Item,zh.Item),moves=Pairs(en.Move,zh.Move),abilities=Pairs(en.Ability,zh.Ability),natures=Pairs(en.Natures,zh.Natures),types=Pairs(en.Types,zh.Types),balls=Enum.GetNames<Ball>()};
+File.WriteAllText(args.Length>0?args[0]:"team-catalog.json",JsonSerializer.Serialize(data));
+Console.WriteLine($"catalog species/forms: {forms.Count}; version {typeof(PKM).Assembly.GetName().Version}");

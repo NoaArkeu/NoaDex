@@ -7,6 +7,7 @@
 HTTP 接口（供 pkhex-web 调用）：
     GET  /status    当前状态 + 最近日志 + 活跃连接/闲置自动关闭信息
     POST /queue     更新待交换队列  {"files": ["a.pk8", ...], "index": 0}
+    POST /queue/manage  上移/下移/置顶重发/清理已完成（停止时操作，支持版本校验）
     POST /start     启动 host（支持 ourIp / playerName / idleSeconds）
     POST /stop      手动停止 host 并记录停止原因
     POST /next      切到队列里的下一只（重启 host）
@@ -36,17 +37,23 @@ DEFAULT_IDLE_SECONDS = max(0, int(os.environ.get("LAN_IDLE_SECONDS", "600")))
 LISTEN_PORT = int(os.environ.get("LAN_SERVICE_PORT", "8099"))
 DEFAULT_PLAYER = os.environ.get("SWSH_PLAYER_NAME", "PKHEX-ALM")
 LOG_LIMIT = 300
+STATE_FILE = Path(os.environ.get("SWSH_STATE_FILE", str(RECEIVED_DIR / "queue-state.json")))
 
 _RE_SEATED = re.compile(r"^\[sw\]\s+(\S+)\s+seated at LDN node\b")
 _RE_LEFT = re.compile(r"^\[(?:lan|pia4)\]\s+(\S+)\s+left\b")
 _RE_ACTIVITY = re.compile(
     r"^(\[trade\]|\[done\]|\[sw\]\s+\S+:\s+trade\b|\[sw\]\s+trade\s+\d+\s+complete|\[lan\]\s+(?:browse|keyed))"
 )
+_RE_COMPLETED = re.compile(r"^\[sw\] trade (\d+) complete(?:;|$)")
 
 _state_lock = threading.RLock()   # 可重入：log() 会在持锁时被再次调用
 _proc = None
 _queue = []          # 待交换的 .pk8 文件名（相对 EXPORT_DIR）
 _index = 0           # 当前要交换的那一只
+_completed = set()   # 队列位置；只记录当前会话确认完成的交换，不把“切下一只”当完成
+_queue_revision = 0
+_session_order = []
+_session_completed = 0
 _our_ip = ""
 _player_name = DEFAULT_PLAYER
 _net_if = ""
@@ -58,6 +65,91 @@ _stop_reason = ""
 _stop_detail = ""
 _logs = deque(maxlen=LOG_LIMIT)
 _reader_thread = None
+_save_timer = None
+
+
+def _safe_name(value):
+    return isinstance(value, str) and value.lower().endswith(".pk8") and Path(value).name == value and not any(c in value for c in ('/', '\\', '\x00'))
+
+
+def _save_state():
+    global _save_timer
+    with _state_lock:
+        _save_timer = None
+        try:
+            STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+            state = snapshot()
+            state["logs"] = list(_logs)
+            temp = STATE_FILE.with_suffix(".json.tmp")
+            temp.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+            temp.replace(STATE_FILE)
+        except OSError as exc:
+            print(f"[svc] 队列状态保存失败: {exc}", flush=True)
+
+
+def _schedule_save():
+    global _save_timer
+    # One coalesced write for a burst of host logs, not one write per packet.
+    if _save_timer is None or not _save_timer.is_alive():
+        _save_timer = threading.Timer(.5, _save_state)
+        _save_timer.daemon = True
+        _save_timer.start()
+
+
+def _load_state():
+    global _queue, _index, _completed, _queue_revision, _our_ip, _player_name, _net_if, _idle_seconds, _stop_reason, _stop_detail, _started_at
+    try:
+        if not STATE_FILE.exists():
+            return
+        state = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+        _queue = [name for name in state.get("queue", []) if _safe_name(name)][:24]
+        _index = max(0, min(int(state.get("index", 0)), len(_queue) - 1)) if _queue else 0
+        _completed = {i for i in state.get("completedIndices", []) if isinstance(i, int) and 0 <= i < len(_queue)}
+        _queue_revision = int(state.get("queueRevision", 0))
+        _our_ip = str(state.get("ourIp", ""))
+        _net_if = str(state.get("netIf", ""))
+        _player_name = str(state.get("playerName", DEFAULT_PLAYER))[:12]
+        _idle_seconds = max(0, min(int(state.get("idleSeconds", DEFAULT_IDLE_SECONDS)), 86400))
+        _started_at = float(state.get("startedAt", 0))
+        _stop_reason = "restart" if state.get("running") else str(state.get("stopReason", ""))
+        _stop_detail = "服务重启，交换未自动启动" if state.get("running") else str(state.get("stopDetail", ""))
+        _logs.extend(str(line) for line in state.get("logs", [])[-LOG_LIMIT:])
+    except (OSError, ValueError, TypeError) as exc:
+        print(f"[svc] 无法恢复队列状态: {exc}", flush=True)
+
+
+def _manage_queue_locked(action, position):
+    """Keep completion markers attached to entries when their positions change."""
+    global _queue, _index, _completed, _queue_revision
+    if _proc is not None and _proc.poll() is None:
+        return False, "请先手动停止交换，再调整队列"
+    order = list(range(len(_queue)))
+    selected = _index
+    if action == "clear-completed":
+        order = [i for i in order if i not in _completed]
+    else:
+        if not isinstance(position, int) or position < 0 or position >= len(order):
+            return False, "队列位置无效，请刷新后重试"
+        if action == "select":
+            selected = position
+        elif action == "top":
+            order.remove(position)
+            order.insert(0, position)
+            _completed.discard(position)
+            selected = position
+        elif action in ("up", "down"):
+            target = position + (-1 if action == "up" else 1)
+            if target < 0 or target >= len(order):
+                return False, "已在队列边界"
+            order[position], order[target] = order[target], order[position]
+        else:
+            return False, "未知队列操作"
+    _queue = [_queue[i] for i in order]
+    _completed = {new for new, old in enumerate(order) if old in _completed}
+    _index = order.index(selected) if selected in order else 0
+    _queue_revision += 1
+    log(f"[svc] 队列操作 {action}：{len(_queue)} 只，已完成 {len(_completed)} 只")
+    return True, "队列已更新（未删除任何精灵文件）"
 
 
 def log(line: str):
@@ -66,6 +158,7 @@ def log(line: str):
         return
     with _state_lock:
         _logs.append(line)
+        _schedule_save()
     print(line, flush=True)
 
 
@@ -88,6 +181,8 @@ def snapshot() -> dict:
             "netIf": _net_if,
             "index": _index,
             "queue": list(_queue),
+            "completedIndices": sorted(_completed),
+            "queueRevision": _queue_revision,
             "activeConnections": len(_active_peers),
             "activePeers": sorted(_active_peers),
             "idleSeconds": _idle_seconds,
@@ -101,11 +196,23 @@ def snapshot() -> dict:
 
 def _track_host_event(line: str):
     """根据 swsh_host.py 输出跟踪活跃交换连接与最后活动时间。"""
-    global _last_activity_at
+    global _last_activity_at, _session_completed, _index, _queue_revision
     text = line.strip()
     if not text:
         return
     now = time.time()
+    done = _RE_COMPLETED.match(text)
+    if done:
+        with _state_lock:
+            number = int(done.group(1))
+            if _session_order and number > _session_completed:
+                for n in range(_session_completed, min(number, len(_session_order))):
+                    _completed.add(_session_order[n])
+                _session_completed = number
+                # Preserve the existing Next button: it advances from the last confirmed offer.
+                _index = _session_order[min(number - 1, len(_session_order) - 1)]
+                _queue_revision += 1
+                _schedule_save()
     m_seated = _RE_SEATED.match(text)
     if m_seated:
         with _state_lock:
@@ -136,12 +243,19 @@ def _pipe_output(proc):
     global _proc, _stop_reason, _stop_detail
     try:
         for raw in proc.stdout:
-            _track_host_event(raw)
+            with _state_lock:
+                if _proc is proc:
+                    _track_host_event(raw)
             log(raw)
     except Exception as exc:          # noqa: BLE001 - 读线程不能把服务带崩
         log(f"[svc] 读取 host 输出失败: {exc}")
     finally:
-        code = proc.poll()
+        try:
+            code = proc.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            code = proc.poll()
+        if proc.stdout is not None:
+            proc.stdout.close()
         with _state_lock:
             if _proc is proc:
                 _proc = None
@@ -170,6 +284,7 @@ def _stop_locked():
         except Exception:             # noqa: BLE001
             try:
                 _proc.kill()
+                _proc.wait(timeout=5)
             except Exception:         # noqa: BLE001
                 pass
     _proc = None
@@ -216,7 +331,7 @@ def _offer_args_locked():
 
 
 def _start_locked():
-    global _proc, _started_at, _last_activity_at, _reader_thread, _stop_reason, _stop_detail
+    global _proc, _started_at, _last_activity_at, _reader_thread, _stop_reason, _stop_detail, _session_order, _session_completed
     _stop_locked()
     _active_peers.clear()
     _stop_reason = ""
@@ -228,6 +343,13 @@ def _start_locked():
     offers = _offer_args_locked()
     if not offers:
         return False, "队列里的 .pk8 文件在导出目录中都不存在"
+
+    # Match exactly the host's offered sequence, including missing-file skips and final repeat.
+    order = list(range(_index, len(_queue))) + list(range(_index))
+    if len(order) > 1:
+        order.append(order[-1])
+    _session_order = [i for i in order if (EXPORT_DIR / _queue[i]).is_file()]
+    _session_completed = 0
 
     RECEIVED_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -296,19 +418,38 @@ class Handler(BaseHTTPRequestHandler):
         return self._send(404, {"error": "not found"})
 
     def do_POST(self):                  # noqa: N802
-        global _queue, _index, _our_ip, _player_name, _net_if, _idle_seconds, _stop_reason, _stop_detail
+        global _queue, _index, _completed, _queue_revision, _our_ip, _player_name, _net_if, _idle_seconds, _stop_reason, _stop_detail
 
         body = self._read_json()
 
         if self.path == "/queue":
             files = [str(f) for f in (body.get("files") or []) if str(f).strip()]
-            idx = int(body.get("index") or 0)
+            if len(files) > 24 or any(not _safe_name(f) for f in files):
+                return self._send(400, {"success": False, "message": "队列只接受最多24个安全的pk8文件名"})
+            try:
+                idx = int(body.get("index") or 0)
+            except (TypeError, ValueError):
+                return self._send(400, {"success": False, "message": "队列位置无效"})
             with _state_lock:
+                if _proc is not None and _proc.poll() is None:
+                    return self._send(409, {"success": False, "message": "请先手动停止交换，再替换队列"})
+                if body.get("expectedRevision") is not None and body["expectedRevision"] != _queue_revision:
+                    return self._send(409, {"success": False, "message": "队列已变化，请刷新后重试", **snapshot()})
+                done_names = {_queue[i] for i in _completed}
+                _completed = {i for i, name in enumerate(files) if name in done_names}
                 _queue = files
                 _index = max(0, min(idx, len(files) - 1)) if files else 0
+                _queue_revision += 1
                 log(f"[svc] 队列已更新：{len(files)} 只，当前第 {_index + 1} 只")
                 cur = _index
-            return self._send(200, {"success": True, "index": cur, "count": len(files)})
+            return self._send(200, {"success": True, "count": len(files), **snapshot()})
+
+        if self.path == "/queue/manage":
+            with _state_lock:
+                if body.get("expectedRevision") != _queue_revision:
+                    return self._send(409, {"success": False, "message": "队列已变化，请刷新后重试", **snapshot()})
+                ok, msg = _manage_queue_locked(body.get("action"), body.get("index"))
+                return self._send(200 if ok else 409, {"success": ok, "message": msg, **snapshot()})
 
         if self.path == "/start":
             with _state_lock:
@@ -356,6 +497,7 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     RECEIVED_DIR.mkdir(parents=True, exist_ok=True)
     EXPORT_DIR.mkdir(parents=True, exist_ok=True)
+    _load_state()
     log(f"[svc] 监听 :{LISTEN_PORT}，导出目录 {EXPORT_DIR}，默认闲置自动关闭 {DEFAULT_IDLE_SECONDS}s")
     threading.Thread(target=_idle_watchdog_loop, daemon=True).start()
     server = ThreadingHTTPServer(("0.0.0.0", LISTEN_PORT), Handler)
@@ -366,6 +508,7 @@ def main():
     finally:
         with _state_lock:
             _stop_locked()
+            _save_state()
         server.server_close()
 
 

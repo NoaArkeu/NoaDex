@@ -1,0 +1,23 @@
+using PKHeX.Core;using System.Text.Json;
+var en=GameInfo.GetStrings("en");var zh=GameInfo.GetStrings("zh-Hans");
+var contexts=new (IPersonalTable table,EntityContext ctx,byte gen,string container)[]{(PersonalTable.SWSH,EntityContext.Gen8,8,"PK8"),(PersonalTable.GG,EntityContext.Gen7b,7,"PB7"),(PersonalTable.USUM,EntityContext.Gen7,7,"PK7"),(PersonalTable.SV,EntityContext.Gen9,9,"PK9"),(PersonalTable.LA,EntityContext.Gen8a,8,"PA8"),(PersonalTable.ZA,EntityContext.Gen9a,9,"PA9"),(PersonalTable.HGSS,EntityContext.Gen4,4,"PK4")};
+var forms=new List<object>();var excluded=new List<object>();
+for(ushort sp=1;sp<=1025;sp++){
+ int max=contexts.Max(c=>sp<=c.table.MaxSpeciesID?(int)c.table.GetFormEntry(sp,0).FormCount:0);
+ for(byte f=0;f<Math.Max(1,max);f++){
+ if(sp==25&&f==8||sp==133&&f==1)continue;
+  var present=contexts.Where(c=>sp<=c.table.MaxSpeciesID&&f<c.table.GetFormEntry(sp,0).FormCount&&c.table.IsPresentInGame(sp,f)).ToArray();if(present.Length==0)continue;
+  var valid=present.Where(c=>!FormInfo.IsBattleOnlyForm(sp,f,c.gen)&&!FormInfo.IsFusedForm(sp,f,c.gen)&&!FormInfo.IsLordForm(sp,f,c.ctx)).ToArray();
+  if(valid.Length==0){excluded.Add(new{species=sp,form=f,name=en.Species[sp],reason="battle-only, fusion or lord state; not a standalone stored trade template"});continue;}
+  var context=valid[0];var suffix=ShowdownParsing.GetStringFromForm(f,en,sp,context.ctx);var name=en.Species[sp]+(string.IsNullOrWhiteSpace(suffix)?"":"-"+suffix);if(sp==29)name="Nidoran-F";if(sp==32)name="Nidoran-M";
+  var parsed=new ShowdownSet(name);bool parses=parsed.Species==sp&&parsed.Form==f;
+  var pi=context.table.GetFormEntry(sp,f);var gender=pi.OnlyMale?0:pi.OnlyFemale?1:2;
+  var display=FormConverter.GetStringFromForm(sp,f,zh,context.ctx);if(string.IsNullOrWhiteSpace(display))display=f==0?"普通形态":"形态 "+f;
+  int count=sp==869?7:1;for(int sweet=0;sweet<count;sweet++)forms.Add(new{species=sp,form=f,decoration=sp==869?sweet:-1,key=$"{sp:0000}_{f:00}"+(sp==869?$"_S{sweet}":""),name=en.Species[sp],nameZh=zh.Species[sp],formName=suffix,formNameZh=display,showdownName=name,showdownParses=parses,gender,containers=valid.Select(c=>c.container).Distinct().ToArray(),item=FormItem.GetItem(sp,f),genderMechanic=new ushort[]{678,876,902,916}.Contains(sp),stats=new[]{pi.HP,pi.ATK,pi.DEF,pi.SPA,pi.SPD,pi.SPE}});
+ }
+}
+// Native-only costumes/partners have meanings that overlap modern Form numbers.
+foreach(var(table,ctx,sp,container,first,last,suffix)in new[]{((IPersonalTable)PersonalTable.AO,EntityContext.Gen6,(ushort)25,"PK6",1,6,"COSPLAY"),((IPersonalTable)PersonalTable.GG,EntityContext.Gen7b,(ushort)25,"PB7",8,8,"PARTNER"),((IPersonalTable)PersonalTable.GG,EntityContext.Gen7b,(ushort)133,"PB7",1,1,"PARTNER")})for(byte f=(byte)first;f<=last;f++){
+var pi=table.GetFormEntry(sp,f);forms.Add(new{species=sp,form=f,decoration=-1,key=$"{sp:0000}_{f:00}_{suffix}",name=en.Species[sp],nameZh=zh.Species[sp],formName=FormConverter.GetStringFromForm(sp,f,en,ctx),formNameZh=FormConverter.GetStringFromForm(sp,f,zh,ctx),showdownName=en.Species[sp],showdownParses=false,gender=pi.OnlyFemale?1:pi.OnlyMale?0:2,containers=new[]{container},item=0,genderMechanic=false,stats=new[]{pi.HP,pi.ATK,pi.DEF,pi.SPA,pi.SPD,pi.SPE}});
+}
+Directory.CreateDirectory("/out");File.WriteAllText("/out/form-roster.json",JsonSerializer.Serialize(new{version=typeof(PKM).Assembly.GetName().Version!.ToString(),species=1025,policy="stored standalone forms; exclude transient battle/fusion/lord; Alcremie decorations separate; gender-mechanic forms represented separately",items=forms,excluded},new JsonSerializerOptions{WriteIndented=true}));Console.WriteLine($"ROSTER {forms.Count} forms/decorations, {excluded.Count} exclusions");

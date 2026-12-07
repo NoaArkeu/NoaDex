@@ -1,0 +1,210 @@
+{
+  "units": "GB=10^9 bytes; GiB=2^30 bytes",
+  "directories": [
+    {
+      "root": "/home/pi/pkhex-alm-collector",
+      "allocatedBytes": 121221120,
+      "apparentBytes": 88645797,
+      "rows": [
+        {
+          "path": "/home/pi/pkhex-alm-collector/.github",
+          "bytes": 16384,
+          "GB": 1.6e-05,
+          "MiB": 0.02
+        },
+        {
+          "path": "/home/pi/pkhex-alm-collector/swsh-lan",
+          "bytes": 6959104,
+          "GB": 0.006959,
+          "MiB": 6.64
+        },
+        {
+          "path": "/home/pi/pkhex-alm-collector/vault_imports",
+          "bytes": 4579328,
+          "GB": 0.004579,
+          "MiB": 4.37
+        },
+        {
+          "path": "/home/pi/pkhex-alm-collector/lan-play",
+          "bytes": 12288,
+          "GB": 1.2e-05,
+          "MiB": 0.01
+        },
+        {
+          "path": "/home/pi/pkhex-alm-collector/external",
+          "bytes": 5750784,
+          "GB": 0.005751,
+          "MiB": 5.48
+        },
+        {
+          "path": "/home/pi/pkhex-alm-collector/obj",
+          "bytes": 823296,
+          "GB": 0.000823,
+          "MiB": 0.79
+        },
+        {
+          "path": "/home/pi/pkhex-alm-collector/bin",
+          "bytes": 22081536,
+          "GB": 0.022082,
+          "MiB": 21.06
+        },
+        {
+          "path": "/home/pi/pkhex-alm-collector/wwwroot",
+          "bytes": 31277056,
+          "GB": 0.031277,
+          "MiB": 29.83
+        },
+        {
+          "path": "/home/pi/pkhex-alm-collector/Engine",
+          "bytes": 172032,
+          "GB": 0.000172,
+          "MiB": 0.16
+        },
+        {
+          "path": "/home/pi/pkhex-alm-collector/scripts",
+          "bytes": 39813120,
+          "GB": 0.039813,
+          "MiB": 37.97
+        },
+        {
+          "path": "/home/pi/pkhex-alm-collector/.git",
+          "bytes": 9490432,
+          "GB": 0.00949,
+          "MiB": 9.05
+        },
+        {
+          "path": "/home/pi/pkhex-alm-collector/docs",
+          "bytes": 135168,
+          "GB": 0.000135,
+          "MiB": 0.13
+        },
+        {
+          "path": "/home/pi/pkhex-alm-collector",
+          "bytes": 121221120,
+          "GB": 0.121221,
+          "MiB": 115.61
+        }
+      ]
+    },
+    {
+      "root": "/opt/docker/pkhex-alm/data",
+      "allocatedBytes": 55791616,
+      "apparentBytes": 21249676,
+      "rows": [
+        {
+          "path": "/opt/docker/pkhex-alm/data/lan-received",
+          "bytes": 4096,
+          "GB": 4e-06,
+          "MiB": 0.0
+        },
+        {
+          "path": "/opt/docker/pkhex-alm/data/master_vault",
+          "bytes": 16605184,
+          "GB": 0.016605,
+          "MiB": 15.84
+        },
+        {
+          "path": "/opt/docker/pkhex-alm/data/form_vault",
+          "bytes": 8192,
+          "GB": 8e-06,
+          "MiB": 0.01
+        },
+        {
+          "path": "/opt/docker/pkhex-alm/data/release-1.1.0-before-20261207-011254",
+          "bytes": 831488,
+          "GB": 0.000831,
+          "MiB": 0.79
+        },
+        {
+          "path": "/opt/docker/pkhex-alm/data/library-build",
+          "bytes": 36421632,
+          "GB": 0.036422,
+          "MiB": 34.73
+        },
+        {
+          "path": "/opt/docker/pkhex-alm/data/backend-update-20261207-003506",
+          "bytes": 1916928,
+          "GB": 0.001917,
+          "MiB": 1.83
+        },
+        {
+          "path": "/opt/docker/pkhex-alm/data",
+          "bytes": 55791616,
+          "GB": 0.055792,
+          "MiB": 53.21
+        }
+      ]
+    },
+    {
+      "root": "/opt/docker/pkhex-alm/exports",
+      "allocatedBytes": 5152768,
+      "apparentBytes": 407232,
+      "rows": [
+        {
+          "path": "/opt/docker/pkhex-alm/exports/received",
+          "bytes": 24576,
+          "GB": 2.5e-05,
+          "MiB": 0.02
+        },
+        {
+          "path": "/opt/docker/pkhex-alm/exports",
+          "bytes": 5152768,
+          "GB": 0.005153,
+          "MiB": 4.91
+        }
+      ]
+    }
+  ],
+  "totalAllocatedBytes": 182165504,
+  "totalGB": 0.182166,
+  "totalGiB": 0.169655,
+  "dockerLogBytes": {
+    "pkhex-alm": 23547904,
+    "swsh-lan": 12288
+  },
+  "testBuildTemporaryDirectories": [
+    {
+      "path": "/tmp/collector-backend-20261207",
+      "bytes": 59965440,
+      "GB": 0.059965
+    },
+    {
+      "path": "/tmp/collector-backend-tests",
+      "bytes": 56651776,
+      "GB": 0.056652
+    },
+    {
+      "path": "/tmp/collector-library",
+      "bytes": 59334656,
+      "GB": 0.059335
+    },
+    {
+      "path": "/tmp/collector-release-110",
+      "bytes": 201023488,
+      "GB": 0.201023
+    }
+  ],
+  "dockerImages": [
+    {
+      "image": "pkhex-alm-collector:dev",
+      "bytes": 774942516,
+      "GB": 0.774943
+    },
+    {
+      "image": "swsh-lan:latest",
+      "bytes": 415483051,
+      "GB": 0.415483
+    },
+    {
+      "image": "pkhex-sdk:dev",
+      "bytes": 1464070997,
+      "GB": 1.464071
+    },
+    {
+      "image": "mcr.microsoft.com/dotnet/sdk:10.0",
+      "bytes": 1359313891,
+      "GB": 1.359314
+    }
+  ],
+  "dockerImageNote": "Image sizes include shared layers; do not sum them as unique disk usage. docker system df -v shows shared/unique sizes."
+}

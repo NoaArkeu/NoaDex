@@ -1,0 +1,1863 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PKHeX Collector ·《宝可梦 冠军》可视化拉点与全图鉴母版控制台</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #1e293b;
+      --card-soft: #162033;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --green: #34d399;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 52%);
+      color: var(--text);
+      padding: 20px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    h1 { font-size: 1.5rem; margin: 0 0 8px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      background: rgba(251, 191, 36, 0.16); color: var(--gold);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      font-size: 0.78rem; padding: 3px 10px; border-radius: 999px;
+    }
+    .badge.blue {
+      background: rgba(56, 189, 248, 0.15); color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+    p.sub { color: var(--muted); margin: 0 0 18px; font-size: 0.9rem; line-height: 1.5; }
+    .panel {
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.28);
+    }
+    .vault-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 0.88rem; color: var(--muted); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn {
+      background: var(--card-soft); color: var(--muted); border: 1px solid var(--border);
+      padding: 9px 16px; border-radius: 10px; font-size: 0.92rem; cursor: pointer; font-weight: 600;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; border-color: transparent;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .section-title {
+      font-size: 0.95rem; font-weight: 700; color: var(--accent);
+      margin: 0 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    label.field { display: flex; flex-direction: column; gap: 6px; font-size: 0.84rem; color: var(--muted); }
+    input[type="text"], input[type="number"], select, textarea {
+      background: #0b1120; color: var(--text); border: 1px solid var(--border);
+      padding: 8px 11px; border-radius: 8px; font-size: 0.9rem; width: 100%;
+    }
+    input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--accent);
+    }
+    button {
+      background: #0f172a; color: var(--text); border: 1px solid var(--border);
+      padding: 8px 13px; border-radius: 8px; font-size: 0.88rem; cursor: pointer; transition: 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: linear-gradient(135deg, #0284c7, #2563eb); border: none; font-weight: 700; padding: 10px 18px; }
+    button.primary:hover { filter: brightness(1.1); }
+    button.gold { background: linear-gradient(135deg, #b45309, #d97706); border: none; font-weight: 600; }
+    button.secondary { background: #334155; border: none; }
+    button.chip {
+      padding: 5px 10px; font-size: 0.8rem; border-radius: 999px;
+      background: #0b1120; border: 1px solid var(--border); color: #cbd5e1;
+    }
+    button.chip.active { background: rgba(56, 189, 248, 0.2); border-color: var(--accent); color: #fff; }
+    .toggle-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 8px; }
+    .switch-label { display: inline-flex; align-items: center; gap: 7px; font-size: 0.88rem; color: var(--text); cursor: pointer; }
+    .stat-row {
+      display: grid; grid-template-columns: 64px 1fr 68px 118px; gap: 10px;
+      align-items: center; padding: 7px 0; border-bottom: 1px dashed rgba(51, 65, 85, 0.6);
+    }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-name { font-weight: 700; font-size: 0.88rem; color: #e2e8f0; }
+    .stat-ev-tag { font-size: 0.78rem; color: var(--gold); text-align: right; font-family: ui-monospace, monospace; white-space: nowrap; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .pool-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      background: #0b1120; border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 12px; margin-bottom: 12px; font-size: 0.85rem;
+    }
+    .pool-num { font-weight: 700; color: var(--green); font-family: ui-monospace, monospace; }
+    .pool-num.warn { color: var(--red); }
+    .moves-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (max-width: 640px) { .moves-grid { grid-template-columns: 1fr; } .stat-row { grid-template-columns: 52px 1fr 56px 96px; } }
+    textarea {
+      height: 190px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86rem; resize: vertical;
+    }
+    .preview-box {
+      background: #0b1120; border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; font-family: ui-monospace, monospace; font-size: 0.82rem;
+      white-space: pre-wrap; color: #cbd5e1; max-height: 180px; overflow-y: auto;
+    }
+    .log-box {
+      background: #0b1120; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; font-family: ui-monospace, monospace; font-size: 0.85rem;
+      white-space: pre-wrap; color: var(--green); min-height: 64px;
+    }
+    .log-box.error { color: var(--red); }
+    .action-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-top: 12px; }
+    .hidden { display: none; }
+    .vault-table-wrap { max-height: 460px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; }
+    .vault-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .vault-table th, .vault-table td { border-bottom: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    .vault-table th { background: #0f172a; color: var(--muted); position: sticky; top: 0; z-index: 1; }
+    .tag-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.76rem; background: #334155; color: #e2e8f0; }
+    .tag-pill.shiny { background: rgba(251, 191, 36, 0.2); color: var(--gold); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .tag-pill.earth { background: rgba(52, 211, 153, 0.18); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.45); }
+    .tag-pill.err { background: rgba(248, 113, 113, 0.2); color: var(--red); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>
+      🏆 PKHeX ALM Collector
+      <span class="badge">《宝可梦 冠军》可视化拉点台</span>
+      <span class="badge blue">PK8 优先路由 · 全奖章 · 独立 PID/EC/TID</span>
+    </h1>
+    <p class="sub">
+      支持 <b>32 制点数</b> 与 <b>标准 252 努力值</b> 实时换算、13 条全勤 NGC 净化线地球奖章+跨世代 43~44 枚奖章拉满、以及每次生成独立重铸合法 <code>PID/EC/TID/SID</code>。
+    </p>
+
+    <div class="panel">
+      <div class="vault-bar">
+        <div id="vaultInfo">📦 母版库状态：正在读取...</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="gold" onclick="startPrebuild()">⚙️ 后台补全全图鉴 (1~1025)</button>
+          <button class="secondary" onclick="refreshVault()">🔄 刷新进度</button>
+          <button class="secondary" onclick="runSelfTest()">🧪 运行自检 (/api/selftest)</button>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);gap:10px;">
+        <label class="field">接收存档训练家名 (持有人 HT，留空默认 PKHeX · ♂男性)
+          <input id="targetTrainerName" type="text" placeholder="如你的 Switch 存档名（留空默认 PKHeX）" oninput="saveTargetProfile()" />
+        </label>
+        <label class="field">接收存档语言 (匹配 PKHeX 期望语言)
+          <select id="targetLanguage" onchange="saveTargetProfile()">
+            <option value="English" selected>English (默认/空白 PKHeX)</option>
+            <option value="CHS">简体中文 (CHS)</option>
+            <option value="CHT">繁體中文 (CHT)</option>
+            <option value="JPN">日本語 (JPN)</option>
+            <option value="KOR">한국어 (KOR)</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="tabs" style="justify-content:space-between;align-items:center;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="tabVisual" class="tab-btn active" onclick="switchMode('visual')">🎮 《宝可梦 冠军》可视化拉点与选招</button>
+        <button id="tabRaw" class="tab-btn" onclick="switchMode('raw')">📝 Showdown 纯文本 / 整队批量导入</button>
+        <button id="tabVault" class="tab-btn" onclick="switchMode('vault')">🗄️ 母版库图鉴浏览与重铸</button>
+        <button id="tabLan" class="tab-btn" onclick="switchMode('lan')">🔗 剑盾局域网交换</button>
+      </div>
+      <button class="gold" onclick="copyAiPrompt()">📋 复制 AI 识图/组队提示词</button>
+    </div>
+
+    <!-- 主控可视化面板 -->
+    <div id="visualPanel">
+      <div class="panel">
+        <div class="section-title">
+          <span>1. 物种、形态与导出策略（支持全部 1,025 只中文或英文名直接输入）</span>
+        </div>
+        <div class="grid-3">
+          <label class="field">宝可梦物种（支持中文或英文名）
+            <input id="speciesInput" type="text" list="speciesDatalist" value="Gardevoir" oninput="updatePreview()" />
+          </label>
+          <label class="field">形态（可选，常规留空）
+            <input id="formInput" type="text" list="formDatalist" placeholder="如 Alola / Galar / Hisui / Therian" oninput="updatePreview()" />
+          </label>
+          <label class="field">性别锁定
+            <select id="genderSelect" onchange="updatePreview()">
+              <option value="AUTO" selected>自动（默认优先 ♀ 雌性）</option>
+              <option value="F">♀ 雌性</option>
+              <option value="M">♂ 雄性</option>
+            </select>
+          </label>
+          <label class="field">等级
+            <input id="levelInput" type="number" min="1" max="100" value="100" oninput="updatePreview()" />
+          </label>
+          <label class="field">荣誉策略
+            <select id="honorMode" onchange="updatePreview()">
+              <option value="HighestHonor" selected>🏆 最高荣誉版（地球奖章 / NGC 优先）</option>
+              <option value="ForceShiny">✨ 强制闪光版（锁闪自动回退 G3/G4）</option>
+            </select>
+          </label>
+          <label class="field">导出容器路由
+            <select id="forceContainer">
+              <option value="" selected>🛡️ 智能路由（PK8 → PK7 → PK9）</option>
+              <option value="PK8">剑盾容器 (.pk8)</option>
+              <option value="PK7">究极日月容器 (.pk7)</option>
+              <option value="PK9">朱紫容器 (.pk9)</option>
+            </select>
+          </label>
+          <label class="field">球种指定（可选）
+            <select id="ballSelect" onchange="updatePreview()">
+              <option value="" selected>🎨 自动稀有同色球</option>
+              <option value="Cherish">🎁 贵重球 Cherish（官方配信礼物）</option>
+              <option value="Sport">竞赛球 Sport</option>
+              <option value="Safari">狩猎球 Safari</option>
+              <option value="Beast">究极球 Beast</option>
+              <option value="Dream">梦境球 Dream</option>
+              <option value="Luxury">豪华球 Luxury</option>
+              <option value="Moon">月亮球 Moon</option>
+              <option value="Love">甜蜜球 Love</option>
+              <option value="Premier">纪念球 Premier</option>
+              <option value="Poke">精灵球 Poke</option>
+            </select>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <label class="switch-label">
+            <input id="shinyCheck" type="checkbox" checked onchange="updatePreview()" />
+            ✨ 请求闪光（★ Shiny）
+          </label>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- 六维拉点区 -->
+        <div class="panel">
+          <div class="section-title">
+            <span>2. 六维能力拉点</span>
+            <div style="display:flex;gap:6px;">
+              <button id="btnMode32" class="chip active" onclick="setStatMode('32')">32 制点数 (冠军)</button>
+              <button id="btnMode252" class="chip" onclick="setStatMode('252')">标准 EV (0~252)</button>
+            </div>
+          </div>
+
+          <div class="pool-bar">
+            <span id="poolLabel">已用点数：<span id="poolUsed" class="pool-num">0</span> / <span id="poolMax">66</span>（剩余 <span id="poolLeft" class="pool-num">66</span>）</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="chip" onclick="applyStatPreset('atk')">⚔️ 物攻满速</button>
+              <button class="chip" onclick="applyStatPreset('spa')">🔮 特攻满速</button>
+              <button class="chip" onclick="applyStatPreset('bulk')">🛡️ 双防HP向</button>
+              <button class="chip" onclick="applyStatPreset('reset')">🔄 重置</button>
+            </div>
+          </div>
+
+          <div id="statsContainer"></div>
+
+          <div style="margin-top:12px;">
+            <label class="field">个体值（IVs）策略
+              <select id="ivPreset" onchange="updatePreview()">
+                <option value="AUTO" selected>🤖 智能自动（特攻手 0攻5V / 物攻手 0特攻5V）</option>
+                <option value="0ATK">0 攻 5V（IVs: 0 Atk）</option>
+                <option value="0SPA">0 特攻 5V（IVs: 0 SpA）</option>
+                <option value="6V">6V 全满（31/31/31/31/31/31）</option>
+                <option value="0SPE">0 速空间向（IVs: 0 Spe）</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <!-- 技能与养成区 -->
+        <div class="panel">
+          <div class="section-title">
+            <span>3. 技能配置与养成参数</span>
+          </div>
+
+          <div class="moves-grid" style="margin-bottom:12px;">
+            <label class="field">技能 1
+              <input id="move1" type="text" list="moveDatalist" value="Moonblast" oninput="updatePreview()" />
+            </label>
+            <label class="field">技能 2
+              <input id="move2" type="text" list="moveDatalist" value="Psychic" oninput="updatePreview()" />
+            </label>
+            <label class="field">技能 3
+              <input id="move3" type="text" list="moveDatalist" value="Shadow Ball" oninput="updatePreview()" />
+            </label>
+            <label class="field">技能 4
+              <input id="move4" type="text" list="moveDatalist" value="Trick" oninput="updatePreview()" />
+            </label>
+          </div>
+
+          <div class="grid-2" style="gap:10px;">
+            <label class="field">性格 (Nature)
+              <select id="natureSelect" onchange="updatePreview()"></select>
+            </label>
+            <label class="field">特性 (Ability，留空自动)
+              <input id="abilityInput" type="text" list="abilityDatalist" value="Trace" oninput="updatePreview()" />
+            </label>
+            <label class="field">携带道具 (支持 Mega 石自动换算)
+              <input id="itemInput" type="text" list="itemDatalist" value="Choice Specs" oninput="updatePreview()" />
+            </label>
+            <label class="field">太晶属性 (PK9 生效)
+              <select id="teraSelect" onchange="updatePreview()">
+                <option value="" selected>自动 / 不指定</option>
+                <option value="Normal">Normal 一般</option><option value="Fire">Fire 火</option>
+                <option value="Water">Water 水</option><option value="Electric">Electric 电</option>
+                <option value="Grass">Grass 草</option><option value="Ice">Ice 冰</option>
+                <option value="Fighting">Fighting 格斗</option><option value="Poison">Poison 毒</option>
+                <option value="Ground">Ground 地面</option><option value="Flying">Flying 飞行</option>
+                <option value="Psychic">Psychic 超能</option><option value="Bug">Bug 虫</option>
+                <option value="Rock">Rock 岩石</option><option value="Ghost">Ghost 幽灵</option>
+                <option value="Dragon">Dragon 龙</option><option value="Dark">Dark 恶</option>
+                <option value="Steel">Steel 钢</option><option value="Fairy">Fairy 妖精</option>
+                <option value="Stellar">Stellar 星晶</option>
+              </select>
+            </label>
+          </div>
+
+          <div style="margin-top:12px;">
+            <div style="font-size:0.8rem;color:var(--muted);margin-bottom:6px;">实时组装的 Showdown 配置预览：</div>
+            <div id="showdownPreview" class="preview-box"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 纯文本高级模式 / AI 整队批量导入 -->
+    <div id="rawPanel" class="panel hidden">
+      <div class="section-title">
+        <span>Showdown 纯文本 / AI 识图整队批量导出（多只以空行分隔，自动打包 .zip）</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="chip" onclick="copyAiPrompt()">📋 复制 AI 提示词</button>
+          <button class="chip" onclick="document.getElementById('txtFileInput').click()">📂 导入 .txt 文件</button>
+          <button class="chip" onclick="syncVisualToRaw()">📥 从可视化面板同步</button>
+          <button class="primary" style="padding:6px 14px;font-size:0.84rem;" onclick="generatePk()">🚀 一键生成整队</button>
+          <button class="chip" id="sendToLanBtn" onclick="generatePk({ toLan: true })">📤 生成并发送到第 4 栏</button>
+        </div>
+      </div>
+      <input id="txtFileInput" type="file" accept=".txt,text/plain" class="hidden" onchange="importTxtFile(event)" />
+      <div class="grid-2" style="margin-bottom:10px;gap:10px;">
+        <label class="field">荣誉策略
+          <select id="rawHonorMode">
+            <option value="HighestHonor" selected>🏆 最高荣誉版</option>
+            <option value="ForceShiny">✨ 强制闪光版</option>
+          </select>
+        </label>
+        <label class="field">导出容器
+          <select id="rawForceContainer">
+            <option value="" selected>🛡️ 智能路由（PK8 → PK7 → PK9）</option>
+            <option value="PK8">剑盾容器 (.pk8)</option>
+            <option value="PK7">究极日月容器 (.pk7)</option>
+            <option value="PK9">朱紫容器 (.pk9)</option>
+          </select>
+        </label>
+      </div>
+      <div class="toggle-row" style="margin-top:0;margin-bottom:10px;">
+        <label class="switch-label">
+          <input id="rawDefaultShiny" type="checkbox" checked />
+          ✨ 整队默认闪光（未写 Shiny: No 且非贵重球配信时自动按闪光生成，自动复用闪光母版）
+        </label>
+      </div>
+      <textarea id="inputSet" placeholder="直接粘贴 AI 识图输出的多只 Showdown 文本（空行分隔）或导入 .txt 文件...">Gengar @ Gengarite
+Ability: Cursed Body
+Level: 100
+Shiny: Yes
+Timid Nature
+Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
+- Shadow Ball
+- Sludge Bomb
+- Perish Song
+- Protect
+
+Tyranitar @ Choice Band
+Ability: Sand Stream
+Level: 100
+Shiny: Yes
+Jolly Nature
+EVs: 252 Atk / 4 SpD / 252 Spe
+- Stone Edge
+- Crunch
+- Earthquake
+- Ice Punch</textarea>
+      <details style="margin-top:10px;font-size:0.82rem;color:var(--muted);">
+        <summary style="cursor:pointer;color:var(--accent);font-weight:600;">📖 查看 AI 识图 / 整队格式样例（支持 // Game: 与 // Mode: 可选注释）</summary>
+        <pre class="preview-box" style="margin-top:8px;">// Game: PK8   (可选：AUTO / PK8 / PK7 / PK9)
+// Mode: HighestHonor   (可选：HighestHonor / ForceShiny)
+Snorlax @ Leftovers
+Ability: Thick Fat
+Level: 100
+Shiny: Yes
+Careful Nature
+Champions EVs: 32 HP / 2 Def / 32 SpD
+- Body Slam
+- Earthquake
+- Curse
+- Rest
+
+Gengar @ Gengarite
+Ability: Cursed Body
+Level: 100
+Shiny: Yes
+Timid Nature
+Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
+- Shadow Ball
+- Sludge Bomb
+- Perish Song
+- Protect</pre>
+      </details>
+    </div>
+
+
+    <!-- 母版库浏览与快捷重铸面板 -->
+    <div id="vaultPanel" class="hidden">
+      <div class="panel">
+        <div class="section-title">
+          <span>🗄️ 母版库图鉴浏览（查看出处、球种与状态）</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="chip" onclick="loadVault(0)">🔄 刷新列表</button>
+            <button class="chip active" onclick="downloadVaultZip()">📦 打包下载当前筛选 (.zip)</button>
+          </div>
+        </div>
+        <div class="grid-3" style="margin-bottom:12px;">
+          <input id="vQInput" type="text" placeholder="搜索中文/英文精灵名、编号、起源、球种..." onkeydown="if(event.key==='Enter')loadVault(0)" />
+          <select id="vGenSelect" onchange="loadVault(0)">
+            <option value="">全部图鉴世代</option>
+            <option value="1">第 1 世代 关都 (#0001-#0151)</option>
+            <option value="2">第 2 世代 城都 (#0152-#0251)</option>
+            <option value="3">第 3 世代 丰缘 (#0252-#0386)</option>
+            <option value="4">第 4 世代 神奥 (#0387-#0493)</option>
+            <option value="5">第 5 世代 合众 (#0494-#0649)</option>
+            <option value="6">第 6 世代 卡洛斯 (#0650-#0721)</option>
+            <option value="7">第 7 世代 阿罗拉 (#0722-#0809)</option>
+            <option value="8">第 8 世代 伽勒尔/洗翠 (#0810-#0905)</option>
+            <option value="9">第 9 世代 帕底亚 (#0906-#1025)</option>
+          </select>
+          <input id="vBallInput" type="text" placeholder="球种过滤（如 豪华球 / 精灵球 / 竞赛球）" onkeydown="if(event.key==='Enter')loadVault(0)" />
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+          <select id="vShinySelect" onchange="loadVault(0)" style="width:170px;">
+            <option value="">闪光 / 非闪不限</option>
+            <option value="0">仅非闪</option>
+            <option value="1">仅闪光</option>
+          </select>
+          <button class="chip active" onclick="loadVault(0)">🔍 查询母版库</button>
+          <button class="chip" onclick="resetVaultFilters()">重置筛选</button>
+          <span id="vaultBrowseSummary" style="color:var(--muted);font-size:0.85rem;margin-left:auto;">等待加载...</span>
+        </div>
+        <div class="vault-table-wrap">
+          <table class="vault-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>精灵</th>
+                <th>图鉴世代</th>
+                <th>起源版本</th>
+                <th>球种</th>
+                <th>闪光</th>
+                <th>奖章 / 地球</th>
+                <th>文件</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="vaultTbody"></tbody>
+          </table>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:12px;">
+          <button class="chip" onclick="vaultPrevPage()">⬅ 上一页</button>
+          <button class="chip" onclick="vaultNextPage()">下一页 ➡</button>
+          <span id="vaultPageInfo" style="color:var(--muted);font-size:0.85rem;"></span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="section-title"><span>⚒️ 按物种 / 球种快捷重生成并覆盖母版</span></div>
+        <div class="grid-3" style="margin-bottom:12px;">
+          <input id="regenSpecies" type="text" list="speciesDatalist" placeholder="物种中文或英文名，如 伊布 / 月月熊 / 耿鬼" />
+          <input id="regenBall" type="text" list="ballDatalist" placeholder="可选球种，如 豪华球 / 月亮球 / 贵重球" />
+          <select id="regenShiny">
+            <option value="">默认闪光规则 (随表或 HighestHonor)</option>
+            <option value="false">强制非闪</option>
+            <option value="true">强制闪光</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+          <button class="primary" onclick="quickRegen()">⚡ 生成并覆盖母版</button>
+          <button class="secondary" onclick="runAudit()">🧪 跑一轮 /api/audit (45项全量校验)</button>
+        </div>
+        <div id="vaultActionOutput" class="log-box">等待母版库重铸或审计输出...</div>
+      </div>
+    </div>
+
+    <!-- 剑盾局域网传输（LAN-Play）控制面板 -->
+    <div id="lanPanel" class="hidden">
+      <!-- ① 同局域网直连交换（主界面）：Switch 与树莓派同一 Wi-Fi，游戏内 LAN Mode 直接交换 -->
+      <div class="panel">
+        <div class="section-title">
+          <span>🔗 剑盾局域网直连交换（无需中继，Switch 无需破解）</span>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <span id="swshStatusDot" style="width:10px;height:10px;border-radius:50%;background:#64748b;display:inline-block;"></span>
+            <span id="swshStatusText" style="font-size:0.86rem;color:var(--muted);">未启动</span>
+          </div>
+        </div>
+
+        <div id="swshUnavailable" class="preview-box error hidden" style="max-height:none;margin-bottom:12px;"></div>
+
+        <div class="grid-2" style="margin-bottom:12px;">
+          <label class="field">树莓派在本局域网的 IP（留空 = 自动探测）
+            <div style="display:flex;gap:6px;">
+              <input id="swshOurIp" type="text" placeholder="留空自动探测，如 192.168.0.164" style="flex:1;" />
+              <button class="chip" type="button" onclick="swshAutoFillIp()" title="重新扫描本机网卡">🎯 自动获取本机 IP</button>
+            </div>
+            <span id="swshIpHint" style="font-size:0.78rem;color:var(--muted);margin-top:4px;display:block;">正在探测…</span>
+          </label>
+          <div class="grid-2" style="gap:10px;">
+            <label class="field">游戏中显示的名字（最多 12 字符）
+              <input id="swshPlayerName" type="text" value="PKHEX-ALM" maxlength="12" />
+            </label>
+            <label class="field">无活跃连接闲置自动关闭
+              <select id="swshIdleSeconds">
+                <option value="300">5 分钟 (300s)</option>
+                <option value="600" selected>10 分钟 (600s · 默认)</option>
+                <option value="1200">20 分钟 (1200s)</option>
+                <option value="1800">30 分钟 (1800s)</option>
+                <option value="3600">60 分钟 (3600s)</option>
+                <option value="0">不自动关闭</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="section-title" style="margin-top:4px;">
+          <span>📦 待交换队列</span>
+          <span id="swshQueueSummary" style="font-size:0.84rem;color:var(--muted);font-weight:400;">队列为空</span>
+        </div>
+        <div id="swshQueueList" class="preview-box" style="max-height:260px;min-height:70px;white-space:normal;padding:8px;">
+          <span style="color:var(--muted);">还没有精灵。请到「📝 Showdown 纯文本 / 整队批量导入」生成整队，然后点那里的「📤 发送到第 4 栏」。</span>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;">
+          <button class="primary" id="swshStartBtn" onclick="swshStart()">▶ 启动交换服务</button>
+          <button class="secondary" id="swshStopBtn" onclick="swshStop()">■ 手动关闭服务</button>
+          <button class="secondary" id="swshNextBtn" onclick="swshNext()">⏭ 切下一只并重启</button>
+          <button class="secondary" onclick="swshRefresh()">🔄 刷新</button>
+          <button class="chip" onclick="swshReloadFiles()">🗂 扫描导出目录</button>
+          <a class="chip" href="/api/swsh/received" style="text-decoration:none;color:var(--text);">⬇ 下载最新收到精灵</a>
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.84rem;color:var(--muted);">
+            <input type="checkbox" id="swshAutoRefresh" checked onchange="swshToggleAuto()" /> 自动刷新 (3s)
+          </label>
+        </div>
+
+        <div class="section-title" style="margin-top:6px;">
+          <span>📥 已收到精灵</span>
+          <span id="swshReceivedSummary" style="font-size:0.84rem;color:var(--muted);font-weight:400;">暂未收到</span>
+        </div>
+        <div id="swshReceivedList" class="preview-box" style="max-height:220px;min-height:64px;white-space:normal;padding:8px;margin-bottom:12px;">
+          <span style="color:var(--muted);">尚未收到来自 Switch 的精灵。完成一次局域网交换后，对方交换过来的 .pk8 会自动保存在此并展示明细。</span>
+        </div>
+
+        <div class="section-title"><span>📜 交换日志</span></div>
+        <div id="swshLogBox" class="log-box" style="max-height:280px;overflow:auto;">等待启动...</div>
+      </div>
+
+      <!-- ② 连接步骤 -->
+      <div class="panel">
+        <div class="section-title"><span>🎮 Switch 端操作步骤</span></div>
+        <div class="grid-2">
+          <div class="preview-box" style="max-height:none;white-space:pre-wrap;color:#cbd5e1;">1. Switch 与树莓派连同一个路由器 / Wi-Fi（普通 DHCP 即可，<b>不需要</b>填 10.13.37.x 那套固定 IP）
+2. 打开《宝可梦 剑/盾》，走到可通信的地方（旷野地带、宝可梦中心都行）
+3. 游戏内按 <b>L + R + 按下左摇杆</b> 切换为「局域网模式」（画面上会出现 LAN 图标）
+4. 在游戏里选择 <b>通信 → 交换</b> → 等待房间
+5. 回到本页，「树莓派 IP」留空即可（自动探测），直接点「▶ 启动交换服务」，日志出现
+   <code>[lan] session ... waiting for a console</code> 即为就绪
+6. 游戏里应当能看到本服务创建的房间，进入后即可交换
+   队列里的每一只按顺序提供，用「⏭ 切下一只并重启」换下一只</div>
+          <div class="preview-box" style="max-height:none;white-space:pre-wrap;color:#cbd5e1;">常见卡点：
+· 日志一直显示 <b>no console browsed</b>：Switch 没切到局域网模式，或两边不在同一网段 / 路由器开了 AP 隔离
+· 端口被占：30000 / 49152 起 4 个端口必须空闲（同一时间只能有一个交换服务在跑）
+· 树莓派有多个网卡（eth0 / wlan0 / tailscale）：请把「树莓派 IP」填成与 Switch 同一网段的那一个
+· 首次启动会加载加密与网络栈，约 3~8 秒后才出现 waiting for a console，属正常
+· 收到对方精灵后点「⬇ 下载收到的精灵」可取回 .pk8</div>
+        </div>
+        <div style="margin-top:12px;font-size:0.84rem;color:var(--muted);line-height:1.7;">
+          说明：本功能使用 <code>swsh-lan</code> 容器（pokeldn 的 Pia 局域网实现），<code>network_mode: host</code> +
+          <code>NET_ADMIN/NET_RAW</code> 权限，直接在宿主网卡上监听 Switch 的局域网广播。
+          不依赖中继服务器，也不需要在 Switch 上安装任何自制程序。
+        </div>
+      </div>
+
+      <!-- ③ 原来的公网中继方案，折叠保留 -->
+      <div class="panel">
+        <details>
+          <summary style="cursor:pointer;color:var(--muted);font-size:0.9rem;font-weight:600;">
+            🌐 公网中继方案（switch-lan-play，跨网络远程联机时用，一般用不到）
+          </summary>
+
+          <div class="section-title" style="margin-top:14px;">
+            <span>中继连接状态</span>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <span id="lanStatusDot" style="width:10px;height:10px;border-radius:50%;background:#64748b;display:inline-block;"></span>
+              <span id="lanStatusText" style="font-size:0.86rem;color:var(--muted);">未连接</span>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:12px;">
+            <label class="field">常用中继服务器预设
+              <select id="lanPresetSelect" onchange="applyLanPreset()">
+                <option value="">— 请选择预设 —</option>
+              </select>
+            </label>
+            <label class="field">中继服务器地址（域名或 IP:端口）
+              <input id="lanServerAddr" type="text" value="switch.carlzeng.com:11451" placeholder="如 switch.carlzeng.com:11451" />
+            </label>
+          </div>
+
+          <details style="margin-bottom:12px;">
+            <summary style="cursor:pointer;color:var(--muted);font-size:0.86rem;">⚙️ 高级选项（网卡指定，默认自动识别）</summary>
+            <label class="field" style="margin-top:10px;">监听网卡名（留空 = 自动监听全部）
+              <input id="lanNetIf" type="text" placeholder="如 eth0 / end0 / wlan0，留空即可" />
+            </label>
+          </details>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <button class="primary" id="lanStartBtn" onclick="startLan()">▶ 启动中继传输</button>
+            <button class="secondary" id="lanStopBtn" onclick="stopLan()">■ 断开连接</button>
+            <button class="secondary" onclick="refreshLanStatus()">🔄 刷新状态</button>
+          </div>
+
+          <div class="section-title" style="margin-top:6px;"><span>📜 中继运行日志（最近 20 行）</span></div>
+          <div id="lanLogBox" class="preview-box" style="max-height:240px;min-height:100px;color:var(--green);">等待启动传输...</div>
+
+          <div class="grid-2" style="margin-top:14px;">
+            <div class="preview-box" style="max-height:none;">
+IP 地址    ：10.13.37.2
+子网掩码   ：255.255.0.0
+网关       ：10.13.37.1
+DNS        ：8.8.8.8</div>
+            <div class="preview-box" style="max-height:none;white-space:pre-wrap;color:#cbd5e1;">中继模式下需要把 Switch 的 WiFi 改成上面这套固定参数，
+再在游戏内按 <b>L + R + 按下左摇杆</b> 切到局域网模式。
+两边都连同一个中继服务器才能相遇。</div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div id="generateActionPanel" class="panel">
+      <div class="action-bar" style="margin-top:0;margin-bottom:12px;">
+        <div style="font-weight:700;color:var(--text);">生成控制与校验战报</div>
+        <button class="primary" onclick="generatePk()">⚡ 一键生成并下载文件</button>
+      </div>
+      <div id="statusLog" class="log-box">就绪。调整拉点与招式后点击「一键生成并下载文件」，将自动重铸独立 PID/EC/TID 并落盘至 exports。</div>
+    </div>
+  </div>
+
+  <datalist id="speciesDatalist">
+    <option value="Tyranitar">班基拉斯</option><option value="Gardevoir">沙奈朵</option>
+    <option value="Gallade">艾路雷朵</option><option value="Heracross">赫拉克罗斯</option>
+    <option value="Snorlax">卡比兽</option><option value="Froslass">雪妖女</option>
+    <option value="Mamoswine">象牙猪</option><option value="Weavile">玛狃拉</option>
+    <option value="Magnezone">自爆磁怪</option><option value="Dusknoir">黑夜魔灵</option>
+    <option value="Scizor">巨钳螳螂</option><option value="Blissey">幸福蛋</option>
+    <option value="Ninetales">九尾</option><option value="Golduck">哥达鸭</option>
+    <option value="Sudowoodo">树才怪</option><option value="Gengar">耿鬼</option>
+    <option value="Flutter Mane">振翼发</option><option value="Serperior">君主蛇</option>
+    <option value="Garchomp">烈咬陆鲨</option><option value="Dragonite">快龙</option>
+    <option value="Incineroar">炽焰咆哮虎</option><option value="Rillaboom">轰擂金刚猩</option>
+    <option value="Urshifu">武道熊师</option><option value="Pelipper">大嘴鸥</option>
+    <option value="Amoonguss">败露球菇</option><option value="Kingambit">仆刀将军</option>
+  </datalist>
+  <datalist id="formDatalist">
+    <option value="Alola"></option><option value="Galar"></option><option value="Hisui"></option>
+    <option value="Paldea"></option><option value="Therian"></option><option value="Origin"></option>
+    <option value="Rapid-Strike"></option><option value="Wash"></option><option value="Heat"></option>
+  </datalist>
+  <datalist id="moveDatalist"><option value="守住 (Protect)"></option><option value="地震 (Earthquake)"></option><option value="岩崩 (Rock Slide)"></option><option value="尖石攻击 (Stone Edge)"></option><option value="咬碎 (Crunch)"></option><option value="拍落 (Knock Off)"></option><option value="冷冻拳 (Ice Punch)"></option><option value="踢倒 (Low Kick)"></option><option value="近身战 (Close Combat)"></option><option value="百万吨角击 (Megahorn)"></option><option value="硬撑 (Facade)"></option><option value="月亮之力 (Moonblast)"></option><option value="精神强念 (Psychic)"></option><option value="精神冲击 (Psyshock)"></option><option value="暗影球 (Shadow Ball)"></option><option value="戏法 (Trick)"></option><option value="魔法火焰 (Mystical Fire)"></option><option value="治愈之愿 (Healing Wish)"></option><option value="急冻光线 (Ice Beam)"></option><option value="撒菱 (Spikes)"></option><option value="同命 (Destiny Bond)"></option><option value="三旋击 (Triple Axel)"></option><option value="潜灵奇袭 (Poltergeist)"></option><option value="挑衅 (Taunt)"></option><option value="鬼火 (Will-O-Wisp)"></option><option value="泰山压顶 (Body Slam)"></option><option value="诅咒 (Curse)"></option><option value="睡觉 (Rest)"></option><option value="十万马力 (High Horsepower)"></option><option value="腹鼓 (Belly Drum)"></option><option value="剑舞 (Swords Dance)"></option><option value="龙之舞 (Dragon Dance)"></option><option value="冥想 (Calm Mind)"></option><option value="诡计 (Nasty Plot)"></option><option value="急速折返 (U-turn)"></option><option value="伏特替换 (Volt Switch)"></option><option value="十万伏特 (Thunderbolt)"></option><option value="喷射火焰 (Flamethrower)"></option><option value="污泥炸弹 (Sludge Bomb)"></option><option value="灭亡之歌 (Perish Song)"></option><option value="击掌奇袭 (Fake Out)"></option><option value="顺风 (Tailwind)"></option><option value="戏法空间 (Trick Room)"></option><option value="隐形岩 (Stealth Rock)"></option><option value="帮忙 (Helping Hand)"></option></datalist>
+  <datalist id="abilityDatalist"><option value="扬沙 (Sand Stream)"></option><option value="复制 (Trace)"></option><option value="同步 (Synchronize)"></option><option value="毅力 (Guts)"></option><option value="自信过度 (Moxie)"></option><option value="厚脂肪 (Thick Fat)"></option><option value="贪吃鬼 (Gluttony)"></option><option value="诅咒之躯 (Cursed Body)"></option><option value="技术高手 (Technician)"></option><option value="锋利 (Sharpness)"></option><option value="威吓 (Intimidate)"></option><option value="飘浮 (Levitate)"></option><option value="自然回复 (Natural Cure)"></option><option value="日照 (Drought)"></option><option value="磁力 (Magnet Pull)"></option><option value="结实 (Sturdy)"></option><option value="压迫感 (Pressure)"></option></datalist>
+  <datalist id="itemDatalist"><option value="吃剩的东西 (Leftovers)"></option><option value="突击背心 (Assault Vest)"></option><option value="讲究头带 (Choice Band)"></option><option value="讲究眼镜 (Choice Specs)"></option><option value="讲究围巾 (Choice Scarf)"></option><option value="气势披带 (Focus Sash)"></option><option value="生命宝玉 (Life Orb)"></option><option value="火焰宝珠 (Flame Orb)"></option><option value="黑色污泥 (Black Sludge)"></option><option value="驱劲能量 (Booster Energy)"></option><option value="厚底鞋 (Heavy-Duty Boots)"></option><option value="文柚果 (Sitrus Berry)"></option><option value="耿鬼石 (Gengarite)"></option><option value="班基拉斯石 (Tyranitarite)"></option><option value="沙奈朵石 (Gardevoirite)"></option><option value="赫拉克罗斯石 (Heracronite)"></option><option value="巨钳螳螂石 (Scizorite)"></option><option value="艾路雷朵石 (Galladite)"></option></datalist>
+  <datalist id="ballDatalist">
+    <option value="月亮球 (Moon)"></option><option value="甜蜜球 (Love)"></option><option value="沉重球 (Heavy)"></option>
+    <option value="友友球 (Friend)"></option><option value="诱饵球 (Lure)"></option><option value="等级球 (Level)"></option>
+    <option value="速度球 (Fast)"></option><option value="梦境球 (Dream)"></option><option value="究极球 (Beast)"></option>
+    <option value="狩猎球 (Safari)"></option><option value="豪华球 (Luxury)"></option><option value="纪念球 (Premier)"></option>
+    <option value="竞赛球 (Sport)"></option><option value="贵重球 (Cherish)"></option><option value="精灵球 (Poke)"></option>
+  </datalist>
+
+  <script>
+    const CN_SPECIES_MAP = {
+      "六尾": "Vulpix", "九尾": "Ninetales", "可达鸭": "Psyduck", "哥达鸭": "Golduck",
+      "三合一磁怪": "Magneton", "自爆磁怪": "Magnezone", "吉利蛋": "Chansey", "幸福蛋": "Blissey",
+      "飞天螳螂": "Scyther", "巨钳螳螂": "Scizor", "劈斧螳螂": "Kleavor", "卡比兽": "Snorlax",
+      "树才怪": "Sudowoodo", "赫拉克罗斯": "Heracross", "狃拉": "Sneasel", "玛狃拉": "Weavile",
+      "小山猪": "Swinub", "长毛猪": "Piloswine", "象牙猪": "Mamoswine", "拉鲁拉丝": "Ralts",
+      "奇鲁莉安": "Kirlia", "沙奈朵": "Gardevoir", "艾路雷朵": "Gallade", "夜巡灵": "Duskull",
+      "彷徨夜灵": "Dusclops", "黑夜魔灵": "Dusknoir", "雪童子": "Snorunt", "冰鬼护": "Glalie",
+      "雪妖女": "Froslass", "班基拉斯": "Tyranitar", "耿鬼": "Gengar", "君主蛇": "Serperior",
+      "振翼发": "Flutter Mane", "烈咬陆鲨": "Garchomp", "快龙": "Dragonite", "炽焰咆哮虎": "Incineroar",
+      "轰擂金刚猩": "Rillaboom", "武道熊师": "Urshifu", "大嘴鸥": "Pelipper", "败露球菇": "Amoonguss",
+      "仆刀将军": "Kingambit", "多龙巴鲁托": "Dragapult", "赛富豪": "Gholdengo", "铁臂膀": "Iron Hands",
+      "铁包袱": "Iron Bundle", "轰鸣月": "Roaring Moon", "苍炎刃鬼": "Ceruledge", "红莲铠骑": "Armarouge",
+      "皮卡丘": "Pikachu", "喷火龙": "Charizard", "水箭龟": "Blastoise", "妙蛙花": "Venusaur",
+      "暴鲤龙": "Gyarados", "暴飞龙": "Salamence", "巨金怪": "Metagross", "美纳斯": "Milotic",
+      "路卡利欧": "Lucario", "波克基斯": "Togekiss", "仙子伊布": "Sylveon", "月亮伊布": "Umbreon"
+    };
+
+    const NATURES = [
+      ["Adamant", "固执 (+Atk -SpA)"], ["Jolly", "爽朗 (+Spe -SpA)"],
+      ["Modest", "内敛 (+SpA -Atk)"], ["Timid", "胆小 (+Spe -Atk)"],
+      ["Bold", "大胆 (+Def -Atk)"], ["Calm", "温和 (+SpD -Atk)"],
+      ["Impish", "淘气 (+Def -SpA)"], ["Careful", "慎重 (+SpD -SpA)"],
+      ["Brave", "勇敢 (+Atk -Spe)"], ["Quiet", "冷静 (+SpA -Spe)"],
+      ["Relaxed", "悠闲 (+Def -Spe)"], ["Sassy", "自大 (+SpD -Spe)"],
+      ["Lonely", "怕寂寞 (+Atk -Def)"], ["Naughty", "顽皮 (+Atk -SpD)"],
+      ["Mild", "慢吞吞 (+SpA -Def)"], ["Rash", "马虎 (+SpA -SpD)"],
+      ["Hasty", "急躁 (+Spe -Def)"], ["Naive", "天真 (+Spe -SpD)"],
+      ["Hardy", "勤奋 (无修正)"], ["Docile", "坦率 (无修正)"],
+      ["Serious", "认真 (无修正)"], ["Bashful", "害羞 (无修正)"],
+      ["Quirky", "浮躁 (无修正)"], ["Lax", "乐天 (+Def -SpD)"], ["Gentle", "温顺 (+SpD -Def)"]
+    ];
+
+    const STAT_KEYS = [
+      { key: "HP", label: "HP" },
+      { key: "Atk", label: "攻击 Atk" },
+      { key: "Def", label: "防御 Def" },
+      { key: "SpA", label: "特攻 SpA" },
+      { key: "SpD", label: "特防 SpD" },
+      { key: "Spe", label: "速度 Spe" }
+    ];
+
+    let activeTab = "visual";
+    let statMode = "32";
+    let statValues = { HP: 1, Atk: 0, Def: 0, SpA: 32, SpD: 1, Spe: 32 };
+
+    function sp32ToEv(p) {
+      return p <= 0 ? 0 : Math.min(252, 8 * p - 4);
+    }
+
+    function evToSp32(ev) {
+      return ev <= 0 ? 0 : Math.min(32, Math.max(1, Math.round((ev + 4) / 8)));
+    }
+
+    function initControls() {
+      const nSel = document.getElementById("natureSelect");
+      NATURES.forEach(([en, cn]) => {
+        const opt = document.createElement("option");
+        opt.value = en;
+        opt.textContent = `${en} · ${cn}`;
+        if (en === "Timid") opt.selected = true;
+        nSel.appendChild(opt);
+      });
+      renderStatRows();
+      updatePreview();
+    }
+
+    function renderStatRows() {
+      const box = document.getElementById("statsContainer");
+      box.innerHTML = "";
+      const maxSingle = statMode === "32" ? 32 : 252;
+      const step = statMode === "32" ? 1 : 4;
+
+      STAT_KEYS.forEach(({ key, label }) => {
+        const val = statValues[key] || 0;
+        const row = document.createElement("div");
+        row.className = "stat-row";
+        row.innerHTML = `
+          <div class="stat-name">${label}</div>
+          <input id="range_${key}" type="range" min="0" max="${maxSingle}" step="${step}" value="${val}" />
+          <input id="num_${key}" type="number" min="0" max="${maxSingle}" step="${step}" value="${val}" />
+          <div id="tag_${key}" class="stat-ev-tag"></div>
+        `;
+        box.appendChild(row);
+
+        const rEl = row.querySelector(`#range_${key}`);
+        const nEl = row.querySelector(`#num_${key}`);
+        const onChange = (raw) => {
+          let v = parseInt(raw, 10);
+          if (isNaN(v) || v < 0) v = 0;
+          if (v > maxSingle) v = maxSingle;
+          const cap = statMode === "32" ? 66 : 510;
+          const others = STAT_KEYS.filter(s => s.key !== key).reduce((acc, s) => acc + (statValues[s.key] || 0), 0);
+          if (others + v > cap) {
+            v = Math.max(0, cap - others);
+          }
+          if (statMode === "252") v = Math.floor(v / 4) * 4;
+          statValues[key] = v;
+          rEl.value = v;
+          nEl.value = v;
+          refreshStatTags();
+          updatePreview();
+        };
+        rEl.addEventListener("input", e => onChange(e.target.value));
+        nEl.addEventListener("input", e => onChange(e.target.value));
+      });
+
+      refreshStatTags();
+    }
+
+    function refreshStatTags() {
+      const cap = statMode === "32" ? 66 : 510;
+      const sum = STAT_KEYS.reduce((acc, s) => acc + (statValues[s.key] || 0), 0);
+      const left = Math.max(0, cap - sum);
+
+      document.getElementById("poolMax").textContent = cap;
+      const usedEl = document.getElementById("poolUsed");
+      const leftEl = document.getElementById("poolLeft");
+      usedEl.textContent = sum;
+      leftEl.textContent = left;
+      usedEl.className = sum > cap ? "pool-num warn" : "pool-num";
+
+      STAT_KEYS.forEach(({ key }) => {
+        const val = statValues[key] || 0;
+        const tag = document.getElementById(`tag_${key}`);
+        if (statMode === "32") {
+          tag.textContent = `${val} pt → ${sp32ToEv(val)} EV`;
+        } else {
+          tag.textContent = `${val} EV (${evToSp32(val)} pt)`;
+        }
+      });
+    }
+
+    function setStatMode(mode) {
+      if (statMode === mode) return;
+      if (mode === "252") {
+        const next = {};
+        let total = 0;
+        STAT_KEYS.forEach(({ key }) => {
+          let ev = sp32ToEv(statValues[key] || 0);
+          if (total + ev > 510) ev = Math.max(0, Math.floor((510 - total) / 4) * 4);
+          next[key] = ev;
+          total += ev;
+        });
+        statValues = next;
+      } else {
+        const next = {};
+        let total = 0;
+        STAT_KEYS.forEach(({ key }) => {
+          let pt = evToSp32(statValues[key] || 0);
+          if (total + pt > 66) pt = Math.max(0, 66 - total);
+          next[key] = pt;
+          total += pt;
+        });
+        statValues = next;
+      }
+      statMode = mode;
+      document.getElementById("btnMode32").classList.toggle("active", mode === "32");
+      document.getElementById("btnMode252").classList.toggle("active", mode === "252");
+      renderStatRows();
+      updatePreview();
+    }
+
+    function applyStatPreset(type) {
+      if (statMode === "32") {
+        if (type === "atk") statValues = { HP: 1, Atk: 32, Def: 0, SpA: 0, SpD: 1, Spe: 32 };
+        else if (type === "spa") statValues = { HP: 1, Atk: 0, Def: 0, SpA: 32, SpD: 1, Spe: 32 };
+        else if (type === "bulk") statValues = { HP: 32, Atk: 0, Def: 17, SpA: 0, SpD: 17, Spe: 0 };
+        else statValues = { HP: 0, Atk: 0, Def: 0, SpA: 0, SpD: 0, Spe: 0 };
+      } else {
+        if (type === "atk") statValues = { HP: 4, Atk: 252, Def: 0, SpA: 0, SpD: 0, Spe: 252 };
+        else if (type === "spa") statValues = { HP: 4, Atk: 0, Def: 0, SpA: 252, SpD: 0, Spe: 252 };
+        else if (type === "bulk") statValues = { HP: 252, Atk: 0, Def: 132, SpA: 0, SpD: 124, Spe: 0 };
+        else statValues = { HP: 0, Atk: 0, Def: 0, SpA: 0, SpD: 0, Spe: 0 };
+      }
+      renderStatRows();
+      updatePreview();
+    }
+
+    function resolveSpeciesName(raw) {
+      const trimmed = normalizeEnName(raw);
+      if (!trimmed) return "Tyranitar";
+      return CN_SPECIES_MAP[trimmed] || trimmed;
+    }
+
+    function buildShowdownTextFromVisual() {
+      const sp = resolveSpeciesName(document.getElementById("speciesInput").value);
+      const form = document.getElementById("formInput").value.trim();
+      const gender = document.getElementById("genderSelect").value;
+      const item = normalizeEnName(document.getElementById("itemInput").value);
+      const ability = normalizeEnName(document.getElementById("abilityInput").value);
+      const level = Math.max(1, Math.min(100, parseInt(document.getElementById("levelInput").value, 10) || 100));
+      const shiny = document.getElementById("shinyCheck").checked;
+      const tera = document.getElementById("teraSelect").value;
+      const ball = document.getElementById("ballSelect").value;
+      const nature = document.getElementById("natureSelect").value;
+      const ivPreset = document.getElementById("ivPreset").value;
+
+      let head = form ? `${sp}-${form}` : sp;
+      if (gender === "F") head += " (F)";
+      else if (gender === "M") head += " (M)";
+      if (item) head += ` @ ${item}`;
+
+      const lines = [head];
+      if (ability) lines.push(`Ability: ${ability}`);
+      lines.push(`Level: ${level}`);
+      if (shiny) lines.push("Shiny: Yes");
+      if (ball) lines.push(`Ball: ${ball}`);
+      if (tera) lines.push(`Tera Type: ${tera}`);
+      if (nature) lines.push(`${nature} Nature`);
+
+      const nonZero = STAT_KEYS
+        .map(({ key }) => ({ key, val: statValues[key] || 0 }))
+        .filter(x => x.val > 0);
+      if (nonZero.length > 0) {
+        const prefix = statMode === "32" ? "Champions EVs: " : "EVs: ";
+        lines.push(prefix + nonZero.map(x => `${x.val} ${x.key}`).join(" / "));
+      }
+
+      if (ivPreset === "0ATK") lines.push("IVs: 0 Atk");
+      else if (ivPreset === "0SPA") lines.push("IVs: 0 SpA");
+      else if (ivPreset === "0SPE") lines.push("IVs: 0 Spe");
+      else if (ivPreset === "6V") lines.push("IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe");
+
+      ["move1", "move2", "move3", "move4"].forEach(id => {
+        const m = normalizeEnName(document.getElementById(id).value);
+        if (m) lines.push(`- ${m}`);
+      });
+
+      return lines.join("\n");
+    }
+
+    function updatePreview() {
+      document.getElementById("showdownPreview").textContent = buildShowdownTextFromVisual();
+    }
+
+    function syncVisualToRaw() {
+      document.getElementById("inputSet").value = buildShowdownTextFromVisual();
+    }
+
+    function switchMode(mode) {
+      activeTab = mode;
+      document.getElementById("tabVisual").classList.toggle("active", mode === "visual");
+      document.getElementById("tabRaw").classList.toggle("active", mode === "raw");
+      document.getElementById("tabVault").classList.toggle("active", mode === "vault");
+      document.getElementById("tabLan").classList.toggle("active", mode === "lan");
+      document.getElementById("visualPanel").classList.toggle("hidden", mode !== "visual");
+      document.getElementById("rawPanel").classList.toggle("hidden", mode !== "raw");
+      document.getElementById("vaultPanel").classList.toggle("hidden", mode !== "vault");
+      document.getElementById("lanPanel").classList.toggle("hidden", mode !== "lan");
+      document.getElementById("generateActionPanel").classList.toggle("hidden", mode === "vault" || mode === "lan");
+      if (mode === "lan") swshInit();
+      if (mode === "vault") {
+        loadVault(vaultOffset);
+      }
+      if (mode === "lan") {
+        refreshLanStatus();
+      } else {
+        if (swshState.timer) { clearInterval(swshState.timer); swshState.timer = null; }
+      }
+    }
+
+    // ===== 剑盾局域网传输（LAN-Play）=====
+    let lanTimer = null;
+
+    function toggleLanAuto(force) {
+      // 中继面板已折叠，自动刷新统一由 swshToggleAuto 负责
+      const want = typeof force === "boolean" ? force : document.getElementById("lanAutoRefresh").checked;
+      if (lanTimer) { clearInterval(lanTimer); lanTimer = null; }
+      if (want && activeTab === "lan" && document.getElementById("lanAutoRefresh")) {
+        lanTimer = setInterval(refreshLanStatus, 5000);
+      }
+    }
+
+    function applyLanPreset() {
+      const v = document.getElementById("lanPresetSelect").value;
+      if (v) document.getElementById("lanServerAddr").value = v;
+    }
+
+    function setLanState(running, statusText, imageReady) {
+      const dot = document.getElementById("lanStatusDot");
+      const txt = document.getElementById("lanStatusText");
+      if (running) {
+        dot.style.background = "#34d399";
+        dot.style.boxShadow = "0 0 8px #34d399";
+        txt.textContent = statusText || "传输中";
+        txt.style.color = "var(--green)";
+      } else {
+        dot.style.background = imageReady === false ? "#f87171" : "#64748b";
+        dot.style.boxShadow = "none";
+        txt.textContent = imageReady === false ? "镜像未构建" : (statusText || "未连接");
+        txt.style.color = "var(--muted)";
+      }
+      document.getElementById("lanStartBtn").disabled = running;
+      document.getElementById("lanStopBtn").disabled = !running;
+    }
+
+    async function refreshLanStatus() {
+      const logBox = document.getElementById("lanLogBox");
+      try {
+        const resp = await fetch("/api/lan/status");
+        const data = await resp.json();
+
+        const sel = document.getElementById("lanPresetSelect");
+        if (sel.options.length <= 1 && data.presets && data.presets.length) {
+          for (const p of data.presets) {
+            const opt = document.createElement("option");
+            opt.value = p.addr;
+            opt.textContent = p.label + "  (" + p.addr + ")";
+            sel.appendChild(opt);
+          }
+        }
+
+        if (data.serverAddr) {
+          const addrInput = document.getElementById("lanServerAddr");
+          if (!addrInput.value) addrInput.value = data.serverAddr;
+          if (data.netIf) document.getElementById("lanNetIf").value = data.netIf;
+        }
+
+        setLanState(data.running, data.running ? "已连接 · " + (data.serverAddr || "") : (data.exists ? "已停止" : "未连接"), data.imageReady);
+
+        const logs = data.logs || [];
+        logBox.className = "preview-box";
+        const dnsFailed = logs.some(l => l.includes("getaddrinfo") || l.includes("Failed to parse and get ip address"));
+        if (dnsFailed) {
+          logBox.className = "preview-box error";
+          logBox.textContent = "⚠️ 中继域名解析失败，该服务器可能已下线。请换一个中继地址后重新启动。\n\n" + logs.join("\n");
+          setLanState(false, "中继不可达", data.imageReady);
+          return;
+        }
+        logBox.textContent = logs.length ? logs.join("\n") : (data.imageReady === false
+          ? "传输镜像尚未构建。请先在树莓派执行：\ndocker compose --profile lan build lan-play-client"
+          : "暂无日志。点击「启动传输」后这里会显示实时输出。");
+      } catch (e) {
+        logBox.className = "preview-box";
+        logBox.textContent = "❌ 状态获取失败：" + e.message;
+      }
+    }
+
+    async function startLan() {
+      const serverAddr = document.getElementById("lanServerAddr").value.trim();
+      const netIf = document.getElementById("lanNetIf").value.trim();
+      const logBox = document.getElementById("lanLogBox");
+      if (!serverAddr) { logBox.textContent = "❌ 请先选择或输入中继服务器地址"; return; }
+
+      logBox.textContent = "正在启动 LAN-Play 传输，连接 " + serverAddr + " ...";
+      try {
+        const resp = await fetch("/api/lan/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ serverAddr, netIf })
+        });
+        const data = await resp.json();
+        logBox.textContent = (data.success ? "✅ " : "❌ ") + data.message;
+        setTimeout(refreshLanStatus, 1200);
+      } catch (e) {
+        logBox.textContent = "❌ 启动失败：" + e.message;
+      }
+    }
+
+    async function stopLan() {
+      const logBox = document.getElementById("lanLogBox");
+      logBox.textContent = "正在断开 LAN-Play 传输...";
+      try {
+        const resp = await fetch("/api/lan/stop", { method: "POST" });
+        const data = await resp.json();
+        logBox.textContent = (data.success ? "✅ " : "❌ ") + data.message;
+        setTimeout(refreshLanStatus, 800);
+      } catch (e) {
+        logBox.textContent = "❌ 断开失败：" + e.message;
+      }
+    }
+
+    let vaultOffset = 0;
+    const vaultPageSize = 50;
+    let vaultLastMatched = 0;
+
+    async function loadVault(offset = 0) {
+      vaultOffset = Math.max(0, offset);
+      const q = document.getElementById("vQInput").value.trim();
+      const gen = document.getElementById("vGenSelect").value;
+      const ball = document.getElementById("vBallInput").value.trim();
+      const shiny = document.getElementById("vShinySelect").value;
+
+      const params = new URLSearchParams({ limit: vaultPageSize, offset: vaultOffset });
+      if (q) params.set("q", q);
+      if (gen) params.set("gen", gen);
+      if (ball) params.set("ball", ball);
+      if (shiny !== "") params.set("shiny", shiny);
+
+      const tbody = document.getElementById("vaultTbody");
+      try {
+        const res = await fetch("/api/vault?" + params.toString());
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        vaultLastMatched = data.totalMatched || 0;
+
+        document.getElementById("vaultBrowseSummary").textContent =
+          `库内总文件：${data.totalVaultFiles} | 当前筛选匹配：${vaultLastMatched}`;
+
+        const startIdx = vaultLastMatched === 0 ? 0 : vaultOffset + 1;
+        const endIdx = Math.min(vaultOffset + (data.items?.length || 0), vaultLastMatched);
+        document.getElementById("vaultPageInfo").textContent = `显示 ${startIdx} - ${endIdx} / ${vaultLastMatched}`;
+
+        tbody.innerHTML = "";
+        for (const item of (data.items || [])) {
+          const tr = document.createElement("tr");
+          const earthTag = item.hasEarthRibbon ? ' <span class="tag-pill earth">地球奖章</span>' : "";
+          const ballDisplay = item.ballZh || item.ball;
+          const originDisplay = item.originGameZh || item.originGame;
+          tr.innerHTML = `
+            <td>${item.species ? "#" + String(item.species).padStart(4, "0") : "-"}</td>
+            <td><strong>${item.speciesName}</strong>${item.parseError ? ' <span class="tag-pill err">解析异常</span>' : ""}</td>
+            <td>${item.gen ? "第 " + item.gen + " 世代" : "-"}</td>
+            <td>${originDisplay} · 第${item.originGen || "?"}代</td>
+            <td><span class="tag-pill">${ballDisplay}</span></td>
+            <td>${item.isShiny ? '<span class="tag-pill shiny">★ 闪光</span>' : "非闪"}</td>
+            <td>${item.ribbonsCount} 枚${earthTag}</td>
+            <td style="color:var(--muted);font-size:0.76rem;">${item.fileName}</td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="chip btn-dl">下载</button>
+              <button type="button" class="chip btn-regen">重铸</button>
+            </td>
+          `;
+          tr.querySelector(".btn-dl").addEventListener("click", () => downloadVaultFile(item.fileName));
+          tr.querySelector(".btn-regen").addEventListener("click", () => regenFromRow(item.speciesNameEn || item.speciesName, !!item.isShiny));
+          tbody.appendChild(tr);
+        }
+      } catch (err) {
+        document.getElementById("vaultBrowseSummary").textContent = "❌ 加载母版库失败：" + (err?.message || err);
+        tbody.innerHTML = "";
+      }
+    }
+
+    function resetVaultFilters() {
+      document.getElementById("vQInput").value = "";
+      document.getElementById("vGenSelect").value = "";
+      document.getElementById("vBallInput").value = "";
+      document.getElementById("vShinySelect").value = "";
+      loadVault(0);
+    }
+
+    function downloadVaultFile(fileName) {
+      window.location.href = "/api/vault/file/" + encodeURIComponent(fileName);
+    }
+
+    function downloadVaultZip() {
+      const q = document.getElementById("vQInput").value.trim();
+      const gen = document.getElementById("vGenSelect").value;
+      const ball = document.getElementById("vBallInput").value.trim();
+      const shiny = document.getElementById("vShinySelect").value;
+      const params = new URLSearchParams();
+      if (q) params.set("q", q);
+      if (gen) params.set("gen", gen);
+      if (ball) params.set("ball", ball);
+      if (shiny !== "") params.set("shiny", shiny);
+      const qs = params.toString();
+      window.location.href = "/api/vault/download-zip" + (qs ? "?" + qs : "");
+    }
+
+    function vaultPrevPage() { loadVault(Math.max(0, vaultOffset - vaultPageSize)); }
+    function vaultNextPage() { if (vaultOffset + vaultPageSize < vaultLastMatched) loadVault(vaultOffset + vaultPageSize); }
+
+    function normalizeEnName(val) {
+      if (!val) return "";
+      const s = String(val).trim();
+      const m = s.match(/\(([^()]+)\)\s*$/);
+      return m ? m[1].trim() : s;
+    }
+
+    (function bindZhInputs() {
+      const ids = ["move1", "move2", "move3", "move4", "abilityInput", "itemInput", "regenBall"];
+      window.addEventListener("DOMContentLoaded", () => {
+        for (const id of ids) {
+          const el = document.getElementById(id);
+          if (!el) continue;
+          const normalizeField = () => {
+            const clean = normalizeEnName(el.value);
+            if (clean && clean !== el.value) {
+              el.value = clean;
+              if (id !== "regenBall" && typeof updatePreview === "function") updatePreview();
+            }
+          };
+          el.addEventListener("change", normalizeField);
+          el.addEventListener("input", normalizeField);
+        }
+      });
+    })();
+
+    let isRegenBusy = false;
+
+    async function regenFromRow(speciesName, isShiny) {
+      if (isRegenBusy) return;
+      const spEl = document.getElementById("regenSpecies");
+      const ballEl = document.getElementById("regenBall");
+      const shinyEl = document.getElementById("regenShiny");
+      if (spEl) spEl.value = normalizeEnName(speciesName);
+      if (ballEl) ballEl.value = "";
+      if (shinyEl) shinyEl.value = isShiny ? "true" : "false";
+      await quickRegen();
+    }
+
+    async function quickRegen() {
+      if (isRegenBusy) return;
+      const rawSpecies = document.getElementById("regenSpecies")?.value.trim() || "";
+      const species = normalizeEnName(rawSpecies);
+      const ball = normalizeEnName(document.getElementById("regenBall")?.value.trim() || "");
+      const shinyRaw = document.getElementById("regenShiny")?.value || "";
+      const out = document.getElementById("vaultActionOutput");
+      if (!species) {
+        if (out) {
+          out.className = "log-box error";
+          out.textContent = "⚠️ 请先填写或选择要重铸的宝可梦名称（支持中文或英文）。";
+        }
+        return;
+      }
+
+      isRegenBusy = true;
+      if (out) {
+        out.className = "log-box";
+        out.textContent = `⏳ 正在重铸并更新母版：${species}...`;
+        out.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      try {
+        const payload = { showdown: species };
+        if (ball) payload.ball = ball;
+        if (shinyRaw === "true") payload.shiny = true;
+        if (shinyRaw === "false") payload.shiny = false;
+
+        const res = await fetch("/api/vault/regenerate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch {
+          throw new Error(`接口返回非 JSON（HTTP ${res.status}）：${text.slice(0, 200)}`);
+        }
+
+        if (!res.ok && data.success === undefined) {
+          data.success = false;
+        }
+
+        if (out) {
+          out.className = data.success ? "log-box" : "log-box error";
+          if (data.success) {
+            out.textContent =
+              `✅ 重铸成功：${data.speciesName} (#${String(data.species || 0).padStart(4, "0")})\n` +
+              `起源：${data.originGameZh || data.originGame || "未知"} (第${data.originGen || "?"}代) -> 容器 ${data.containerFormat || "-"}\n` +
+              `球种：${data.ballZh || data.ball || "默认"} | 闪光：${data.isShiny ? "★ 闪光" : "非闪"} | 奖章：${data.ribbonsCount ?? 0} 枚${data.hasEarthRibbon ? "（含地球奖章）" : ""}\n` +
+              `合法性：${data.legality || "已校验"} | 文件名：${data.fileName || "-"}`;
+          } else {
+            out.textContent = "❌ 重铸失败：" + (data.error || JSON.stringify(data));
+          }
+          out.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+
+        await loadVault(typeof vaultOffset === "number" ? vaultOffset : 0);
+        refreshVault();
+      } catch (err) {
+        if (out) {
+          out.className = "log-box error";
+          out.textContent = "❌ 重铸请求异常：" + (err && err.message ? err.message : String(err));
+          out.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      } finally {
+        isRegenBusy = false;
+      }
+    }
+
+    async function runAudit() {
+      if (isRegenBusy) return;
+      const out = document.getElementById("vaultActionOutput");
+      isRegenBusy = true;
+      out.className = "log-box";
+      out.textContent = "🧪 正在运行 45 项全链路批量回归校验 (/api/audit)...";
+      out.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      try {
+        const res = await fetch("/api/audit", { method: "POST" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        out.className = data.failed === 0 ? "log-box" : "log-box error";
+        out.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        out.className = "log-box error";
+        out.textContent = "❌ 批量回归校验异常：" + (err?.message || err);
+      } finally {
+        isRegenBusy = false;
+        out.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+
+    const AI_PROMPT_TEXT = `你现在是「PKHeX 全世代极品收藏翻译官」。请将我发送的队伍截图或中文组队需求，精准输出为可直接粘贴导入的纯标准 Showdown 文本：
+
+严格规范：
+1. 绝对零废话：不要寒暄、不要解释、不要加 \`\`\` 代码块外壳，直接输出纯文本；多只宝可梦之间用【一个空行】分隔。
+2. 全部使用官方英文标准名称（物种名、道具、特性、太晶属性、4 个招式以 "- " 开头），且每只必须独立写明英文性格行，格式严格为 "<英文性格> Nature"（如 "Timid Nature" 或 "Careful Nature"，勿省略，勿写成 "Nature: ..."）。
+3. 保留《宝可梦 冠军》32 制点数与 Mega 进化石原样（如 "Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe" 与 "@ Gengarite"），后端会自动换算并兼容。
+4. 可选在每只顶部附加注释指定容器与策略（默认可省略，由后端自动路由 PK8 -> PK7 -> PK9 与 HighestHonor）：
+   // Game: AUTO   (可选 AUTO / PK8 / PK7 / PK9)
+   // Mode: HighestHonor   (可选 HighestHonor / ForceShiny)
+5. 若未明确指定等级/闪光，默认补全 Level: 100 与 Shiny: Yes。`;
+
+    async function copyAiPrompt() {
+      const log = document.getElementById("statusLog");
+      let copied = false;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(AI_PROMPT_TEXT);
+          copied = true;
+        }
+      } catch (_) {}
+
+      if (!copied) {
+        const ta = document.createElement("textarea");
+        ta.value = AI_PROMPT_TEXT;
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        try { copied = document.execCommand("copy"); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+
+      log.className = "log-box";
+      log.textContent = (copied
+        ? "✅ 已复制「AI 识图 / 组队提示词」到剪贴板！直接发给 Gemini（附带队伍截图或中文描述），再将结果贴回「Showdown 纯文本 / 整队批量导入」即可：\n\n"
+        : "ℹ️ 当前浏览器拦截自动剪贴板，请手动复制下方提示词：\n\n") + AI_PROMPT_TEXT;
+    }
+
+    function importTxtFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const content = String(e.target.result || "").trim();
+        document.getElementById("inputSet").value = content;
+        switchMode("raw");
+        const blocks = content.split(/\r?\n\s*\r?\n/).filter(b => b.trim().length > 0).length;
+        const log = document.getElementById("statusLog");
+        log.className = "log-box";
+        log.textContent = `📂 已导入文件「${file.name}」，共识别到 ${blocks} 只宝可梦配置。点击「🚀 一键生成整队」即可批量出货！`;
+      };
+      reader.readAsText(file, "utf-8");
+      event.target.value = "";
+    }
+
+    async function refreshVault() {
+      try {
+        const resp = await fetch("/api/templates");
+        const data = await resp.json();
+        document.getElementById("vaultInfo").textContent =
+          `📦 母版库已收录：${data.vaultCount} 个物种母版 | 后台预热状态：${data.prebuild.status}`;
+      } catch (e) {
+        document.getElementById("vaultInfo").textContent = "📦 母版库状态读取失败";
+      }
+    }
+
+    async function startPrebuild() {
+      const log = document.getElementById("statusLog");
+      try {
+        const honorMode = activeTab === "visual"
+          ? document.getElementById("honorMode").value
+          : document.getElementById("rawHonorMode").value;
+        const resp = await fetch("/api/templates/prebuild", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ startSpecies: 1, endSpecies: 1025, honorMode })
+        });
+        const data = await resp.json();
+        log.className = "log-box";
+        log.textContent = "⚙️ 后台全图鉴预生成已启动：" + JSON.stringify(data);
+        refreshVault();
+      } catch (e) {
+        log.className = "log-box error";
+        log.textContent = "❌ 启动预生成失败：" + e.message;
+      }
+    }
+
+    // ================= 第 4 栏：剑盾局域网直连交换（swsh-lan） =================
+    const swshState = {
+      queue: [],        // [{ name, label, no }]
+      index: 0,
+      running: false,
+      timer: null,
+      lastLog: "",
+    };
+
+    // 从生成结果里抽出物种编号与中文名（"0006_Charizard_Gen3_..._Shiny.pk8"）
+    function parsePk8Name(fileName) {
+      const base = String(fileName || "").replace(/\.pk8$/i, "");
+      const m = base.match(/^(\d{1,4})_(.+?)(?:_(Gen\d|PK\d)|$)/);
+      const no = m ? parseInt(m[1], 10) : 0;
+      let label = m ? m[2] : base;
+      label = label.replace(/_Shiny$/i, "").replace(/_/g, " ");
+      const shiny = /shiny/i.test(base);
+      return { no, label, shiny, name: fileName };
+    }
+
+    function swshRenderQueue() {
+      const list = document.getElementById("swshQueueList");
+      const summary = document.getElementById("swshQueueSummary");
+      if (!list) return;
+
+      if (!swshState.queue.length) {
+        list.innerHTML = '<span style="color:var(--muted);">还没有精灵。请到「📝 Showdown 纯文本 / 整队批量导入」生成整队，然后点那里的「📤 发送到第 4 栏」。</span>';
+        summary.textContent = "队列为空";
+        return;
+      }
+
+      const cur = swshState.index;
+      summary.textContent = `共 ${swshState.queue.length} 只，当前第 ${cur + 1} 只${swshState.running ? "（正在提供）" : ""}`;
+
+      list.innerHTML = swshState.queue.map((item, i) => {
+        const isCur = i === cur;
+        const bg = isCur ? "rgba(52,211,153,0.18)" : "transparent";
+        const border = isCur ? "1px solid var(--green)" : "1px solid transparent";
+        const badge = isCur
+          ? '<span style="color:var(--green);font-weight:700;margin-left:6px;">▶ 当前</span>'
+          : "";
+        return `<div onclick="swshSelect(${i})" style="display:flex;align-items:center;gap:10px;padding:6px 8px;margin-bottom:4px;border-radius:6px;background:${bg};border:${border};cursor:pointer;">
+          <span style="color:var(--muted);font-family:ui-monospace,monospace;min-width:28px;">#${i + 1}</span>
+          <span style="font-weight:700;min-width:52px;">No.${item.no}</span>
+          <span style="flex:1;">${item.label}${item.shiny ? " ✨" : ""}${badge}</span>
+          <span style="color:var(--muted);font-size:0.78rem;font-family:ui-monospace,monospace;">${item.name}</span>
+        </div>`;
+      }).join("");
+    }
+
+    function swshSelect(i) {
+      if (i < 0 || i >= swshState.queue.length) return;
+      swshState.index = i;
+      swshRenderQueue();
+      swshPushQueue();
+      if (swshState.running) {
+        swshNext(false);   // 重启服务，让新的第一只生效
+      }
+    }
+
+    function swshSetQueue(files, index) {
+      swshState.queue = (files || []).map(parsePk8Name);
+      swshState.index = Math.max(0, Math.min(index || 0, swshState.queue.length - 1));
+      swshRenderQueue();
+    }
+
+    async function swshPushQueue() {
+      try {
+        const resp = await fetch("/api/swsh/queue", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ files: swshState.queue.map(q => q.name), index: swshState.index })
+        });
+        return await resp.json();
+      } catch (e) {
+        return { success: false, message: e.message };
+      }
+    }
+
+    // 「发送到第 4 栏」入口
+    async function sendToLanTab(fileNames) {
+      const names = (fileNames || []).filter(n => /\.pk8$/i.test(n));
+      if (!names.length) {
+        alert("这次没有生成 .pk8（可能是 pk7/pk9 容器）。请把「导出容器」改为「剑盾容器 (.pk8)」再生成。");
+        return;
+      }
+      swshSetQueue(names, 0);
+      await swshPushQueue();
+      switchMode("lan");
+      swshReloadFiles(false);
+      swshRefresh();
+    }
+
+    async function swshReloadFiles(merge) {
+      try {
+        const resp = await fetch("/api/swsh/files");
+        const data = await resp.json();
+        const files = (data.files || []).map(f => f.name);
+        const pk8 = files.filter(n => /\.pk8$/i.test(n));
+        if (!pk8.length) {
+          if (!merge) swshLog("（导出目录里还没有 .pk8，先生成一队吧）");
+          return;
+        }
+        if (!swshState.queue.length) {
+          swshSetQueue(pk8.slice(0, 12), 0);
+          await swshPushQueue();
+          swshLog(`已从导出目录载入 ${Math.min(pk8.length, 12)} 只到队列`);
+        } else {
+          swshLog(`导出目录现有 ${pk8.length} 个 .pk8（队列保持不变）`);
+        }
+      } catch (e) {
+        swshLog("扫描导出目录失败：" + e.message);
+      }
+    }
+
+    function swshLog(line) {
+      const box = document.getElementById("swshLogBox");
+      if (!box) return;
+      box.className = "log-box";
+      box.textContent = line;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function swshSetState(running, text, available) {
+      swshState.running = !!running;
+      const dot = document.getElementById("swshStatusDot");
+      const label = document.getElementById("swshStatusText");
+      if (dot) dot.style.background = !available ? "#64748b" : (running ? "var(--green)" : "#f59e0b");
+      if (label) label.textContent = text;
+      const un = document.getElementById("swshUnavailable");
+      if (un) {
+        un.classList.toggle("hidden", available !== false);
+        if (available === false) {
+          un.textContent = "⚠️ swsh-lan 服务未运行。在树莓派项目目录执行一次即可（幂等，可重复运行）：\n" +
+            "bash scripts/setup_swsh_lan.sh\n" +
+            "脚本会自动建目录、构建镜像、用 docker compose 拉起并做健康检查。";
+        }
+      }
+      swshRenderQueue();
+    }
+
+    // 把探测结果写进输入框：默认留空交给后端自动探测，只有用户点按钮或探测到明显变化时才填值
+    function swshApplyDetectedIp(info, opts) {
+      const hint = document.getElementById("swshIpHint");
+      const field = document.getElementById("swshOurIp");
+      if (!hint) return;
+      if (!info || !info.ip) {
+        hint.textContent = "⚠️ 没探测到局域网 IP：请确认已连上路由器，或手动填写";
+        hint.style.color = "var(--red, #ef4444)";
+        return;
+      }
+      const others = (info.candidates || []).filter(c => c.ip !== info.ip && !c.virtualNic && c.up);
+      const extra = others.length ? `；另有 ${others.map(c => `${c.iface}=${c.ip}`).join("、")}` : "";
+      hint.textContent = `本机当前 IP：${info.ip}（网卡 ${info.iface}，来源 ${info.source}）${extra}`;
+      hint.style.color = "var(--muted)";
+      const shouldFill = (opts && opts.force) || (field && !field.value);
+      if (shouldFill && field) field.value = info.ip;
+    }
+
+    // 「自动获取本机 IP」按钮：强制刷新探测并填入输入框
+    async function swshAutoFillIp() {
+      try {
+        const resp = await fetch("/api/swsh/netinfo?refresh=true");
+        const info = await resp.json();
+        swshApplyDetectedIp(info, { force: true });
+        swshLog(info.ip ? `🎯 已获取本机 IP：${info.ip}（${info.iface}）` : "❌ 没探测到局域网 IP，请手动填写");
+      } catch (e) {
+        swshLog("获取本机 IP 失败：" + e.message);
+      }
+    }
+
+    function swshEsc(str) {
+      return String(str ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[c]);
+    }
+
+    function swshFmtDuration(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+    }
+
+    function swshRenderReceived(items) {
+      const list = document.getElementById("swshReceivedList");
+      const summary = document.getElementById("swshReceivedSummary");
+      if (!list || !summary) return;
+      if (!items || !items.length) {
+        summary.textContent = "暂未收到";
+        list.innerHTML = '<span style="color:var(--muted);">尚未收到来自 Switch 的精灵。完成一次局域网交换后，对方交换过来的 .pk8 会自动保存在此并展示明细。</span>';
+        return;
+      }
+      summary.textContent = `共收到 ${items.length} 只`;
+      list.innerHTML = items.map((item, idx) => {
+        const genderTag = item.gender === 1 ? "♀" : (item.gender === 0 ? "♂" : "");
+        const shinyTag = item.isShiny ? " ✨闪光" : "";
+        const title = item.parseError
+          ? swshEsc(item.fileName)
+          : `No.${item.species} ${swshEsc(item.speciesName)} (${swshEsc(item.speciesNameEn)}) ${genderTag}${shinyTag}`;
+        const meta = item.parseError
+          ? `无法解析结构 · ${item.sizeBytes || 0} B`
+          : `Lv.${item.level} · ${swshEsc(item.ballZh)} · 性格:${swshEsc(item.nature)} · OT:${swshEsc(item.ot)} (${swshEsc(item.tid)})`;
+        const ts = item.receivedAt ? new Date(item.receivedAt).toLocaleString() : "";
+        return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 8px;margin-bottom:4px;border-radius:6px;background:rgba(15,23,42,0.55);border:1px solid var(--border);flex-wrap:wrap;">
+          <div style="display:flex;flex-direction:column;gap:2px;min-width:220px;flex:1;">
+            <div style="font-weight:600;color:var(--text);font-size:0.86rem;">
+              <span style="color:var(--muted);font-family:ui-monospace,monospace;margin-right:6px;">#${idx + 1}</span>${title}
+            </div>
+            <div style="font-size:0.78rem;color:var(--muted);">${meta}${ts ? ` · ${swshEsc(ts)}` : ""}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="color:var(--muted);font-size:0.76rem;font-family:ui-monospace,monospace;">${swshEsc(item.fileName)}</span>
+            <a class="chip" href="/api/swsh/received/${encodeURIComponent(item.fileName)}" style="text-decoration:none;color:var(--text);padding:4px 9px;font-size:0.76rem;">⬇ 下载</a>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    async function swshRefreshReceived() {
+      try {
+        const resp = await fetch("/api/swsh/received/list");
+        if (!resp.ok) return;
+        const data = await resp.json();
+        swshRenderReceived(data.items || []);
+      } catch (e) { /* 静默忽略轮询异常 */ }
+    }
+
+    async function swshRefresh() {
+      swshRefreshReceived();
+      try {
+        const resp = await fetch("/api/swsh/status");
+        const data = await resp.json();
+        if (data.detectedIp !== undefined) {
+          swshApplyDetectedIp({ ip: data.detectedIp, iface: data.detectedIface, source: data.detectedSource });
+        }
+        if (!data.available) {
+          swshSetState(false, "服务未运行", false);
+          return;
+        }
+        const d = data.data || {};
+        if (Array.isArray(d.queue) && d.queue.length) {
+          // 服务端队列为准，但保留本地显示顺序
+          const remote = d.queue;
+          if (remote.join("|") !== swshState.queue.map(q => q.name).join("|")) {
+            swshSetQueue(remote, d.index || 0);
+          } else {
+            swshState.index = d.index || 0;
+          }
+        }
+        const idleSelect = document.getElementById("swshIdleSeconds");
+        if (idleSelect && d.idleSeconds !== undefined && !d.running) {
+          const valStr = String(d.idleSeconds);
+          if ([...idleSelect.options].some(o => o.value === valStr)) {
+            idleSelect.value = valStr;
+          }
+        }
+        let statusText;
+        if (d.running) {
+          if ((d.activeConnections || 0) > 0) {
+            statusText = `运行中（已连接 ${(d.activePeers || []).join(", ")} · 第 ${(d.index || 0) + 1} 只）`;
+          } else if (d.idleRemainingSeconds != null) {
+            statusText = `运行中（第 ${(d.index || 0) + 1} 只 · 闲置 ${swshFmtDuration(d.idleElapsedSeconds)} / ${swshFmtDuration(d.idleSeconds)} 自动关闭）`;
+          } else {
+            statusText = `运行中（第 ${(d.index || 0) + 1} 只）`;
+          }
+        } else {
+          statusText = d.stopDetail || "已停止";
+        }
+        swshSetState(d.running, statusText, true);
+        // IP 变了（换 Wi-Fi / DHCP 续租）时提示用户重启会话
+        if (data.ipStale && data.hint) {
+          const hint = document.getElementById("swshIpHint");
+          if (hint) { hint.textContent = "⚠️ " + data.hint; hint.style.color = "#f59e0b"; }
+        }
+        const logs = (d.logs || []).join("\n");
+        if (logs && logs !== swshState.lastLog) {
+          swshState.lastLog = logs;
+          const box = document.getElementById("swshLogBox");
+          box.className = "log-box";
+          box.textContent = logs;
+          box.scrollTop = box.scrollHeight;
+          const failed = logs.includes("no console browsed") || logs.includes("Traceback");
+          if (failed && !d.running) box.className = "log-box error";
+        }
+      } catch (e) {
+        swshSetState(false, "无法连接后端", false);
+      }
+    }
+
+    async function swshStart() {
+      if (!swshState.queue.length) {
+        alert("队列为空：请先在「整队批量导入」里生成 .pk8 并点「发送到第 4 栏」。");
+        return;
+      }
+      // IP 留空时由后端自动探测，这里原样传空字符串
+      const ourIp = document.getElementById("swshOurIp").value.trim();
+      const playerName = document.getElementById("swshPlayerName").value.trim() || "PKHEX-ALM";
+      const idleSeconds = parseInt(document.getElementById("swshIdleSeconds")?.value ?? "600", 10);
+
+      swshLog("⏳ 正在把队列推送到交换服务...");
+      const q = await swshPushQueue();
+      if (!q.success) {
+        swshSetState(false, "服务未运行", false);
+        return;
+      }
+
+      swshLog(ourIp
+        ? `⏳ 正在启动交换服务（使用指定 IP ${ourIp}）...`
+        : "⏳ 正在启动交换服务（自动探测本机局域网 IP）...");
+      const resp = await fetch("/api/swsh/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ourIp, playerName, idleSeconds: Number.isNaN(idleSeconds) ? 600 : idleSeconds })
+      });
+      const data = await resp.json();
+      if (!data.available) {
+        swshSetState(false, "服务未运行", false);
+        return;
+      }
+      if (!data.success) {
+        swshLog("❌ " + (data.message || "启动失败"));
+        return;
+      }
+      if (data.usedIp) {
+        const field = document.getElementById("swshOurIp");
+        if (field && !field.value) field.value = data.usedIp;
+        swshLog(`✅ 已用 ${data.usedIp} 启动（${data.ipSource === "manual" ? "手动指定" : "自动探测"}）`);
+      }
+      swshSetState(true, "运行中", true);
+      setTimeout(swshRefresh, 2000);
+      setTimeout(swshRefresh, 5500);
+    }
+
+    async function swshStop() {
+      try {
+        const resp = await fetch("/api/swsh/stop", { method: "POST" });
+        const data = await resp.json();
+        if (!data.available) {
+          swshSetState(false, "服务未运行", false);
+          return;
+        }
+        const d = data.data || {};
+        const msg = d.message || "已手动停止";
+        swshSetState(false, msg, true);
+        await swshRefresh();
+      } catch (e) {
+        swshSetState(false, "手动停止请求失败", false);
+      }
+    }
+
+    async function swshNext(restart = true) {
+      const resp = await fetch("/api/swsh/next", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ restart: !!restart })
+      });
+      const data = await resp.json();
+      const d = data.data || {};
+      if (!data.available) { swshSetState(false, "服务未运行", false); return; }
+      if (!d.success) { swshLog("❌ " + (d.message || "切换失败")); return; }
+      swshState.index = d.index || 0;
+      swshRenderQueue();
+      swshSetState(d.running, d.running ? `运行中（第 ${(d.index || 0) + 1} 只）` : "已停止", true);
+      setTimeout(swshRefresh, 2500);
+    }
+
+    function swshToggleAuto() {
+      const on = document.getElementById("swshAutoRefresh").checked;
+      if (swshState.timer) { clearInterval(swshState.timer); swshState.timer = null; }
+      if (on) swshState.timer = setInterval(swshRefresh, 3000);
+    }
+
+    async function swshInit() {
+      // IP 输入框保持留空 = 交给后端自动探测；只有探测不到时才提示手动填
+      try {
+        const resp = await fetch("/api/swsh/netinfo");
+        swshApplyDetectedIp(await resp.json());
+      } catch (e) { /* 探测失败不影响其它功能 */ }
+      await swshReloadFiles(false);
+      swshRefresh();
+      swshToggleAuto();
+    }
+
+    async function generatePk(opts) {
+      const toLan = !!(opts && opts.toLan);
+      const log = document.getElementById("statusLog");
+      const text = activeTab === "visual"
+        ? buildShowdownTextFromVisual()
+        : document.getElementById("inputSet").value;
+      const honorMode = activeTab === "visual"
+        ? document.getElementById("honorMode").value
+        : document.getElementById("rawHonorMode").value;
+      const forceContainer = (activeTab === "visual"
+        ? document.getElementById("forceContainer").value
+        : document.getElementById("rawForceContainer").value) || null;
+      const targetTrainerName = document.getElementById("targetTrainerName").value.trim() || null;
+      const targetLanguage = document.getElementById("targetLanguage").value || null;
+
+      log.className = "log-box";
+      log.textContent = "⏳ 正在匹配全图鉴母版、重铸全新合法 PID/EC/TID/SID 并注入配招...";
+
+      try {
+        const resp = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, forceContainer, honorMode, targetTrainerName, targetLanguage, defaultShiny: activeTab === "raw" ? document.getElementById("rawDefaultShiny").checked : null })
+        });
+
+        if (!resp.ok) {
+          const err = await resp.json();
+          log.className = "log-box error";
+          log.textContent = "❌ " + (err.error || "生成失败");
+          return;
+        }
+
+        const summaryHeader = resp.headers.get("X-Pk-Summary");
+        const summary = summaryHeader ? decodeURIComponent(summaryHeader) : "生成成功！";
+
+        const disposition = resp.headers.get("Content-Disposition") || "";
+        const match = disposition.match(/filename="?([^"]+)"?/);
+        const fileName = match ? match[1] : "collector_pokemon.pk8";
+
+        const blob = await resp.blob();
+        if (!toLan) {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          a.click();
+          URL.revokeObjectURL(url);
+        }
+
+        const summaryLines = summary.split("\n").filter(l => l.trim().length > 0);
+        const formatted = summaryLines.map((line, idx) => `[${idx + 1}] ${line}`).join("\n");
+
+        log.className = "log-box";
+        log.textContent = (toLan
+          ? `✅ 已生成 ${summaryLines.length} 只并发送到第 4 栏（队列已就绪，可直接启动交换）：\n`
+          : `✅ 已生成并触发下载（${fileName}，共 ${summaryLines.length} 只，均已落盘 exports）：\n`) + formatted;
+        refreshVault();
+
+        if (toLan) {
+          // 从战报里抽出真实落盘文件名
+          const names = summaryLines.map(l => l.split("|")[0].trim()).filter(n => /\.pk8$/i.test(n));
+          await sendToLanTab(names);
+        }
+      } catch (e) {
+        log.className = "log-box error";
+        log.textContent = "❌ 请求异常：" + e.message;
+      }
+    }
+
+    async function runSelfTest() {
+      const log = document.getElementById("statusLog");
+      log.className = "log-box";
+      log.textContent = "🧪 正在运行全部 7 项端到端合法性与防克隆自检...";
+
+      try {
+        const resp = await fetch("/api/selftest");
+        const data = await resp.json();
+        log.className = data.allPassed ? "log-box" : "log-box error";
+        log.textContent = JSON.stringify(data, null, 2);
+        refreshVault();
+      } catch (e) {
+        log.className = "log-box error";
+        log.textContent = "❌ 自检异常：" + e.message;
+      }
+    }
+
+    function saveTargetProfile() {
+      try {
+        localStorage.setItem("pk_ht_name", document.getElementById("targetTrainerName").value);
+        localStorage.setItem("pk_ht_lang", document.getElementById("targetLanguage").value);
+      } catch (_) {}
+    }
+
+    function loadTargetProfile() {
+      try {
+        const n = localStorage.getItem("pk_ht_name");
+        const l = localStorage.getItem("pk_ht_lang");
+        if (n !== null) document.getElementById("targetTrainerName").value = n;
+        if (l) document.getElementById("targetLanguage").value = l;
+      } catch (_) {}
+    }
+
+    initControls();
+    loadTargetProfile();
+    refreshVault();
+  </script>
+</body>
+</html>

@@ -125,6 +125,7 @@ public static class MasterTemplateVault
 
                 Index[key] = meta;
                 PersistIndexLocked();
+                VaultBrowseIndex.Upsert(clone, fileName);
             }
         }
         catch
@@ -144,6 +145,7 @@ public static class MasterTemplateVault
                 if (File.Exists(binPath))
                     File.Delete(binPath);
                 PersistIndexLocked();
+                VaultBrowseIndex.Remove(removed.FileName);
             }
         }
     }

@@ -1,0 +1,5920 @@
+{
+  "items": {
+    "1": {
+      "species": 1,
+      "name": "Bulbasaur",
+      "status": "existing-shiny"
+    },
+    "2": {
+      "species": 2,
+      "name": "Ivysaur",
+      "status": "existing-shiny"
+    },
+    "3": {
+      "species": 3,
+      "name": "Venusaur",
+      "status": "existing-shiny"
+    },
+    "4": {
+      "species": 4,
+      "name": "Charmander",
+      "status": "existing-shiny"
+    },
+    "5": {
+      "species": 5,
+      "name": "Charmeleon",
+      "status": "existing-shiny"
+    },
+    "6": {
+      "species": 6,
+      "name": "Charizard",
+      "status": "existing-shiny"
+    },
+    "7": {
+      "species": 7,
+      "name": "Squirtle",
+      "status": "existing-shiny"
+    },
+    "8": {
+      "species": 8,
+      "name": "Wartortle",
+      "status": "existing-shiny"
+    },
+    "9": {
+      "species": 9,
+      "name": "Blastoise",
+      "status": "existing-shiny"
+    },
+    "10": {
+      "species": 10,
+      "name": "Caterpie",
+      "status": "existing-shiny"
+    },
+    "11": {
+      "species": 11,
+      "name": "Metapod",
+      "status": "existing-shiny"
+    },
+    "13": {
+      "species": 13,
+      "name": "Weedle",
+      "status": "existing-shiny"
+    },
+    "14": {
+      "species": 14,
+      "name": "Kakuna",
+      "status": "existing-shiny"
+    },
+    "16": {
+      "species": 16,
+      "name": "Pidgey",
+      "status": "existing-shiny"
+    },
+    "19": {
+      "species": 19,
+      "name": "Rattata",
+      "status": "existing-shiny"
+    },
+    "23": {
+      "species": 23,
+      "name": "Ekans",
+      "status": "existing-shiny"
+    },
+    "25": {
+      "species": 25,
+      "name": "Pikachu",
+      "status": "existing-shiny"
+    },
+    "26": {
+      "species": 26,
+      "name": "Raichu",
+      "status": "existing-shiny"
+    },
+    "27": {
+      "species": 27,
+      "name": "Sandshrew",
+      "status": "existing-shiny"
+    },
+    "28": {
+      "species": 28,
+      "name": "Sandslash",
+      "status": "existing-shiny"
+    },
+    "29": {
+      "species": 29,
+      "name": "Nidoran♀",
+      "status": "existing-shiny"
+    },
+    "30": {
+      "species": 30,
+      "name": "Nidorina",
+      "status": "existing-shiny"
+    },
+    "31": {
+      "species": 31,
+      "name": "Nidoqueen",
+      "status": "existing-shiny"
+    },
+    "32": {
+      "species": 32,
+      "name": "Nidoran♂",
+      "status": "existing-shiny"
+    },
+    "33": {
+      "species": 33,
+      "name": "Nidorino",
+      "status": "existing-shiny"
+    },
+    "34": {
+      "species": 34,
+      "name": "Nidoking",
+      "status": "existing-shiny"
+    },
+    "35": {
+      "species": 35,
+      "name": "Clefairy",
+      "status": "existing-shiny"
+    },
+    "36": {
+      "species": 36,
+      "name": "Clefable",
+      "status": "existing-shiny"
+    },
+    "39": {
+      "species": 39,
+      "name": "Jigglypuff",
+      "status": "existing-shiny"
+    },
+    "40": {
+      "species": 40,
+      "name": "Wigglytuff",
+      "status": "existing-shiny"
+    },
+    "41": {
+      "species": 41,
+      "name": "Zubat",
+      "status": "existing-shiny"
+    },
+    "42": {
+      "species": 42,
+      "name": "Golbat",
+      "status": "existing-shiny"
+    },
+    "43": {
+      "species": 43,
+      "name": "Oddish",
+      "status": "existing-shiny"
+    },
+    "44": {
+      "species": 44,
+      "name": "Gloom",
+      "status": "existing-shiny"
+    },
+    "45": {
+      "species": 45,
+      "name": "Vileplume",
+      "status": "existing-shiny"
+    },
+    "48": {
+      "species": 48,
+      "name": "Venonat",
+      "status": "existing-shiny"
+    },
+    "50": {
+      "species": 50,
+      "name": "Diglett",
+      "status": "existing-shiny"
+    },
+    "54": {
+      "species": 54,
+      "name": "Psyduck",
+      "status": "existing-shiny"
+    },
+    "56": {
+      "species": 56,
+      "name": "Mankey",
+      "status": "existing-shiny"
+    },
+    "60": {
+      "species": 60,
+      "name": "Poliwag",
+      "status": "existing-shiny"
+    },
+    "61": {
+      "species": 61,
+      "name": "Poliwhirl",
+      "status": "existing-shiny"
+    },
+    "63": {
+      "species": 63,
+      "name": "Abra",
+      "status": "existing-shiny"
+    },
+    "64": {
+      "species": 64,
+      "name": "Kadabra",
+      "status": "existing-shiny"
+    },
+    "65": {
+      "species": 65,
+      "name": "Alakazam",
+      "status": "existing-shiny"
+    },
+    "66": {
+      "species": 66,
+      "name": "Machop",
+      "status": "existing-shiny"
+    },
+    "67": {
+      "species": 67,
+      "name": "Machoke",
+      "status": "existing-shiny"
+    },
+    "68": {
+      "species": 68,
+      "name": "Machamp",
+      "status": "existing-shiny"
+    },
+    "69": {
+      "species": 69,
+      "name": "Bellsprout",
+      "status": "existing-shiny"
+    },
+    "72": {
+      "species": 72,
+      "name": "Tentacool",
+      "status": "existing-shiny"
+    },
+    "73": {
+      "species": 73,
+      "name": "Tentacruel",
+      "status": "existing-shiny"
+    },
+    "74": {
+      "species": 74,
+      "name": "Geodude",
+      "status": "existing-shiny"
+    },
+    "75": {
+      "species": 75,
+      "name": "Graveler",
+      "status": "existing-shiny"
+    },
+    "76": {
+      "species": 76,
+      "name": "Golem",
+      "status": "existing-shiny"
+    },
+    "77": {
+      "species": 77,
+      "name": "Ponyta",
+      "status": "existing-shiny"
+    },
+    "79": {
+      "species": 79,
+      "name": "Slowpoke",
+      "status": "existing-shiny"
+    },
+    "80": {
+      "species": 80,
+      "name": "Slowbro",
+      "status": "existing-shiny"
+    },
+    "81": {
+      "species": 81,
+      "name": "Magnemite",
+      "status": "existing-shiny"
+    },
+    "84": {
+      "species": 84,
+      "name": "Doduo",
+      "status": "existing-shiny"
+    },
+    "92": {
+      "species": 92,
+      "name": "Gastly",
+      "status": "existing-shiny"
+    },
+    "93": {
+      "species": 93,
+      "name": "Haunter",
+      "status": "existing-shiny"
+    },
+    "94": {
+      "species": 94,
+      "name": "Gengar",
+      "status": "existing-shiny"
+    },
+    "95": {
+      "species": 95,
+      "name": "Onix",
+      "status": "existing-shiny"
+    },
+    "96": {
+      "species": 96,
+      "name": "Drowzee",
+      "status": "existing-shiny"
+    },
+    "98": {
+      "species": 98,
+      "name": "Krabby",
+      "status": "existing-shiny"
+    },
+    "99": {
+      "species": 99,
+      "name": "Kingler",
+      "status": "existing-shiny"
+    },
+    "102": {
+      "species": 102,
+      "name": "Exeggcute",
+      "status": "existing-shiny"
+    },
+    "104": {
+      "species": 104,
+      "name": "Cubone",
+      "status": "existing-shiny"
+    },
+    "109": {
+      "species": 109,
+      "name": "Koffing",
+      "status": "existing-shiny"
+    },
+    "110": {
+      "species": 110,
+      "name": "Weezing",
+      "status": "existing-shiny"
+    },
+    "111": {
+      "species": 111,
+      "name": "Rhyhorn",
+      "status": "existing-shiny"
+    },
+    "116": {
+      "species": 116,
+      "name": "Horsea",
+      "status": "existing-shiny"
+    },
+    "117": {
+      "species": 117,
+      "name": "Seadra",
+      "status": "existing-shiny"
+    },
+    "118": {
+      "species": 118,
+      "name": "Goldeen",
+      "status": "existing-shiny"
+    },
+    "119": {
+      "species": 119,
+      "name": "Seaking",
+      "status": "existing-shiny"
+    },
+    "120": {
+      "species": 120,
+      "name": "Staryu",
+      "status": "existing-shiny"
+    },
+    "124": {
+      "species": 124,
+      "name": "Jynx",
+      "status": "existing-shiny"
+    },
+    "129": {
+      "species": 129,
+      "name": "Magikarp",
+      "status": "existing-shiny"
+    },
+    "130": {
+      "species": 130,
+      "name": "Gyarados",
+      "status": "existing-shiny"
+    },
+    "132": {
+      "species": 132,
+      "name": "Ditto",
+      "status": "existing-shiny"
+    },
+    "133": {
+      "species": 133,
+      "name": "Eevee",
+      "status": "existing-shiny"
+    },
+    "134": {
+      "species": 134,
+      "name": "Vaporeon",
+      "status": "existing-shiny"
+    },
+    "135": {
+      "species": 135,
+      "name": "Jolteon",
+      "status": "existing-shiny"
+    },
+    "136": {
+      "species": 136,
+      "name": "Flareon",
+      "status": "existing-shiny"
+    },
+    "137": {
+      "species": 137,
+      "name": "Porygon",
+      "status": "existing-shiny"
+    },
+    "138": {
+      "species": 138,
+      "name": "Omanyte",
+      "status": "existing-shiny"
+    },
+    "139": {
+      "species": 139,
+      "name": "Omastar",
+      "status": "existing-shiny"
+    },
+    "140": {
+      "species": 140,
+      "name": "Kabuto",
+      "status": "existing-shiny"
+    },
+    "141": {
+      "species": 141,
+      "name": "Kabutops",
+      "status": "existing-shiny"
+    },
+    "142": {
+      "species": 142,
+      "name": "Aerodactyl",
+      "status": "existing-shiny"
+    },
+    "147": {
+      "species": 147,
+      "name": "Dratini",
+      "status": "existing-shiny"
+    },
+    "148": {
+      "species": 148,
+      "name": "Dragonair",
+      "status": "existing-shiny"
+    },
+    "150": {
+      "species": 150,
+      "name": "Mewtwo",
+      "status": "existing-shiny"
+    },
+    "151": {
+      "species": 151,
+      "name": "Mew",
+      "status": "existing-shiny"
+    },
+    "152": {
+      "species": 152,
+      "name": "Chikorita",
+      "status": "existing-shiny"
+    },
+    "153": {
+      "species": 153,
+      "name": "Bayleef",
+      "status": "existing-shiny"
+    },
+    "154": {
+      "species": 154,
+      "name": "Meganium",
+      "status": "existing-shiny"
+    },
+    "155": {
+      "species": 155,
+      "name": "Cyndaquil",
+      "status": "existing-shiny"
+    },
+    "156": {
+      "species": 156,
+      "name": "Quilava",
+      "status": "existing-shiny"
+    },
+    "157": {
+      "species": 157,
+      "name": "Typhlosion",
+      "status": "existing-shiny"
+    },
+    "158": {
+      "species": 158,
+      "name": "Totodile",
+      "status": "existing-shiny"
+    },
+    "159": {
+      "species": 159,
+      "name": "Croconaw",
+      "status": "existing-shiny"
+    },
+    "160": {
+      "species": 160,
+      "name": "Feraligatr",
+      "status": "existing-shiny"
+    },
+    "161": {
+      "species": 161,
+      "name": "Sentret",
+      "status": "existing-shiny"
+    },
+    "162": {
+      "species": 162,
+      "name": "Furret",
+      "status": "existing-shiny"
+    },
+    "163": {
+      "species": 163,
+      "name": "Hoothoot",
+      "status": "existing-shiny"
+    },
+    "164": {
+      "species": 164,
+      "name": "Noctowl",
+      "status": "existing-shiny"
+    },
+    "166": {
+      "species": 166,
+      "name": "Ledian",
+      "status": "existing-shiny"
+    },
+    "168": {
+      "species": 168,
+      "name": "Ariados",
+      "status": "existing-shiny"
+    },
+    "169": {
+      "species": 169,
+      "name": "Crobat",
+      "status": "existing-shiny"
+    },
+    "170": {
+      "species": 170,
+      "name": "Chinchou",
+      "status": "existing-shiny"
+    },
+    "171": {
+      "species": 171,
+      "name": "Lanturn",
+      "status": "existing-shiny"
+    },
+    "172": {
+      "species": 172,
+      "name": "Pichu",
+      "status": "existing-shiny"
+    },
+    "173": {
+      "species": 173,
+      "name": "Cleffa",
+      "status": "existing-shiny"
+    },
+    "174": {
+      "species": 174,
+      "name": "Igglybuff",
+      "status": "existing-shiny"
+    },
+    "176": {
+      "species": 176,
+      "name": "Togetic",
+      "status": "existing-shiny"
+    },
+    "180": {
+      "species": 180,
+      "name": "Flaaffy",
+      "status": "existing-shiny"
+    },
+    "181": {
+      "species": 181,
+      "name": "Ampharos",
+      "status": "existing-shiny"
+    },
+    "182": {
+      "species": 182,
+      "name": "Bellossom",
+      "status": "existing-shiny"
+    },
+    "183": {
+      "species": 183,
+      "name": "Marill",
+      "status": "existing-shiny"
+    },
+    "184": {
+      "species": 184,
+      "name": "Azumarill",
+      "status": "existing-shiny"
+    },
+    "185": {
+      "species": 185,
+      "name": "Sudowoodo",
+      "status": "existing-shiny"
+    },
+    "186": {
+      "species": 186,
+      "name": "Politoed",
+      "status": "existing-shiny"
+    },
+    "187": {
+      "species": 187,
+      "name": "Hoppip",
+      "status": "existing-shiny"
+    },
+    "188": {
+      "species": 188,
+      "name": "Skiploom",
+      "status": "existing-shiny"
+    },
+    "189": {
+      "species": 189,
+      "name": "Jumpluff",
+      "status": "existing-shiny"
+    },
+    "190": {
+      "species": 190,
+      "name": "Aipom",
+      "status": "existing-shiny"
+    },
+    "191": {
+      "species": 191,
+      "name": "Sunkern",
+      "status": "existing-shiny"
+    },
+    "192": {
+      "species": 192,
+      "name": "Sunflora",
+      "status": "existing-shiny"
+    },
+    "193": {
+      "species": 193,
+      "name": "Yanma",
+      "status": "existing-shiny"
+    },
+    "194": {
+      "species": 194,
+      "name": "Wooper",
+      "status": "existing-shiny"
+    },
+    "195": {
+      "species": 195,
+      "name": "Quagsire",
+      "status": "existing-shiny"
+    },
+    "196": {
+      "species": 196,
+      "name": "Espeon",
+      "status": "existing-shiny"
+    },
+    "197": {
+      "species": 197,
+      "name": "Umbreon",
+      "status": "existing-shiny"
+    },
+    "198": {
+      "species": 198,
+      "name": "Murkrow",
+      "status": "existing-shiny"
+    },
+    "199": {
+      "species": 199,
+      "name": "Slowking",
+      "status": "existing-shiny"
+    },
+    "200": {
+      "species": 200,
+      "name": "Misdreavus",
+      "status": "existing-shiny"
+    },
+    "201": {
+      "species": 201,
+      "name": "Unown",
+      "status": "existing-shiny"
+    },
+    "202": {
+      "species": 202,
+      "name": "Wobbuffet",
+      "status": "existing-shiny"
+    },
+    "203": {
+      "species": 203,
+      "name": "Girafarig",
+      "status": "existing-shiny"
+    },
+    "205": {
+      "species": 205,
+      "name": "Forretress",
+      "status": "existing-shiny"
+    },
+    "206": {
+      "species": 206,
+      "name": "Dunsparce",
+      "status": "existing-shiny"
+    },
+    "207": {
+      "species": 207,
+      "name": "Gligar",
+      "status": "existing-shiny"
+    },
+    "208": {
+      "species": 208,
+      "name": "Steelix",
+      "status": "existing-shiny"
+    },
+    "209": {
+      "species": 209,
+      "name": "Snubbull",
+      "status": "existing-shiny"
+    },
+    "210": {
+      "species": 210,
+      "name": "Granbull",
+      "status": "existing-shiny"
+    },
+    "211": {
+      "species": 211,
+      "name": "Qwilfish",
+      "status": "existing-shiny"
+    },
+    "213": {
+      "species": 213,
+      "name": "Shuckle",
+      "status": "existing-shiny"
+    },
+    "214": {
+      "species": 214,
+      "name": "Heracross",
+      "status": "existing-shiny"
+    },
+    "215": {
+      "species": 215,
+      "name": "Sneasel",
+      "status": "existing-shiny"
+    },
+    "217": {
+      "species": 217,
+      "name": "Ursaring",
+      "status": "existing-shiny"
+    },
+    "218": {
+      "species": 218,
+      "name": "Slugma",
+      "status": "existing-shiny"
+    },
+    "219": {
+      "species": 219,
+      "name": "Magcargo",
+      "status": "existing-shiny"
+    },
+    "221": {
+      "species": 221,
+      "name": "Piloswine",
+      "status": "existing-shiny"
+    },
+    "222": {
+      "species": 222,
+      "name": "Corsola",
+      "status": "existing-shiny"
+    },
+    "223": {
+      "species": 223,
+      "name": "Remoraid",
+      "status": "existing-shiny"
+    },
+    "224": {
+      "species": 224,
+      "name": "Octillery",
+      "status": "existing-shiny"
+    },
+    "225": {
+      "species": 225,
+      "name": "Delibird",
+      "status": "existing-shiny"
+    },
+    "226": {
+      "species": 226,
+      "name": "Mantine",
+      "status": "existing-shiny"
+    },
+    "227": {
+      "species": 227,
+      "name": "Skarmory",
+      "status": "existing-shiny"
+    },
+    "229": {
+      "species": 229,
+      "name": "Houndoom",
+      "status": "existing-shiny"
+    },
+    "230": {
+      "species": 230,
+      "name": "Kingdra",
+      "status": "existing-shiny"
+    },
+    "231": {
+      "species": 231,
+      "name": "Phanpy",
+      "status": "existing-shiny"
+    },
+    "232": {
+      "species": 232,
+      "name": "Donphan",
+      "status": "existing-shiny"
+    },
+    "233": {
+      "species": 233,
+      "name": "Porygon2",
+      "status": "existing-shiny"
+    },
+    "234": {
+      "species": 234,
+      "name": "Stantler",
+      "status": "existing-shiny"
+    },
+    "235": {
+      "species": 235,
+      "name": "Smeargle",
+      "status": "existing-shiny"
+    },
+    "236": {
+      "species": 236,
+      "name": "Tyrogue",
+      "status": "existing-shiny"
+    },
+    "237": {
+      "species": 237,
+      "name": "Hitmontop",
+      "status": "existing-shiny"
+    },
+    "238": {
+      "species": 238,
+      "name": "Smoochum",
+      "status": "existing-shiny"
+    },
+    "239": {
+      "species": 239,
+      "name": "Elekid",
+      "status": "existing-shiny"
+    },
+    "240": {
+      "species": 240,
+      "name": "Magby",
+      "status": "existing-shiny"
+    },
+    "241": {
+      "species": 241,
+      "name": "Miltank",
+      "status": "existing-shiny"
+    },
+    "243": {
+      "species": 243,
+      "name": "Raikou",
+      "status": "existing-shiny"
+    },
+    "244": {
+      "species": 244,
+      "name": "Entei",
+      "status": "existing-shiny"
+    },
+    "245": {
+      "species": 245,
+      "name": "Suicune",
+      "status": "existing-shiny"
+    },
+    "246": {
+      "species": 246,
+      "name": "Larvitar",
+      "status": "existing-shiny"
+    },
+    "247": {
+      "species": 247,
+      "name": "Pupitar",
+      "status": "existing-shiny"
+    },
+    "248": {
+      "species": 248,
+      "name": "Tyranitar",
+      "status": "existing-shiny"
+    },
+    "250": {
+      "species": 250,
+      "name": "Ho-Oh",
+      "status": "existing-shiny"
+    },
+    "251": {
+      "species": 251,
+      "name": "Celebi",
+      "status": "existing-shiny"
+    },
+    "252": {
+      "species": 252,
+      "name": "Treecko",
+      "status": "existing-shiny"
+    },
+    "253": {
+      "species": 253,
+      "name": "Grovyle",
+      "status": "existing-shiny"
+    },
+    "254": {
+      "species": 254,
+      "name": "Sceptile",
+      "status": "existing-shiny"
+    },
+    "255": {
+      "species": 255,
+      "name": "Torchic",
+      "status": "existing-shiny"
+    },
+    "256": {
+      "species": 256,
+      "name": "Combusken",
+      "status": "existing-shiny"
+    },
+    "257": {
+      "species": 257,
+      "name": "Blaziken",
+      "status": "existing-shiny"
+    },
+    "258": {
+      "species": 258,
+      "name": "Mudkip",
+      "status": "existing-shiny"
+    },
+    "259": {
+      "species": 259,
+      "name": "Marshtomp",
+      "status": "existing-shiny"
+    },
+    "260": {
+      "species": 260,
+      "name": "Swampert",
+      "status": "existing-shiny"
+    },
+    "263": {
+      "species": 263,
+      "name": "Zigzagoon",
+      "status": "existing-shiny"
+    },
+    "264": {
+      "species": 264,
+      "name": "Linoone",
+      "status": "existing-shiny"
+    },
+    "265": {
+      "species": 265,
+      "name": "Wurmple",
+      "status": "existing-shiny"
+    },
+    "266": {
+      "species": 266,
+      "name": "Silcoon",
+      "status": "existing-shiny"
+    },
+    "267": {
+      "species": 267,
+      "name": "Beautifly",
+      "status": "existing-shiny"
+    },
+    "268": {
+      "species": 268,
+      "name": "Cascoon",
+      "status": "existing-shiny"
+    },
+    "269": {
+      "species": 269,
+      "name": "Dustox",
+      "status": "existing-shiny"
+    },
+    "270": {
+      "species": 270,
+      "name": "Lotad",
+      "status": "existing-shiny"
+    },
+    "271": {
+      "species": 271,
+      "name": "Lombre",
+      "status": "existing-shiny"
+    },
+    "272": {
+      "species": 272,
+      "name": "Ludicolo",
+      "status": "existing-shiny"
+    },
+    "276": {
+      "species": 276,
+      "name": "Taillow",
+      "status": "existing-shiny"
+    },
+    "278": {
+      "species": 278,
+      "name": "Wingull",
+      "status": "existing-shiny"
+    },
+    "279": {
+      "species": 279,
+      "name": "Pelipper",
+      "status": "existing-shiny"
+    },
+    "283": {
+      "species": 283,
+      "name": "Surskit",
+      "status": "existing-shiny"
+    },
+    "284": {
+      "species": 284,
+      "name": "Masquerain",
+      "status": "existing-shiny"
+    },
+    "287": {
+      "species": 287,
+      "name": "Slakoth",
+      "status": "existing-shiny"
+    },
+    "288": {
+      "species": 288,
+      "name": "Vigoroth",
+      "status": "existing-shiny"
+    },
+    "289": {
+      "species": 289,
+      "name": "Slaking",
+      "status": "existing-shiny"
+    },
+    "290": {
+      "species": 290,
+      "name": "Nincada",
+      "status": "existing-shiny"
+    },
+    "291": {
+      "species": 291,
+      "name": "Ninjask",
+      "status": "existing-shiny"
+    },
+    "292": {
+      "species": 292,
+      "name": "Shedinja",
+      "status": "existing-shiny"
+    },
+    "293": {
+      "species": 293,
+      "name": "Whismur",
+      "status": "existing-shiny"
+    },
+    "294": {
+      "species": 294,
+      "name": "Loudred",
+      "status": "existing-shiny"
+    },
+    "295": {
+      "species": 295,
+      "name": "Exploud",
+      "status": "existing-shiny"
+    },
+    "296": {
+      "species": 296,
+      "name": "Makuhita",
+      "status": "existing-shiny"
+    },
+    "297": {
+      "species": 297,
+      "name": "Hariyama",
+      "status": "existing-shiny"
+    },
+    "298": {
+      "species": 298,
+      "name": "Azurill",
+      "status": "existing-shiny"
+    },
+    "300": {
+      "species": 300,
+      "name": "Skitty",
+      "status": "existing-shiny"
+    },
+    "304": {
+      "species": 304,
+      "name": "Aron",
+      "status": "existing-shiny"
+    },
+    "305": {
+      "species": 305,
+      "name": "Lairon",
+      "status": "existing-shiny"
+    },
+    "306": {
+      "species": 306,
+      "name": "Aggron",
+      "status": "existing-shiny"
+    },
+    "307": {
+      "species": 307,
+      "name": "Meditite",
+      "status": "existing-shiny"
+    },
+    "308": {
+      "species": 308,
+      "name": "Medicham",
+      "status": "existing-shiny"
+    },
+    "309": {
+      "species": 309,
+      "name": "Electrike",
+      "status": "existing-shiny"
+    },
+    "312": {
+      "species": 312,
+      "name": "Minun",
+      "status": "existing-shiny"
+    },
+    "313": {
+      "species": 313,
+      "name": "Volbeat",
+      "status": "existing-shiny"
+    },
+    "314": {
+      "species": 314,
+      "name": "Illumise",
+      "status": "existing-shiny"
+    },
+    "320": {
+      "species": 320,
+      "name": "Wailmer",
+      "status": "existing-shiny"
+    },
+    "321": {
+      "species": 321,
+      "name": "Wailord",
+      "status": "existing-shiny"
+    },
+    "324": {
+      "species": 324,
+      "name": "Torkoal",
+      "status": "existing-shiny"
+    },
+    "325": {
+      "species": 325,
+      "name": "Spoink",
+      "status": "existing-shiny"
+    },
+    "326": {
+      "species": 326,
+      "name": "Grumpig",
+      "status": "existing-shiny"
+    },
+    "327": {
+      "species": 327,
+      "name": "Spinda",
+      "status": "existing-shiny"
+    },
+    "328": {
+      "species": 328,
+      "name": "Trapinch",
+      "status": "existing-shiny"
+    },
+    "329": {
+      "species": 329,
+      "name": "Vibrava",
+      "status": "existing-shiny"
+    },
+    "330": {
+      "species": 330,
+      "name": "Flygon",
+      "status": "existing-shiny"
+    },
+    "331": {
+      "species": 331,
+      "name": "Cacnea",
+      "status": "existing-shiny"
+    },
+    "332": {
+      "species": 332,
+      "name": "Cacturne",
+      "status": "existing-shiny"
+    },
+    "333": {
+      "species": 333,
+      "name": "Swablu",
+      "status": "existing-shiny"
+    },
+    "334": {
+      "species": 334,
+      "name": "Altaria",
+      "status": "existing-shiny"
+    },
+    "336": {
+      "species": 336,
+      "name": "Seviper",
+      "status": "existing-shiny"
+    },
+    "339": {
+      "species": 339,
+      "name": "Barboach",
+      "status": "existing-shiny"
+    },
+    "340": {
+      "species": 340,
+      "name": "Whiscash",
+      "status": "existing-shiny"
+    },
+    "341": {
+      "species": 341,
+      "name": "Corphish",
+      "status": "existing-shiny"
+    },
+    "342": {
+      "species": 342,
+      "name": "Crawdaunt",
+      "status": "existing-shiny"
+    },
+    "345": {
+      "species": 345,
+      "name": "Lileep",
+      "status": "existing-shiny"
+    },
+    "346": {
+      "species": 346,
+      "name": "Cradily",
+      "status": "existing-shiny"
+    },
+    "347": {
+      "species": 347,
+      "name": "Anorith",
+      "status": "existing-shiny"
+    },
+    "348": {
+      "species": 348,
+      "name": "Armaldo",
+      "status": "existing-shiny"
+    },
+    "349": {
+      "species": 349,
+      "name": "Feebas",
+      "status": "existing-shiny"
+    },
+    "350": {
+      "species": 350,
+      "name": "Milotic",
+      "status": "existing-shiny"
+    },
+    "351": {
+      "species": 351,
+      "name": "Castform",
+      "status": "existing-shiny"
+    },
+    "352": {
+      "species": 352,
+      "name": "Kecleon",
+      "status": "existing-shiny"
+    },
+    "353": {
+      "species": 353,
+      "name": "Shuppet",
+      "status": "existing-shiny"
+    },
+    "357": {
+      "species": 357,
+      "name": "Tropius",
+      "status": "existing-shiny"
+    },
+    "358": {
+      "species": 358,
+      "name": "Chimecho",
+      "status": "existing-shiny"
+    },
+    "359": {
+      "species": 359,
+      "name": "Absol",
+      "status": "existing-shiny"
+    },
+    "360": {
+      "species": 360,
+      "name": "Wynaut",
+      "status": "existing-shiny"
+    },
+    "366": {
+      "species": 366,
+      "name": "Clamperl",
+      "status": "existing-shiny"
+    },
+    "367": {
+      "species": 367,
+      "name": "Huntail",
+      "status": "existing-shiny"
+    },
+    "368": {
+      "species": 368,
+      "name": "Gorebyss",
+      "status": "existing-shiny"
+    },
+    "369": {
+      "species": 369,
+      "name": "Relicanth",
+      "status": "existing-shiny"
+    },
+    "370": {
+      "species": 370,
+      "name": "Luvdisc",
+      "status": "existing-shiny"
+    },
+    "371": {
+      "species": 371,
+      "name": "Bagon",
+      "status": "existing-shiny"
+    },
+    "372": {
+      "species": 372,
+      "name": "Shelgon",
+      "status": "existing-shiny"
+    },
+    "374": {
+      "species": 374,
+      "name": "Beldum",
+      "status": "existing-shiny"
+    },
+    "375": {
+      "species": 375,
+      "name": "Metang",
+      "status": "existing-shiny"
+    },
+    "376": {
+      "species": 376,
+      "name": "Metagross",
+      "status": "existing-shiny"
+    },
+    "377": {
+      "species": 377,
+      "name": "Regirock",
+      "status": "existing-shiny"
+    },
+    "378": {
+      "species": 378,
+      "name": "Regice",
+      "status": "existing-shiny"
+    },
+    "379": {
+      "species": 379,
+      "name": "Registeel",
+      "status": "existing-shiny"
+    },
+    "380": {
+      "species": 380,
+      "name": "Latias",
+      "status": "existing-shiny"
+    },
+    "381": {
+      "species": 381,
+      "name": "Latios",
+      "status": "existing-shiny"
+    },
+    "382": {
+      "species": 382,
+      "name": "Kyogre",
+      "status": "existing-shiny"
+    },
+    "383": {
+      "species": 383,
+      "name": "Groudon",
+      "status": "existing-shiny"
+    },
+    "384": {
+      "species": 384,
+      "name": "Rayquaza",
+      "status": "existing-shiny"
+    },
+    "385": {
+      "species": 385,
+      "name": "Jirachi",
+      "status": "existing-shiny"
+    },
+    "386": {
+      "species": 386,
+      "name": "Deoxys",
+      "status": "existing-shiny"
+    },
+    "387": {
+      "species": 387,
+      "name": "Turtwig",
+      "status": "existing-shiny"
+    },
+    "388": {
+      "species": 388,
+      "name": "Grotle",
+      "status": "existing-shiny"
+    },
+    "389": {
+      "species": 389,
+      "name": "Torterra",
+      "status": "existing-shiny"
+    },
+    "390": {
+      "species": 390,
+      "name": "Chimchar",
+      "status": "existing-shiny"
+    },
+    "391": {
+      "species": 391,
+      "name": "Monferno",
+      "status": "existing-shiny"
+    },
+    "392": {
+      "species": 392,
+      "name": "Infernape",
+      "status": "existing-shiny"
+    },
+    "393": {
+      "species": 393,
+      "name": "Piplup",
+      "status": "existing-shiny"
+    },
+    "394": {
+      "species": 394,
+      "name": "Prinplup",
+      "status": "existing-shiny"
+    },
+    "395": {
+      "species": 395,
+      "name": "Empoleon",
+      "status": "existing-shiny"
+    },
+    "396": {
+      "species": 396,
+      "name": "Starly",
+      "status": "existing-shiny"
+    },
+    "397": {
+      "species": 397,
+      "name": "Staravia",
+      "status": "existing-shiny"
+    },
+    "398": {
+      "species": 398,
+      "name": "Staraptor",
+      "status": "existing-shiny"
+    },
+    "399": {
+      "species": 399,
+      "name": "Bidoof",
+      "status": "existing-shiny"
+    },
+    "400": {
+      "species": 400,
+      "name": "Bibarel",
+      "status": "existing-shiny"
+    },
+    "401": {
+      "species": 401,
+      "name": "Kricketot",
+      "status": "existing-shiny"
+    },
+    "402": {
+      "species": 402,
+      "name": "Kricketune",
+      "status": "existing-shiny"
+    },
+    "403": {
+      "species": 403,
+      "name": "Shinx",
+      "status": "existing-shiny"
+    },
+    "404": {
+      "species": 404,
+      "name": "Luxio",
+      "status": "existing-shiny"
+    },
+    "405": {
+      "species": 405,
+      "name": "Luxray",
+      "status": "existing-shiny"
+    },
+    "406": {
+      "species": 406,
+      "name": "Budew",
+      "status": "existing-shiny"
+    },
+    "408": {
+      "species": 408,
+      "name": "Cranidos",
+      "status": "existing-shiny"
+    },
+    "409": {
+      "species": 409,
+      "name": "Rampardos",
+      "status": "existing-shiny"
+    },
+    "410": {
+      "species": 410,
+      "name": "Shieldon",
+      "status": "existing-shiny"
+    },
+    "411": {
+      "species": 411,
+      "name": "Bastiodon",
+      "status": "existing-shiny"
+    },
+    "412": {
+      "species": 412,
+      "name": "Burmy",
+      "status": "existing-shiny"
+    },
+    "413": {
+      "species": 413,
+      "name": "Wormadam",
+      "status": "existing-shiny"
+    },
+    "414": {
+      "species": 414,
+      "name": "Mothim",
+      "status": "existing-shiny"
+    },
+    "415": {
+      "species": 415,
+      "name": "Combee",
+      "status": "existing-shiny"
+    },
+    "416": {
+      "species": 416,
+      "name": "Vespiquen",
+      "status": "existing-shiny"
+    },
+    "417": {
+      "species": 417,
+      "name": "Pachirisu",
+      "status": "existing-shiny"
+    },
+    "418": {
+      "species": 418,
+      "name": "Buizel",
+      "status": "existing-shiny"
+    },
+    "419": {
+      "species": 419,
+      "name": "Floatzel",
+      "status": "existing-shiny"
+    },
+    "420": {
+      "species": 420,
+      "name": "Cherubi",
+      "status": "existing-shiny"
+    },
+    "421": {
+      "species": 421,
+      "name": "Cherrim",
+      "status": "existing-shiny"
+    },
+    "422": {
+      "species": 422,
+      "name": "Shellos",
+      "status": "existing-shiny"
+    },
+    "423": {
+      "species": 423,
+      "name": "Gastrodon",
+      "status": "existing-shiny"
+    },
+    "424": {
+      "species": 424,
+      "name": "Ambipom",
+      "status": "existing-shiny"
+    },
+    "425": {
+      "species": 425,
+      "name": "Drifloon",
+      "status": "existing-shiny"
+    },
+    "426": {
+      "species": 426,
+      "name": "Drifblim",
+      "status": "existing-shiny"
+    },
+    "427": {
+      "species": 427,
+      "name": "Buneary",
+      "status": "existing-shiny"
+    },
+    "428": {
+      "species": 428,
+      "name": "Lopunny",
+      "status": "existing-shiny"
+    },
+    "429": {
+      "species": 429,
+      "name": "Mismagius",
+      "status": "existing-shiny"
+    },
+    "430": {
+      "species": 430,
+      "name": "Honchkrow",
+      "status": "existing-shiny"
+    },
+    "431": {
+      "species": 431,
+      "name": "Glameow",
+      "status": "existing-shiny"
+    },
+    "432": {
+      "species": 432,
+      "name": "Purugly",
+      "status": "existing-shiny"
+    },
+    "433": {
+      "species": 433,
+      "name": "Chingling",
+      "status": "existing-shiny"
+    },
+    "434": {
+      "species": 434,
+      "name": "Stunky",
+      "status": "existing-shiny"
+    },
+    "435": {
+      "species": 435,
+      "name": "Skuntank",
+      "status": "existing-shiny"
+    },
+    "436": {
+      "species": 436,
+      "name": "Bronzor",
+      "status": "existing-shiny"
+    },
+    "437": {
+      "species": 437,
+      "name": "Bronzong",
+      "status": "existing-shiny"
+    },
+    "438": {
+      "species": 438,
+      "name": "Bonsly",
+      "status": "existing-shiny"
+    },
+    "439": {
+      "species": 439,
+      "name": "Mime Jr.",
+      "status": "existing-shiny"
+    },
+    "440": {
+      "species": 440,
+      "name": "Happiny",
+      "status": "existing-shiny"
+    },
+    "441": {
+      "species": 441,
+      "name": "Chatot",
+      "status": "existing-shiny"
+    },
+    "442": {
+      "species": 442,
+      "name": "Spiritomb",
+      "status": "existing-shiny"
+    },
+    "443": {
+      "species": 443,
+      "name": "Gible",
+      "status": "existing-shiny"
+    },
+    "444": {
+      "species": 444,
+      "name": "Gabite",
+      "status": "existing-shiny"
+    },
+    "445": {
+      "species": 445,
+      "name": "Garchomp",
+      "status": "existing-shiny"
+    },
+    "446": {
+      "species": 446,
+      "name": "Munchlax",
+      "status": "existing-shiny"
+    },
+    "447": {
+      "species": 447,
+      "name": "Riolu",
+      "status": "existing-shiny"
+    },
+    "448": {
+      "species": 448,
+      "name": "Lucario",
+      "status": "existing-shiny"
+    },
+    "449": {
+      "species": 449,
+      "name": "Hippopotas",
+      "status": "existing-shiny"
+    },
+    "450": {
+      "species": 450,
+      "name": "Hippowdon",
+      "status": "existing-shiny"
+    },
+    "451": {
+      "species": 451,
+      "name": "Skorupi",
+      "status": "existing-shiny"
+    },
+    "452": {
+      "species": 452,
+      "name": "Drapion",
+      "status": "existing-shiny"
+    },
+    "453": {
+      "species": 453,
+      "name": "Croagunk",
+      "status": "existing-shiny"
+    },
+    "454": {
+      "species": 454,
+      "name": "Toxicroak",
+      "status": "existing-shiny"
+    },
+    "455": {
+      "species": 455,
+      "name": "Carnivine",
+      "status": "existing-shiny"
+    },
+    "456": {
+      "species": 456,
+      "name": "Finneon",
+      "status": "existing-shiny"
+    },
+    "457": {
+      "species": 457,
+      "name": "Lumineon",
+      "status": "existing-shiny"
+    },
+    "458": {
+      "species": 458,
+      "name": "Mantyke",
+      "status": "existing-shiny"
+    },
+    "459": {
+      "species": 459,
+      "name": "Snover",
+      "status": "existing-shiny"
+    },
+    "460": {
+      "species": 460,
+      "name": "Abomasnow",
+      "status": "existing-shiny"
+    },
+    "461": {
+      "species": 461,
+      "name": "Weavile",
+      "status": "existing-shiny"
+    },
+    "469": {
+      "species": 469,
+      "name": "Yanmega",
+      "status": "existing-shiny"
+    },
+    "470": {
+      "species": 470,
+      "name": "Leafeon",
+      "status": "existing-shiny"
+    },
+    "471": {
+      "species": 471,
+      "name": "Glaceon",
+      "status": "existing-shiny"
+    },
+    "472": {
+      "species": 472,
+      "name": "Gliscor",
+      "status": "existing-shiny"
+    },
+    "473": {
+      "species": 473,
+      "name": "Mamoswine",
+      "status": "existing-shiny"
+    },
+    "474": {
+      "species": 474,
+      "name": "Porygon-Z",
+      "status": "existing-shiny"
+    },
+    "479": {
+      "species": 479,
+      "name": "Rotom",
+      "status": "existing-shiny"
+    },
+    "480": {
+      "species": 480,
+      "name": "Uxie",
+      "status": "existing-shiny"
+    },
+    "481": {
+      "species": 481,
+      "name": "Mesprit",
+      "status": "existing-shiny"
+    },
+    "482": {
+      "species": 482,
+      "name": "Azelf",
+      "status": "existing-shiny"
+    },
+    "483": {
+      "species": 483,
+      "name": "Dialga",
+      "status": "existing-shiny"
+    },
+    "484": {
+      "species": 484,
+      "name": "Palkia",
+      "status": "existing-shiny"
+    },
+    "485": {
+      "species": 485,
+      "name": "Heatran",
+      "status": "existing-shiny"
+    },
+    "486": {
+      "species": 486,
+      "name": "Regigigas",
+      "status": "existing-shiny"
+    },
+    "487": {
+      "species": 487,
+      "name": "Giratina",
+      "status": "existing-shiny"
+    },
+    "488": {
+      "species": 488,
+      "name": "Cresselia",
+      "status": "existing-shiny"
+    },
+    "489": {
+      "species": 489,
+      "name": "Phione",
+      "status": "existing-shiny"
+    },
+    "490": {
+      "species": 490,
+      "name": "Manaphy",
+      "status": "existing-shiny"
+    },
+    "491": {
+      "species": 491,
+      "name": "Darkrai",
+      "status": "existing-shiny"
+    },
+    "492": {
+      "species": 492,
+      "name": "Shaymin",
+      "status": "existing-shiny"
+    },
+    "493": {
+      "species": 493,
+      "name": "Arceus",
+      "status": "existing-shiny"
+    },
+    "495": {
+      "species": 495,
+      "name": "Snivy",
+      "status": "existing-shiny"
+    },
+    "496": {
+      "species": 496,
+      "name": "Servine",
+      "status": "existing-shiny"
+    },
+    "497": {
+      "species": 497,
+      "name": "Serperior",
+      "status": "existing-shiny"
+    },
+    "498": {
+      "species": 498,
+      "name": "Tepig",
+      "status": "existing-shiny"
+    },
+    "499": {
+      "species": 499,
+      "name": "Pignite",
+      "status": "existing-shiny"
+    },
+    "500": {
+      "species": 500,
+      "name": "Emboar",
+      "status": "existing-shiny"
+    },
+    "501": {
+      "species": 501,
+      "name": "Oshawott",
+      "status": "existing-shiny"
+    },
+    "502": {
+      "species": 502,
+      "name": "Dewott",
+      "status": "existing-shiny"
+    },
+    "503": {
+      "species": 503,
+      "name": "Samurott",
+      "status": "existing-shiny"
+    },
+    "504": {
+      "species": 504,
+      "name": "Patrat",
+      "status": "existing-shiny"
+    },
+    "505": {
+      "species": 505,
+      "name": "Watchog",
+      "status": "existing-shiny"
+    },
+    "506": {
+      "species": 506,
+      "name": "Lillipup",
+      "status": "existing-shiny"
+    },
+    "507": {
+      "species": 507,
+      "name": "Herdier",
+      "status": "existing-shiny"
+    },
+    "508": {
+      "species": 508,
+      "name": "Stoutland",
+      "status": "existing-shiny"
+    },
+    "509": {
+      "species": 509,
+      "name": "Purrloin",
+      "status": "existing-shiny"
+    },
+    "510": {
+      "species": 510,
+      "name": "Liepard",
+      "status": "existing-shiny"
+    },
+    "511": {
+      "species": 511,
+      "name": "Pansage",
+      "status": "existing-shiny"
+    },
+    "512": {
+      "species": 512,
+      "name": "Simisage",
+      "status": "existing-shiny"
+    },
+    "513": {
+      "species": 513,
+      "name": "Pansear",
+      "status": "existing-shiny"
+    },
+    "514": {
+      "species": 514,
+      "name": "Simisear",
+      "status": "existing-shiny"
+    },
+    "515": {
+      "species": 515,
+      "name": "Panpour",
+      "status": "existing-shiny"
+    },
+    "516": {
+      "species": 516,
+      "name": "Simipour",
+      "status": "existing-shiny"
+    },
+    "517": {
+      "species": 517,
+      "name": "Munna",
+      "status": "existing-shiny"
+    },
+    "518": {
+      "species": 518,
+      "name": "Musharna",
+      "status": "existing-shiny"
+    },
+    "519": {
+      "species": 519,
+      "name": "Pidove",
+      "status": "existing-shiny"
+    },
+    "520": {
+      "species": 520,
+      "name": "Tranquill",
+      "status": "existing-shiny"
+    },
+    "521": {
+      "species": 521,
+      "name": "Unfezant",
+      "status": "existing-shiny"
+    },
+    "522": {
+      "species": 522,
+      "name": "Blitzle",
+      "status": "existing-shiny"
+    },
+    "523": {
+      "species": 523,
+      "name": "Zebstrika",
+      "status": "existing-shiny"
+    },
+    "524": {
+      "species": 524,
+      "name": "Roggenrola",
+      "status": "existing-shiny"
+    },
+    "525": {
+      "species": 525,
+      "name": "Boldore",
+      "status": "existing-shiny"
+    },
+    "526": {
+      "species": 526,
+      "name": "Gigalith",
+      "status": "existing-shiny"
+    },
+    "527": {
+      "species": 527,
+      "name": "Woobat",
+      "status": "existing-shiny"
+    },
+    "528": {
+      "species": 528,
+      "name": "Swoobat",
+      "status": "existing-shiny"
+    },
+    "529": {
+      "species": 529,
+      "name": "Drilbur",
+      "status": "existing-shiny"
+    },
+    "530": {
+      "species": 530,
+      "name": "Excadrill",
+      "status": "existing-shiny"
+    },
+    "531": {
+      "species": 531,
+      "name": "Audino",
+      "status": "existing-shiny"
+    },
+    "532": {
+      "species": 532,
+      "name": "Timburr",
+      "status": "existing-shiny"
+    },
+    "533": {
+      "species": 533,
+      "name": "Gurdurr",
+      "status": "existing-shiny"
+    },
+    "534": {
+      "species": 534,
+      "name": "Conkeldurr",
+      "status": "existing-shiny"
+    },
+    "535": {
+      "species": 535,
+      "name": "Tympole",
+      "status": "existing-shiny"
+    },
+    "536": {
+      "species": 536,
+      "name": "Palpitoad",
+      "status": "existing-shiny"
+    },
+    "537": {
+      "species": 537,
+      "name": "Seismitoad",
+      "status": "existing-shiny"
+    },
+    "538": {
+      "species": 538,
+      "name": "Throh",
+      "status": "existing-shiny"
+    },
+    "539": {
+      "species": 539,
+      "name": "Sawk",
+      "status": "existing-shiny"
+    },
+    "540": {
+      "species": 540,
+      "name": "Sewaddle",
+      "status": "existing-shiny"
+    },
+    "541": {
+      "species": 541,
+      "name": "Swadloon",
+      "status": "existing-shiny"
+    },
+    "542": {
+      "species": 542,
+      "name": "Leavanny",
+      "status": "existing-shiny"
+    },
+    "543": {
+      "species": 543,
+      "name": "Venipede",
+      "status": "existing-shiny"
+    },
+    "544": {
+      "species": 544,
+      "name": "Whirlipede",
+      "status": "existing-shiny"
+    },
+    "545": {
+      "species": 545,
+      "name": "Scolipede",
+      "status": "existing-shiny"
+    },
+    "546": {
+      "species": 546,
+      "name": "Cottonee",
+      "status": "existing-shiny"
+    },
+    "547": {
+      "species": 547,
+      "name": "Whimsicott",
+      "status": "existing-shiny"
+    },
+    "548": {
+      "species": 548,
+      "name": "Petilil",
+      "status": "existing-shiny"
+    },
+    "549": {
+      "species": 549,
+      "name": "Lilligant",
+      "status": "existing-shiny"
+    },
+    "550": {
+      "species": 550,
+      "name": "Basculin",
+      "status": "existing-shiny"
+    },
+    "551": {
+      "species": 551,
+      "name": "Sandile",
+      "status": "existing-shiny"
+    },
+    "552": {
+      "species": 552,
+      "name": "Krokorok",
+      "status": "existing-shiny"
+    },
+    "553": {
+      "species": 553,
+      "name": "Krookodile",
+      "status": "existing-shiny"
+    },
+    "554": {
+      "species": 554,
+      "name": "Darumaka",
+      "status": "existing-shiny"
+    },
+    "555": {
+      "species": 555,
+      "name": "Darmanitan",
+      "status": "existing-shiny"
+    },
+    "556": {
+      "species": 556,
+      "name": "Maractus",
+      "status": "existing-shiny"
+    },
+    "557": {
+      "species": 557,
+      "name": "Dwebble",
+      "status": "existing-shiny"
+    },
+    "558": {
+      "species": 558,
+      "name": "Crustle",
+      "status": "existing-shiny"
+    },
+    "559": {
+      "species": 559,
+      "name": "Scraggy",
+      "status": "existing-shiny"
+    },
+    "560": {
+      "species": 560,
+      "name": "Scrafty",
+      "status": "existing-shiny"
+    },
+    "561": {
+      "species": 561,
+      "name": "Sigilyph",
+      "status": "existing-shiny"
+    },
+    "562": {
+      "species": 562,
+      "name": "Yamask",
+      "status": "existing-shiny"
+    },
+    "563": {
+      "species": 563,
+      "name": "Cofagrigus",
+      "status": "existing-shiny"
+    },
+    "564": {
+      "species": 564,
+      "name": "Tirtouga",
+      "status": "existing-shiny"
+    },
+    "565": {
+      "species": 565,
+      "name": "Carracosta",
+      "status": "existing-shiny"
+    },
+    "566": {
+      "species": 566,
+      "name": "Archen",
+      "status": "existing-shiny"
+    },
+    "567": {
+      "species": 567,
+      "name": "Archeops",
+      "status": "existing-shiny"
+    },
+    "568": {
+      "species": 568,
+      "name": "Trubbish",
+      "status": "existing-shiny"
+    },
+    "569": {
+      "species": 569,
+      "name": "Garbodor",
+      "status": "existing-shiny"
+    },
+    "570": {
+      "species": 570,
+      "name": "Zorua",
+      "status": "existing-shiny"
+    },
+    "571": {
+      "species": 571,
+      "name": "Zoroark",
+      "status": "existing-shiny"
+    },
+    "572": {
+      "species": 572,
+      "name": "Minccino",
+      "status": "existing-shiny"
+    },
+    "573": {
+      "species": 573,
+      "name": "Cinccino",
+      "status": "existing-shiny"
+    },
+    "574": {
+      "species": 574,
+      "name": "Gothita",
+      "status": "existing-shiny"
+    },
+    "575": {
+      "species": 575,
+      "name": "Gothorita",
+      "status": "existing-shiny"
+    },
+    "576": {
+      "species": 576,
+      "name": "Gothitelle",
+      "status": "existing-shiny"
+    },
+    "577": {
+      "species": 577,
+      "name": "Solosis",
+      "status": "existing-shiny"
+    },
+    "578": {
+      "species": 578,
+      "name": "Duosion",
+      "status": "existing-shiny"
+    },
+    "579": {
+      "species": 579,
+      "name": "Reuniclus",
+      "status": "existing-shiny"
+    },
+    "580": {
+      "species": 580,
+      "name": "Ducklett",
+      "status": "existing-shiny"
+    },
+    "581": {
+      "species": 581,
+      "name": "Swanna",
+      "status": "existing-shiny"
+    },
+    "582": {
+      "species": 582,
+      "name": "Vanillite",
+      "status": "existing-shiny"
+    },
+    "583": {
+      "species": 583,
+      "name": "Vanillish",
+      "status": "existing-shiny"
+    },
+    "584": {
+      "species": 584,
+      "name": "Vanilluxe",
+      "status": "existing-shiny"
+    },
+    "585": {
+      "species": 585,
+      "name": "Deerling",
+      "status": "existing-shiny"
+    },
+    "586": {
+      "species": 586,
+      "name": "Sawsbuck",
+      "status": "existing-shiny"
+    },
+    "587": {
+      "species": 587,
+      "name": "Emolga",
+      "status": "existing-shiny"
+    },
+    "588": {
+      "species": 588,
+      "name": "Karrablast",
+      "status": "existing-shiny"
+    },
+    "589": {
+      "species": 589,
+      "name": "Escavalier",
+      "status": "existing-shiny"
+    },
+    "590": {
+      "species": 590,
+      "name": "Foongus",
+      "status": "existing-shiny"
+    },
+    "591": {
+      "species": 591,
+      "name": "Amoonguss",
+      "status": "existing-shiny"
+    },
+    "592": {
+      "species": 592,
+      "name": "Frillish",
+      "status": "existing-shiny"
+    },
+    "593": {
+      "species": 593,
+      "name": "Jellicent",
+      "status": "existing-shiny"
+    },
+    "594": {
+      "species": 594,
+      "name": "Alomomola",
+      "status": "existing-shiny"
+    },
+    "595": {
+      "species": 595,
+      "name": "Joltik",
+      "status": "existing-shiny"
+    },
+    "596": {
+      "species": 596,
+      "name": "Galvantula",
+      "status": "existing-shiny"
+    },
+    "597": {
+      "species": 597,
+      "name": "Ferroseed",
+      "status": "existing-shiny"
+    },
+    "598": {
+      "species": 598,
+      "name": "Ferrothorn",
+      "status": "existing-shiny"
+    },
+    "599": {
+      "species": 599,
+      "name": "Klink",
+      "status": "existing-shiny"
+    },
+    "600": {
+      "species": 600,
+      "name": "Klang",
+      "status": "existing-shiny"
+    },
+    "601": {
+      "species": 601,
+      "name": "Klinklang",
+      "status": "existing-shiny"
+    },
+    "602": {
+      "species": 602,
+      "name": "Tynamo",
+      "status": "existing-shiny"
+    },
+    "603": {
+      "species": 603,
+      "name": "Eelektrik",
+      "status": "existing-shiny"
+    },
+    "604": {
+      "species": 604,
+      "name": "Eelektross",
+      "status": "existing-shiny"
+    },
+    "605": {
+      "species": 605,
+      "name": "Elgyem",
+      "status": "existing-shiny"
+    },
+    "606": {
+      "species": 606,
+      "name": "Beheeyem",
+      "status": "existing-shiny"
+    },
+    "607": {
+      "species": 607,
+      "name": "Litwick",
+      "status": "existing-shiny"
+    },
+    "608": {
+      "species": 608,
+      "name": "Lampent",
+      "status": "existing-shiny"
+    },
+    "609": {
+      "species": 609,
+      "name": "Chandelure",
+      "status": "existing-shiny"
+    },
+    "610": {
+      "species": 610,
+      "name": "Axew",
+      "status": "existing-shiny"
+    },
+    "611": {
+      "species": 611,
+      "name": "Fraxure",
+      "status": "existing-shiny"
+    },
+    "612": {
+      "species": 612,
+      "name": "Haxorus",
+      "status": "existing-shiny"
+    },
+    "613": {
+      "species": 613,
+      "name": "Cubchoo",
+      "status": "existing-shiny"
+    },
+    "614": {
+      "species": 614,
+      "name": "Beartic",
+      "status": "existing-shiny"
+    },
+    "615": {
+      "species": 615,
+      "name": "Cryogonal",
+      "status": "existing-shiny"
+    },
+    "616": {
+      "species": 616,
+      "name": "Shelmet",
+      "status": "existing-shiny"
+    },
+    "617": {
+      "species": 617,
+      "name": "Accelgor",
+      "status": "existing-shiny"
+    },
+    "618": {
+      "species": 618,
+      "name": "Stunfisk",
+      "status": "existing-shiny"
+    },
+    "619": {
+      "species": 619,
+      "name": "Mienfoo",
+      "status": "existing-shiny"
+    },
+    "620": {
+      "species": 620,
+      "name": "Mienshao",
+      "status": "existing-shiny"
+    },
+    "621": {
+      "species": 621,
+      "name": "Druddigon",
+      "status": "existing-shiny"
+    },
+    "622": {
+      "species": 622,
+      "name": "Golett",
+      "status": "existing-shiny"
+    },
+    "623": {
+      "species": 623,
+      "name": "Golurk",
+      "status": "existing-shiny"
+    },
+    "624": {
+      "species": 624,
+      "name": "Pawniard",
+      "status": "existing-shiny"
+    },
+    "625": {
+      "species": 625,
+      "name": "Bisharp",
+      "status": "existing-shiny"
+    },
+    "626": {
+      "species": 626,
+      "name": "Bouffalant",
+      "status": "existing-shiny"
+    },
+    "627": {
+      "species": 627,
+      "name": "Rufflet",
+      "status": "existing-shiny"
+    },
+    "628": {
+      "species": 628,
+      "name": "Braviary",
+      "status": "existing-shiny"
+    },
+    "629": {
+      "species": 629,
+      "name": "Vullaby",
+      "status": "existing-shiny"
+    },
+    "630": {
+      "species": 630,
+      "name": "Mandibuzz",
+      "status": "existing-shiny"
+    },
+    "631": {
+      "species": 631,
+      "name": "Heatmor",
+      "status": "existing-shiny"
+    },
+    "632": {
+      "species": 632,
+      "name": "Durant",
+      "status": "existing-shiny"
+    },
+    "633": {
+      "species": 633,
+      "name": "Deino",
+      "status": "existing-shiny"
+    },
+    "634": {
+      "species": 634,
+      "name": "Zweilous",
+      "status": "existing-shiny"
+    },
+    "635": {
+      "species": 635,
+      "name": "Hydreigon",
+      "status": "existing-shiny"
+    },
+    "636": {
+      "species": 636,
+      "name": "Larvesta",
+      "status": "existing-shiny"
+    },
+    "637": {
+      "species": 637,
+      "name": "Volcarona",
+      "status": "existing-shiny"
+    },
+    "638": {
+      "species": 638,
+      "name": "Cobalion",
+      "status": "existing-shiny"
+    },
+    "639": {
+      "species": 639,
+      "name": "Terrakion",
+      "status": "existing-shiny"
+    },
+    "640": {
+      "species": 640,
+      "name": "Virizion",
+      "status": "existing-shiny"
+    },
+    "641": {
+      "species": 641,
+      "name": "Tornadus",
+      "status": "existing-shiny"
+    },
+    "642": {
+      "species": 642,
+      "name": "Thundurus",
+      "status": "existing-shiny"
+    },
+    "643": {
+      "species": 643,
+      "name": "Reshiram",
+      "status": "existing-shiny"
+    },
+    "644": {
+      "species": 644,
+      "name": "Zekrom",
+      "status": "existing-shiny"
+    },
+    "645": {
+      "species": 645,
+      "name": "Landorus",
+      "status": "existing-shiny"
+    },
+    "646": {
+      "species": 646,
+      "name": "Kyurem",
+      "status": "existing-shiny"
+    },
+    "649": {
+      "species": 649,
+      "name": "Genesect",
+      "status": "existing-shiny"
+    },
+    "650": {
+      "species": 650,
+      "name": "Chespin",
+      "status": "existing-shiny"
+    },
+    "651": {
+      "species": 651,
+      "name": "Quilladin",
+      "status": "existing-shiny"
+    },
+    "652": {
+      "species": 652,
+      "name": "Chesnaught",
+      "status": "existing-shiny"
+    },
+    "653": {
+      "species": 653,
+      "name": "Fennekin",
+      "status": "existing-shiny"
+    },
+    "654": {
+      "species": 654,
+      "name": "Braixen",
+      "status": "existing-shiny"
+    },
+    "655": {
+      "species": 655,
+      "name": "Delphox",
+      "status": "existing-shiny"
+    },
+    "656": {
+      "species": 656,
+      "name": "Froakie",
+      "status": "existing-shiny"
+    },
+    "657": {
+      "species": 657,
+      "name": "Frogadier",
+      "status": "existing-shiny"
+    },
+    "658": {
+      "species": 658,
+      "name": "Greninja",
+      "status": "existing-shiny"
+    },
+    "659": {
+      "species": 659,
+      "name": "Bunnelby",
+      "status": "existing-shiny"
+    },
+    "660": {
+      "species": 660,
+      "name": "Diggersby",
+      "status": "existing-shiny"
+    },
+    "661": {
+      "species": 661,
+      "name": "Fletchling",
+      "status": "existing-shiny"
+    },
+    "662": {
+      "species": 662,
+      "name": "Fletchinder",
+      "status": "existing-shiny"
+    },
+    "663": {
+      "species": 663,
+      "name": "Talonflame",
+      "status": "existing-shiny"
+    },
+    "664": {
+      "species": 664,
+      "name": "Scatterbug",
+      "status": "existing-shiny"
+    },
+    "665": {
+      "species": 665,
+      "name": "Spewpa",
+      "status": "existing-shiny"
+    },
+    "666": {
+      "species": 666,
+      "name": "Vivillon",
+      "status": "existing-shiny"
+    },
+    "667": {
+      "species": 667,
+      "name": "Litleo",
+      "status": "existing-shiny"
+    },
+    "668": {
+      "species": 668,
+      "name": "Pyroar",
+      "status": "existing-shiny"
+    },
+    "669": {
+      "species": 669,
+      "name": "Flabébé",
+      "status": "existing-shiny"
+    },
+    "670": {
+      "species": 670,
+      "name": "Floette",
+      "status": "existing-shiny"
+    },
+    "671": {
+      "species": 671,
+      "name": "Florges",
+      "status": "existing-shiny"
+    },
+    "672": {
+      "species": 672,
+      "name": "Skiddo",
+      "status": "existing-shiny"
+    },
+    "673": {
+      "species": 673,
+      "name": "Gogoat",
+      "status": "existing-shiny"
+    },
+    "674": {
+      "species": 674,
+      "name": "Pancham",
+      "status": "existing-shiny"
+    },
+    "675": {
+      "species": 675,
+      "name": "Pangoro",
+      "status": "existing-shiny"
+    },
+    "676": {
+      "species": 676,
+      "name": "Furfrou",
+      "status": "existing-shiny"
+    },
+    "677": {
+      "species": 677,
+      "name": "Espurr",
+      "status": "existing-shiny"
+    },
+    "678": {
+      "species": 678,
+      "name": "Meowstic",
+      "status": "existing-shiny"
+    },
+    "679": {
+      "species": 679,
+      "name": "Honedge",
+      "status": "existing-shiny"
+    },
+    "680": {
+      "species": 680,
+      "name": "Doublade",
+      "status": "existing-shiny"
+    },
+    "681": {
+      "species": 681,
+      "name": "Aegislash",
+      "status": "existing-shiny"
+    },
+    "682": {
+      "species": 682,
+      "name": "Spritzee",
+      "status": "existing-shiny"
+    },
+    "683": {
+      "species": 683,
+      "name": "Aromatisse",
+      "status": "existing-shiny"
+    },
+    "684": {
+      "species": 684,
+      "name": "Swirlix",
+      "status": "existing-shiny"
+    },
+    "685": {
+      "species": 685,
+      "name": "Slurpuff",
+      "status": "existing-shiny"
+    },
+    "686": {
+      "species": 686,
+      "name": "Inkay",
+      "status": "existing-shiny"
+    },
+    "687": {
+      "species": 687,
+      "name": "Malamar",
+      "status": "existing-shiny"
+    },
+    "688": {
+      "species": 688,
+      "name": "Binacle",
+      "status": "existing-shiny"
+    },
+    "689": {
+      "species": 689,
+      "name": "Barbaracle",
+      "status": "existing-shiny"
+    },
+    "690": {
+      "species": 690,
+      "name": "Skrelp",
+      "status": "existing-shiny"
+    },
+    "691": {
+      "species": 691,
+      "name": "Dragalge",
+      "status": "existing-shiny"
+    },
+    "692": {
+      "species": 692,
+      "name": "Clauncher",
+      "status": "existing-shiny"
+    },
+    "693": {
+      "species": 693,
+      "name": "Clawitzer",
+      "status": "existing-shiny"
+    },
+    "694": {
+      "species": 694,
+      "name": "Helioptile",
+      "status": "existing-shiny"
+    },
+    "695": {
+      "species": 695,
+      "name": "Heliolisk",
+      "status": "existing-shiny"
+    },
+    "696": {
+      "species": 696,
+      "name": "Tyrunt",
+      "status": "existing-shiny"
+    },
+    "697": {
+      "species": 697,
+      "name": "Tyrantrum",
+      "status": "existing-shiny"
+    },
+    "698": {
+      "species": 698,
+      "name": "Amaura",
+      "status": "existing-shiny"
+    },
+    "699": {
+      "species": 699,
+      "name": "Aurorus",
+      "status": "existing-shiny"
+    },
+    "700": {
+      "species": 700,
+      "name": "Sylveon",
+      "status": "existing-shiny"
+    },
+    "701": {
+      "species": 701,
+      "name": "Hawlucha",
+      "status": "existing-shiny"
+    },
+    "702": {
+      "species": 702,
+      "name": "Dedenne",
+      "status": "existing-shiny"
+    },
+    "703": {
+      "species": 703,
+      "name": "Carbink",
+      "status": "existing-shiny"
+    },
+    "704": {
+      "species": 704,
+      "name": "Goomy",
+      "status": "existing-shiny"
+    },
+    "705": {
+      "species": 705,
+      "name": "Sliggoo",
+      "status": "existing-shiny"
+    },
+    "706": {
+      "species": 706,
+      "name": "Goodra",
+      "status": "existing-shiny"
+    },
+    "707": {
+      "species": 707,
+      "name": "Klefki",
+      "status": "existing-shiny"
+    },
+    "708": {
+      "species": 708,
+      "name": "Phantump",
+      "status": "existing-shiny"
+    },
+    "709": {
+      "species": 709,
+      "name": "Trevenant",
+      "status": "existing-shiny"
+    },
+    "710": {
+      "species": 710,
+      "name": "Pumpkaboo",
+      "status": "existing-shiny"
+    },
+    "711": {
+      "species": 711,
+      "name": "Gourgeist",
+      "status": "existing-shiny"
+    },
+    "712": {
+      "species": 712,
+      "name": "Bergmite",
+      "status": "existing-shiny"
+    },
+    "713": {
+      "species": 713,
+      "name": "Avalugg",
+      "status": "existing-shiny"
+    },
+    "714": {
+      "species": 714,
+      "name": "Noibat",
+      "status": "existing-shiny"
+    },
+    "715": {
+      "species": 715,
+      "name": "Noivern",
+      "status": "existing-shiny"
+    },
+    "716": {
+      "species": 716,
+      "name": "Xerneas",
+      "status": "existing-shiny"
+    },
+    "717": {
+      "species": 717,
+      "name": "Yveltal",
+      "status": "existing-shiny"
+    },
+    "718": {
+      "species": 718,
+      "name": "Zygarde",
+      "status": "existing-shiny"
+    },
+    "719": {
+      "species": 719,
+      "name": "Diancie",
+      "status": "existing-shiny"
+    },
+    "722": {
+      "species": 722,
+      "name": "Rowlet",
+      "status": "existing-shiny"
+    },
+    "723": {
+      "species": 723,
+      "name": "Dartrix",
+      "status": "existing-shiny"
+    },
+    "724": {
+      "species": 724,
+      "name": "Decidueye",
+      "status": "existing-shiny"
+    },
+    "725": {
+      "species": 725,
+      "name": "Litten",
+      "status": "existing-shiny"
+    },
+    "726": {
+      "species": 726,
+      "name": "Torracat",
+      "status": "existing-shiny"
+    },
+    "727": {
+      "species": 727,
+      "name": "Incineroar",
+      "status": "existing-shiny"
+    },
+    "728": {
+      "species": 728,
+      "name": "Popplio",
+      "status": "existing-shiny"
+    },
+    "729": {
+      "species": 729,
+      "name": "Brionne",
+      "status": "existing-shiny"
+    },
+    "730": {
+      "species": 730,
+      "name": "Primarina",
+      "status": "existing-shiny"
+    },
+    "731": {
+      "species": 731,
+      "name": "Pikipek",
+      "status": "existing-shiny"
+    },
+    "732": {
+      "species": 732,
+      "name": "Trumbeak",
+      "status": "existing-shiny"
+    },
+    "733": {
+      "species": 733,
+      "name": "Toucannon",
+      "status": "existing-shiny"
+    },
+    "734": {
+      "species": 734,
+      "name": "Yungoos",
+      "status": "existing-shiny"
+    },
+    "735": {
+      "species": 735,
+      "name": "Gumshoos",
+      "status": "existing-shiny"
+    },
+    "736": {
+      "species": 736,
+      "name": "Grubbin",
+      "status": "existing-shiny"
+    },
+    "737": {
+      "species": 737,
+      "name": "Charjabug",
+      "status": "existing-shiny"
+    },
+    "738": {
+      "species": 738,
+      "name": "Vikavolt",
+      "status": "existing-shiny"
+    },
+    "739": {
+      "species": 739,
+      "name": "Crabrawler",
+      "status": "existing-shiny"
+    },
+    "740": {
+      "species": 740,
+      "name": "Crabominable",
+      "status": "existing-shiny"
+    },
+    "741": {
+      "species": 741,
+      "name": "Oricorio",
+      "status": "existing-shiny"
+    },
+    "742": {
+      "species": 742,
+      "name": "Cutiefly",
+      "status": "existing-shiny"
+    },
+    "743": {
+      "species": 743,
+      "name": "Ribombee",
+      "status": "existing-shiny"
+    },
+    "744": {
+      "species": 744,
+      "name": "Rockruff",
+      "status": "existing-shiny"
+    },
+    "745": {
+      "species": 745,
+      "name": "Lycanroc",
+      "status": "existing-shiny"
+    },
+    "746": {
+      "species": 746,
+      "name": "Wishiwashi",
+      "status": "existing-shiny"
+    },
+    "747": {
+      "species": 747,
+      "name": "Mareanie",
+      "status": "existing-shiny"
+    },
+    "748": {
+      "species": 748,
+      "name": "Toxapex",
+      "status": "existing-shiny"
+    },
+    "749": {
+      "species": 749,
+      "name": "Mudbray",
+      "status": "existing-shiny"
+    },
+    "750": {
+      "species": 750,
+      "name": "Mudsdale",
+      "status": "existing-shiny"
+    },
+    "751": {
+      "species": 751,
+      "name": "Dewpider",
+      "status": "existing-shiny"
+    },
+    "752": {
+      "species": 752,
+      "name": "Araquanid",
+      "status": "existing-shiny"
+    },
+    "753": {
+      "species": 753,
+      "name": "Fomantis",
+      "status": "existing-shiny"
+    },
+    "754": {
+      "species": 754,
+      "name": "Lurantis",
+      "status": "existing-shiny"
+    },
+    "755": {
+      "species": 755,
+      "name": "Morelull",
+      "status": "existing-shiny"
+    },
+    "756": {
+      "species": 756,
+      "name": "Shiinotic",
+      "status": "existing-shiny"
+    },
+    "757": {
+      "species": 757,
+      "name": "Salandit",
+      "status": "existing-shiny"
+    },
+    "758": {
+      "species": 758,
+      "name": "Salazzle",
+      "status": "existing-shiny"
+    },
+    "759": {
+      "species": 759,
+      "name": "Stufful",
+      "status": "existing-shiny"
+    },
+    "760": {
+      "species": 760,
+      "name": "Bewear",
+      "status": "existing-shiny"
+    },
+    "761": {
+      "species": 761,
+      "name": "Bounsweet",
+      "status": "existing-shiny"
+    },
+    "762": {
+      "species": 762,
+      "name": "Steenee",
+      "status": "existing-shiny"
+    },
+    "763": {
+      "species": 763,
+      "name": "Tsareena",
+      "status": "existing-shiny"
+    },
+    "764": {
+      "species": 764,
+      "name": "Comfey",
+      "status": "existing-shiny"
+    },
+    "765": {
+      "species": 765,
+      "name": "Oranguru",
+      "status": "existing-shiny"
+    },
+    "766": {
+      "species": 766,
+      "name": "Passimian",
+      "status": "existing-shiny"
+    },
+    "767": {
+      "species": 767,
+      "name": "Wimpod",
+      "status": "existing-shiny"
+    },
+    "768": {
+      "species": 768,
+      "name": "Golisopod",
+      "status": "existing-shiny"
+    },
+    "769": {
+      "species": 769,
+      "name": "Sandygast",
+      "status": "existing-shiny"
+    },
+    "770": {
+      "species": 770,
+      "name": "Palossand",
+      "status": "existing-shiny"
+    },
+    "771": {
+      "species": 771,
+      "name": "Pyukumuku",
+      "status": "existing-shiny"
+    },
+    "772": {
+      "species": 772,
+      "name": "Type: Null",
+      "status": "existing-shiny"
+    },
+    "773": {
+      "species": 773,
+      "name": "Silvally",
+      "status": "existing-shiny"
+    },
+    "774": {
+      "species": 774,
+      "name": "Minior",
+      "status": "existing-shiny"
+    },
+    "775": {
+      "species": 775,
+      "name": "Komala",
+      "status": "existing-shiny"
+    },
+    "776": {
+      "species": 776,
+      "name": "Turtonator",
+      "status": "existing-shiny"
+    },
+    "777": {
+      "species": 777,
+      "name": "Togedemaru",
+      "status": "existing-shiny"
+    },
+    "778": {
+      "species": 778,
+      "name": "Mimikyu",
+      "status": "existing-shiny"
+    },
+    "779": {
+      "species": 779,
+      "name": "Bruxish",
+      "status": "existing-shiny"
+    },
+    "780": {
+      "species": 780,
+      "name": "Drampa",
+      "status": "existing-shiny"
+    },
+    "781": {
+      "species": 781,
+      "name": "Dhelmise",
+      "status": "existing-shiny"
+    },
+    "782": {
+      "species": 782,
+      "name": "Jangmo-o",
+      "status": "existing-shiny"
+    },
+    "783": {
+      "species": 783,
+      "name": "Hakamo-o",
+      "status": "existing-shiny"
+    },
+    "784": {
+      "species": 784,
+      "name": "Kommo-o",
+      "status": "existing-shiny"
+    },
+    "785": {
+      "species": 785,
+      "name": "Tapu Koko",
+      "status": "existing-shiny"
+    },
+    "786": {
+      "species": 786,
+      "name": "Tapu Lele",
+      "status": "existing-shiny"
+    },
+    "787": {
+      "species": 787,
+      "name": "Tapu Bulu",
+      "status": "existing-shiny"
+    },
+    "788": {
+      "species": 788,
+      "name": "Tapu Fini",
+      "status": "existing-shiny"
+    },
+    "791": {
+      "species": 791,
+      "name": "Solgaleo",
+      "status": "existing-shiny"
+    },
+    "792": {
+      "species": 792,
+      "name": "Lunala",
+      "status": "existing-shiny"
+    },
+    "793": {
+      "species": 793,
+      "name": "Nihilego",
+      "status": "existing-shiny"
+    },
+    "794": {
+      "species": 794,
+      "name": "Buzzwole",
+      "status": "existing-shiny"
+    },
+    "795": {
+      "species": 795,
+      "name": "Pheromosa",
+      "status": "existing-shiny"
+    },
+    "796": {
+      "species": 796,
+      "name": "Xurkitree",
+      "status": "existing-shiny"
+    },
+    "797": {
+      "species": 797,
+      "name": "Celesteela",
+      "status": "existing-shiny"
+    },
+    "798": {
+      "species": 798,
+      "name": "Kartana",
+      "status": "existing-shiny"
+    },
+    "799": {
+      "species": 799,
+      "name": "Guzzlord",
+      "status": "existing-shiny"
+    },
+    "800": {
+      "species": 800,
+      "name": "Necrozma",
+      "status": "existing-shiny"
+    },
+    "803": {
+      "species": 803,
+      "name": "Poipole",
+      "status": "existing-shiny"
+    },
+    "804": {
+      "species": 804,
+      "name": "Naganadel",
+      "status": "existing-shiny"
+    },
+    "805": {
+      "species": 805,
+      "name": "Stakataka",
+      "status": "existing-shiny"
+    },
+    "806": {
+      "species": 806,
+      "name": "Blacephalon",
+      "status": "existing-shiny"
+    },
+    "808": {
+      "species": 808,
+      "name": "Meltan",
+      "status": "existing-shiny"
+    },
+    "809": {
+      "species": 809,
+      "name": "Melmetal",
+      "status": "existing-shiny"
+    },
+    "810": {
+      "species": 810,
+      "name": "Grookey",
+      "status": "existing-shiny"
+    },
+    "811": {
+      "species": 811,
+      "name": "Thwackey",
+      "status": "existing-shiny"
+    },
+    "812": {
+      "species": 812,
+      "name": "Rillaboom",
+      "status": "existing-shiny"
+    },
+    "813": {
+      "species": 813,
+      "name": "Scorbunny",
+      "status": "existing-shiny"
+    },
+    "814": {
+      "species": 814,
+      "name": "Raboot",
+      "status": "existing-shiny"
+    },
+    "815": {
+      "species": 815,
+      "name": "Cinderace",
+      "status": "existing-shiny"
+    },
+    "816": {
+      "species": 816,
+      "name": "Sobble",
+      "status": "existing-shiny"
+    },
+    "817": {
+      "species": 817,
+      "name": "Drizzile",
+      "status": "existing-shiny"
+    },
+    "818": {
+      "species": 818,
+      "name": "Inteleon",
+      "status": "existing-shiny"
+    },
+    "819": {
+      "species": 819,
+      "name": "Skwovet",
+      "status": "existing-shiny"
+    },
+    "820": {
+      "species": 820,
+      "name": "Greedent",
+      "status": "existing-shiny"
+    },
+    "821": {
+      "species": 821,
+      "name": "Rookidee",
+      "status": "existing-shiny"
+    },
+    "822": {
+      "species": 822,
+      "name": "Corvisquire",
+      "status": "existing-shiny"
+    },
+    "823": {
+      "species": 823,
+      "name": "Corviknight",
+      "status": "existing-shiny"
+    },
+    "824": {
+      "species": 824,
+      "name": "Blipbug",
+      "status": "existing-shiny"
+    },
+    "825": {
+      "species": 825,
+      "name": "Dottler",
+      "status": "existing-shiny"
+    },
+    "826": {
+      "species": 826,
+      "name": "Orbeetle",
+      "status": "existing-shiny"
+    },
+    "827": {
+      "species": 827,
+      "name": "Nickit",
+      "status": "existing-shiny"
+    },
+    "828": {
+      "species": 828,
+      "name": "Thievul",
+      "status": "existing-shiny"
+    },
+    "829": {
+      "species": 829,
+      "name": "Gossifleur",
+      "status": "existing-shiny"
+    },
+    "830": {
+      "species": 830,
+      "name": "Eldegoss",
+      "status": "existing-shiny"
+    },
+    "831": {
+      "species": 831,
+      "name": "Wooloo",
+      "status": "existing-shiny"
+    },
+    "832": {
+      "species": 832,
+      "name": "Dubwool",
+      "status": "existing-shiny"
+    },
+    "833": {
+      "species": 833,
+      "name": "Chewtle",
+      "status": "existing-shiny"
+    },
+    "834": {
+      "species": 834,
+      "name": "Drednaw",
+      "status": "existing-shiny"
+    },
+    "835": {
+      "species": 835,
+      "name": "Yamper",
+      "status": "existing-shiny"
+    },
+    "836": {
+      "species": 836,
+      "name": "Boltund",
+      "status": "existing-shiny"
+    },
+    "837": {
+      "species": 837,
+      "name": "Rolycoly",
+      "status": "existing-shiny"
+    },
+    "838": {
+      "species": 838,
+      "name": "Carkol",
+      "status": "existing-shiny"
+    },
+    "839": {
+      "species": 839,
+      "name": "Coalossal",
+      "status": "existing-shiny"
+    },
+    "840": {
+      "species": 840,
+      "name": "Applin",
+      "status": "existing-shiny"
+    },
+    "841": {
+      "species": 841,
+      "name": "Flapple",
+      "status": "existing-shiny"
+    },
+    "842": {
+      "species": 842,
+      "name": "Appletun",
+      "status": "existing-shiny"
+    },
+    "843": {
+      "species": 843,
+      "name": "Silicobra",
+      "status": "existing-shiny"
+    },
+    "844": {
+      "species": 844,
+      "name": "Sandaconda",
+      "status": "existing-shiny"
+    },
+    "845": {
+      "species": 845,
+      "name": "Cramorant",
+      "status": "existing-shiny"
+    },
+    "846": {
+      "species": 846,
+      "name": "Arrokuda",
+      "status": "existing-shiny"
+    },
+    "847": {
+      "species": 847,
+      "name": "Barraskewda",
+      "status": "existing-shiny"
+    },
+    "848": {
+      "species": 848,
+      "name": "Toxel",
+      "status": "existing-shiny"
+    },
+    "849": {
+      "species": 849,
+      "name": "Toxtricity",
+      "status": "existing-shiny"
+    },
+    "850": {
+      "species": 850,
+      "name": "Sizzlipede",
+      "status": "existing-shiny"
+    },
+    "851": {
+      "species": 851,
+      "name": "Centiskorch",
+      "status": "existing-shiny"
+    },
+    "852": {
+      "species": 852,
+      "name": "Clobbopus",
+      "status": "existing-shiny"
+    },
+    "853": {
+      "species": 853,
+      "name": "Grapploct",
+      "status": "existing-shiny"
+    },
+    "854": {
+      "species": 854,
+      "name": "Sinistea",
+      "status": "existing-shiny"
+    },
+    "855": {
+      "species": 855,
+      "name": "Polteageist",
+      "status": "existing-shiny"
+    },
+    "856": {
+      "species": 856,
+      "name": "Hatenna",
+      "status": "existing-shiny"
+    },
+    "857": {
+      "species": 857,
+      "name": "Hattrem",
+      "status": "existing-shiny"
+    },
+    "858": {
+      "species": 858,
+      "name": "Hatterene",
+      "status": "existing-shiny"
+    },
+    "859": {
+      "species": 859,
+      "name": "Impidimp",
+      "status": "existing-shiny"
+    },
+    "860": {
+      "species": 860,
+      "name": "Morgrem",
+      "status": "existing-shiny"
+    },
+    "861": {
+      "species": 861,
+      "name": "Grimmsnarl",
+      "status": "existing-shiny"
+    },
+    "862": {
+      "species": 862,
+      "name": "Obstagoon",
+      "status": "existing-shiny"
+    },
+    "863": {
+      "species": 863,
+      "name": "Perrserker",
+      "status": "existing-shiny"
+    },
+    "864": {
+      "species": 864,
+      "name": "Cursola",
+      "status": "existing-shiny"
+    },
+    "865": {
+      "species": 865,
+      "name": "Sirfetch’d",
+      "status": "existing-shiny"
+    },
+    "866": {
+      "species": 866,
+      "name": "Mr. Rime",
+      "status": "existing-shiny"
+    },
+    "867": {
+      "species": 867,
+      "name": "Runerigus",
+      "status": "existing-shiny"
+    },
+    "868": {
+      "species": 868,
+      "name": "Milcery",
+      "status": "existing-shiny"
+    },
+    "869": {
+      "species": 869,
+      "name": "Alcremie",
+      "status": "existing-shiny"
+    },
+    "870": {
+      "species": 870,
+      "name": "Falinks",
+      "status": "existing-shiny"
+    },
+    "871": {
+      "species": 871,
+      "name": "Pincurchin",
+      "status": "existing-shiny"
+    },
+    "872": {
+      "species": 872,
+      "name": "Snom",
+      "status": "existing-shiny"
+    },
+    "873": {
+      "species": 873,
+      "name": "Frosmoth",
+      "status": "existing-shiny"
+    },
+    "874": {
+      "species": 874,
+      "name": "Stonjourner",
+      "status": "existing-shiny"
+    },
+    "875": {
+      "species": 875,
+      "name": "Eiscue",
+      "status": "existing-shiny"
+    },
+    "876": {
+      "species": 876,
+      "name": "Indeedee",
+      "status": "existing-shiny"
+    },
+    "877": {
+      "species": 877,
+      "name": "Morpeko",
+      "status": "existing-shiny"
+    },
+    "878": {
+      "species": 878,
+      "name": "Cufant",
+      "status": "existing-shiny"
+    },
+    "879": {
+      "species": 879,
+      "name": "Copperajah",
+      "status": "existing-shiny"
+    },
+    "880": {
+      "species": 880,
+      "name": "Dracozolt",
+      "status": "existing-shiny"
+    },
+    "881": {
+      "species": 881,
+      "name": "Arctozolt",
+      "status": "existing-shiny"
+    },
+    "882": {
+      "species": 882,
+      "name": "Dracovish",
+      "status": "existing-shiny"
+    },
+    "883": {
+      "species": 883,
+      "name": "Arctovish",
+      "status": "existing-shiny"
+    },
+    "884": {
+      "species": 884,
+      "name": "Duraludon",
+      "status": "existing-shiny"
+    },
+    "885": {
+      "species": 885,
+      "name": "Dreepy",
+      "status": "existing-shiny"
+    },
+    "886": {
+      "species": 886,
+      "name": "Drakloak",
+      "status": "existing-shiny"
+    },
+    "887": {
+      "species": 887,
+      "name": "Dragapult",
+      "status": "existing-shiny"
+    },
+    "888": {
+      "species": 888,
+      "name": "Zacian",
+      "status": "existing-shiny"
+    },
+    "889": {
+      "species": 889,
+      "name": "Zamazenta",
+      "status": "existing-shiny"
+    },
+    "890": {
+      "species": 890,
+      "name": "Eternatus",
+      "status": "existing-shiny"
+    },
+    "894": {
+      "species": 894,
+      "name": "Regieleki",
+      "status": "existing-shiny"
+    },
+    "895": {
+      "species": 895,
+      "name": "Regidrago",
+      "status": "existing-shiny"
+    },
+    "899": {
+      "species": 899,
+      "name": "Wyrdeer",
+      "status": "existing-shiny"
+    },
+    "901": {
+      "species": 901,
+      "name": "Ursaluna",
+      "status": "existing-shiny"
+    },
+    "902": {
+      "species": 902,
+      "name": "Basculegion",
+      "status": "existing-shiny"
+    },
+    "903": {
+      "species": 903,
+      "name": "Sneasler",
+      "status": "existing-shiny"
+    },
+    "904": {
+      "species": 904,
+      "name": "Overqwil",
+      "status": "existing-shiny"
+    },
+    "906": {
+      "species": 906,
+      "name": "Sprigatito",
+      "status": "existing-shiny"
+    },
+    "907": {
+      "species": 907,
+      "name": "Floragato",
+      "status": "existing-shiny"
+    },
+    "908": {
+      "species": 908,
+      "name": "Meowscarada",
+      "status": "existing-shiny"
+    },
+    "909": {
+      "species": 909,
+      "name": "Fuecoco",
+      "status": "existing-shiny"
+    },
+    "910": {
+      "species": 910,
+      "name": "Crocalor",
+      "status": "existing-shiny"
+    },
+    "911": {
+      "species": 911,
+      "name": "Skeledirge",
+      "status": "existing-shiny"
+    },
+    "912": {
+      "species": 912,
+      "name": "Quaxly",
+      "status": "existing-shiny"
+    },
+    "913": {
+      "species": 913,
+      "name": "Quaxwell",
+      "status": "existing-shiny"
+    },
+    "914": {
+      "species": 914,
+      "name": "Quaquaval",
+      "status": "existing-shiny"
+    },
+    "915": {
+      "species": 915,
+      "name": "Lechonk",
+      "status": "existing-shiny"
+    },
+    "916": {
+      "species": 916,
+      "name": "Oinkologne",
+      "status": "existing-shiny"
+    },
+    "917": {
+      "species": 917,
+      "name": "Tarountula",
+      "status": "existing-shiny"
+    },
+    "918": {
+      "species": 918,
+      "name": "Spidops",
+      "status": "existing-shiny"
+    },
+    "919": {
+      "species": 919,
+      "name": "Nymble",
+      "status": "existing-shiny"
+    },
+    "920": {
+      "species": 920,
+      "name": "Lokix",
+      "status": "existing-shiny"
+    },
+    "921": {
+      "species": 921,
+      "name": "Pawmi",
+      "status": "existing-shiny"
+    },
+    "922": {
+      "species": 922,
+      "name": "Pawmo",
+      "status": "existing-shiny"
+    },
+    "923": {
+      "species": 923,
+      "name": "Pawmot",
+      "status": "existing-shiny"
+    },
+    "924": {
+      "species": 924,
+      "name": "Tandemaus",
+      "status": "existing-shiny"
+    },
+    "925": {
+      "species": 925,
+      "name": "Maushold",
+      "status": "existing-shiny"
+    },
+    "926": {
+      "species": 926,
+      "name": "Fidough",
+      "status": "existing-shiny"
+    },
+    "927": {
+      "species": 927,
+      "name": "Dachsbun",
+      "status": "existing-shiny"
+    },
+    "928": {
+      "species": 928,
+      "name": "Smoliv",
+      "status": "existing-shiny"
+    },
+    "929": {
+      "species": 929,
+      "name": "Dolliv",
+      "status": "existing-shiny"
+    },
+    "930": {
+      "species": 930,
+      "name": "Arboliva",
+      "status": "existing-shiny"
+    },
+    "931": {
+      "species": 931,
+      "name": "Squawkabilly",
+      "status": "existing-shiny"
+    },
+    "932": {
+      "species": 932,
+      "name": "Nacli",
+      "status": "existing-shiny"
+    },
+    "933": {
+      "species": 933,
+      "name": "Naclstack",
+      "status": "existing-shiny"
+    },
+    "934": {
+      "species": 934,
+      "name": "Garganacl",
+      "status": "existing-shiny"
+    },
+    "935": {
+      "species": 935,
+      "name": "Charcadet",
+      "status": "existing-shiny"
+    },
+    "936": {
+      "species": 936,
+      "name": "Armarouge",
+      "status": "existing-shiny"
+    },
+    "937": {
+      "species": 937,
+      "name": "Ceruledge",
+      "status": "existing-shiny"
+    },
+    "938": {
+      "species": 938,
+      "name": "Tadbulb",
+      "status": "existing-shiny"
+    },
+    "939": {
+      "species": 939,
+      "name": "Bellibolt",
+      "status": "existing-shiny"
+    },
+    "940": {
+      "species": 940,
+      "name": "Wattrel",
+      "status": "existing-shiny"
+    },
+    "941": {
+      "species": 941,
+      "name": "Kilowattrel",
+      "status": "existing-shiny"
+    },
+    "942": {
+      "species": 942,
+      "name": "Maschiff",
+      "status": "existing-shiny"
+    },
+    "943": {
+      "species": 943,
+      "name": "Mabosstiff",
+      "status": "existing-shiny"
+    },
+    "944": {
+      "species": 944,
+      "name": "Shroodle",
+      "status": "existing-shiny"
+    },
+    "945": {
+      "species": 945,
+      "name": "Grafaiai",
+      "status": "existing-shiny"
+    },
+    "946": {
+      "species": 946,
+      "name": "Bramblin",
+      "status": "existing-shiny"
+    },
+    "947": {
+      "species": 947,
+      "name": "Brambleghast",
+      "status": "existing-shiny"
+    },
+    "948": {
+      "species": 948,
+      "name": "Toedscool",
+      "status": "existing-shiny"
+    },
+    "949": {
+      "species": 949,
+      "name": "Toedscruel",
+      "status": "existing-shiny"
+    },
+    "950": {
+      "species": 950,
+      "name": "Klawf",
+      "status": "existing-shiny"
+    },
+    "951": {
+      "species": 951,
+      "name": "Capsakid",
+      "status": "existing-shiny"
+    },
+    "952": {
+      "species": 952,
+      "name": "Scovillain",
+      "status": "existing-shiny"
+    },
+    "953": {
+      "species": 953,
+      "name": "Rellor",
+      "status": "existing-shiny"
+    },
+    "954": {
+      "species": 954,
+      "name": "Rabsca",
+      "status": "existing-shiny"
+    },
+    "955": {
+      "species": 955,
+      "name": "Flittle",
+      "status": "existing-shiny"
+    },
+    "956": {
+      "species": 956,
+      "name": "Espathra",
+      "status": "existing-shiny"
+    },
+    "957": {
+      "species": 957,
+      "name": "Tinkatink",
+      "status": "existing-shiny"
+    },
+    "958": {
+      "species": 958,
+      "name": "Tinkatuff",
+      "status": "existing-shiny"
+    },
+    "959": {
+      "species": 959,
+      "name": "Tinkaton",
+      "status": "existing-shiny"
+    },
+    "960": {
+      "species": 960,
+      "name": "Wiglett",
+      "status": "existing-shiny"
+    },
+    "961": {
+      "species": 961,
+      "name": "Wugtrio",
+      "status": "existing-shiny"
+    },
+    "962": {
+      "species": 962,
+      "name": "Bombirdier",
+      "status": "existing-shiny"
+    },
+    "963": {
+      "species": 963,
+      "name": "Finizen",
+      "status": "existing-shiny"
+    },
+    "964": {
+      "species": 964,
+      "name": "Palafin",
+      "status": "existing-shiny"
+    },
+    "965": {
+      "species": 965,
+      "name": "Varoom",
+      "status": "existing-shiny"
+    },
+    "966": {
+      "species": 966,
+      "name": "Revavroom",
+      "status": "existing-shiny"
+    },
+    "967": {
+      "species": 967,
+      "name": "Cyclizar",
+      "status": "existing-shiny"
+    },
+    "968": {
+      "species": 968,
+      "name": "Orthworm",
+      "status": "existing-shiny"
+    },
+    "969": {
+      "species": 969,
+      "name": "Glimmet",
+      "status": "existing-shiny"
+    },
+    "970": {
+      "species": 970,
+      "name": "Glimmora",
+      "status": "existing-shiny"
+    },
+    "971": {
+      "species": 971,
+      "name": "Greavard",
+      "status": "existing-shiny"
+    },
+    "972": {
+      "species": 972,
+      "name": "Houndstone",
+      "status": "existing-shiny"
+    },
+    "973": {
+      "species": 973,
+      "name": "Flamigo",
+      "status": "existing-shiny"
+    },
+    "974": {
+      "species": 974,
+      "name": "Cetoddle",
+      "status": "existing-shiny"
+    },
+    "975": {
+      "species": 975,
+      "name": "Cetitan",
+      "status": "existing-shiny"
+    },
+    "976": {
+      "species": 976,
+      "name": "Veluza",
+      "status": "existing-shiny"
+    },
+    "977": {
+      "species": 977,
+      "name": "Dondozo",
+      "status": "existing-shiny"
+    },
+    "978": {
+      "species": 978,
+      "name": "Tatsugiri",
+      "status": "existing-shiny"
+    },
+    "980": {
+      "species": 980,
+      "name": "Clodsire",
+      "status": "existing-shiny"
+    },
+    "981": {
+      "species": 981,
+      "name": "Farigiraf",
+      "status": "existing-shiny"
+    },
+    "982": {
+      "species": 982,
+      "name": "Dudunsparce",
+      "status": "existing-shiny"
+    },
+    "983": {
+      "species": 983,
+      "name": "Kingambit",
+      "status": "existing-shiny"
+    },
+    "984": {
+      "species": 984,
+      "name": "Great Tusk",
+      "status": "existing-shiny"
+    },
+    "985": {
+      "species": 985,
+      "name": "Scream Tail",
+      "status": "existing-shiny"
+    },
+    "986": {
+      "species": 986,
+      "name": "Brute Bonnet",
+      "status": "existing-shiny"
+    },
+    "987": {
+      "species": 987,
+      "name": "Flutter Mane",
+      "status": "existing-shiny"
+    },
+    "988": {
+      "species": 988,
+      "name": "Slither Wing",
+      "status": "existing-shiny"
+    },
+    "989": {
+      "species": 989,
+      "name": "Sandy Shocks",
+      "status": "existing-shiny"
+    },
+    "990": {
+      "species": 990,
+      "name": "Iron Treads",
+      "status": "existing-shiny"
+    },
+    "991": {
+      "species": 991,
+      "name": "Iron Bundle",
+      "status": "existing-shiny"
+    },
+    "992": {
+      "species": 992,
+      "name": "Iron Hands",
+      "status": "existing-shiny"
+    },
+    "993": {
+      "species": 993,
+      "name": "Iron Jugulis",
+      "status": "existing-shiny"
+    },
+    "994": {
+      "species": 994,
+      "name": "Iron Moth",
+      "status": "existing-shiny"
+    },
+    "995": {
+      "species": 995,
+      "name": "Iron Thorns",
+      "status": "existing-shiny"
+    },
+    "996": {
+      "species": 996,
+      "name": "Frigibax",
+      "status": "existing-shiny"
+    },
+    "997": {
+      "species": 997,
+      "name": "Arctibax",
+      "status": "existing-shiny"
+    },
+    "998": {
+      "species": 998,
+      "name": "Baxcalibur",
+      "status": "existing-shiny"
+    },
+    "999": {
+      "species": 999,
+      "name": "Gimmighoul",
+      "status": "existing-shiny"
+    },
+    "1000": {
+      "species": 1000,
+      "name": "Gholdengo",
+      "status": "existing-shiny"
+    },
+    "1001": {
+      "species": 1001,
+      "name": "Wo-Chien",
+      "status": "existing-shiny"
+    },
+    "1002": {
+      "species": 1002,
+      "name": "Chien-Pao",
+      "status": "existing-shiny"
+    },
+    "1003": {
+      "species": 1003,
+      "name": "Ting-Lu",
+      "status": "existing-shiny"
+    },
+    "1004": {
+      "species": 1004,
+      "name": "Chi-Yu",
+      "status": "existing-shiny"
+    },
+    "1005": {
+      "species": 1005,
+      "name": "Roaring Moon",
+      "status": "existing-shiny"
+    },
+    "1006": {
+      "species": 1006,
+      "name": "Iron Valiant",
+      "status": "existing-shiny"
+    },
+    "1007": {
+      "species": 1007,
+      "name": "Koraidon",
+      "status": "existing-shiny"
+    },
+    "1008": {
+      "species": 1008,
+      "name": "Miraidon",
+      "status": "existing-shiny"
+    },
+    "1011": {
+      "species": 1011,
+      "name": "Dipplin",
+      "status": "existing-shiny"
+    },
+    "1012": {
+      "species": 1012,
+      "name": "Poltchageist",
+      "status": "existing-shiny"
+    },
+    "1013": {
+      "species": 1013,
+      "name": "Sinistcha",
+      "status": "existing-shiny"
+    },
+    "1018": {
+      "species": 1018,
+      "name": "Archaludon",
+      "status": "existing-shiny"
+    },
+    "1019": {
+      "species": 1019,
+      "name": "Hydrapple",
+      "status": "existing-shiny"
+    },
+    "12": {
+      "species": 12,
+      "name": "Butterfree",
+      "status": "generated-shiny",
+      "files": [
+        "0012_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0012_Butterfree_Gen3_36Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:5730 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · TwinklingStar · 共36枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Bold · 最大体型(255) · OT:Noa(♀) ID:47954 PID:A57B77C6",
+      "seconds": 0.12
+    },
+    "15": {
+      "species": 15,
+      "name": "Beedrill",
+      "status": "generated-shiny",
+      "files": [
+        "0015_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0015_Beedrill_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Adamant · ♀雌性 · OT:Noa(♀) ID:04633 PID:3E9B5803",
+      "seconds": 0.08
+    },
+    "17": {
+      "species": 17,
+      "name": "Pidgeotto",
+      "status": "generated-shiny",
+      "files": [
+        "0017_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0017_Pidgeotto_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Brave · ♀雌性 · OT:Noa(♀) ID:34567 PID:AAE6C23F",
+      "seconds": 0.06
+    },
+    "18": {
+      "species": 18,
+      "name": "Pidgeot",
+      "status": "generated-shiny",
+      "files": [
+        "0018_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0018_Pidgeot_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:3805 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Naughty · OT:Noa(♀) ID:64999 PID:D8CA0498",
+      "seconds": 0.06
+    },
+    "20": {
+      "species": 20,
+      "name": "Raticate",
+      "status": "generated-shiny",
+      "files": [
+        "0020_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0020_Raticate_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Quirky · ♀雌性 · OT:Noa(♀) ID:23248 PID:7B64772A",
+      "seconds": 0.07
+    },
+    "21": {
+      "species": 21,
+      "name": "Spearow",
+      "status": "generated-shiny",
+      "files": [
+        "0021_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0021_Spearow_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Quiet · ♀雌性 · OT:Noa(♀) ID:12622 PID:335EDD42",
+      "seconds": 0.06
+    },
+    "22": {
+      "species": 22,
+      "name": "Fearow",
+      "status": "generated-shiny",
+      "files": [
+        "0022_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0022_Fearow_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Lonely · ♀雌性 · OT:Noa(♀) ID:24277 PID:1B194A00",
+      "seconds": 0.06
+    },
+    "24": {
+      "species": 24,
+      "name": "Arbok",
+      "status": "generated-shiny",
+      "files": [
+        "0024_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0024_Arbok_Gen3_27Ribbons_Shiny.pk7 | FR (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (FR) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Brave · ♀雌性 · OT:Noa(♀) ID:62719 PID:D76BEA6A",
+      "seconds": 0.09
+    },
+    "37": {
+      "species": 37,
+      "name": "Vulpix",
+      "status": "generated-shiny",
+      "files": [
+        "0037_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0037_Vulpix_Gen3_43Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:8180 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Naive · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:37465 PID:297F700E",
+      "seconds": 0.11
+    },
+    "38": {
+      "species": 38,
+      "name": "Ninetales",
+      "status": "generated-shiny",
+      "files": [
+        "0038_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0038_Ninetales_Gen3_43Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:8180 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Quiet · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:36067 PID:3EF37D98",
+      "seconds": 0.06
+    },
+    "46": {
+      "species": 46,
+      "name": "Paras",
+      "status": "generated-shiny",
+      "files": [
+        "0046_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0046_Paras_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:3780 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Docile · ♀雌性 · OT:Noa(♀) ID:48197 PID:790B9D07",
+      "seconds": 0.24
+    },
+    "47": {
+      "species": 47,
+      "name": "Parasect",
+      "status": "generated-shiny",
+      "files": [
+        "0047_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0047_Parasect_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:3780 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Lax · ♀雌性 · OT:Noa(♀) ID:03495 PID:FC40184F",
+      "seconds": 0.25
+    },
+    "49": {
+      "species": 49,
+      "name": "Venomoth",
+      "status": "generated-shiny",
+      "files": [
+        "0049_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0049_Venomoth_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:3780 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Adamant · ♀雌性 · OT:Noa(♀) ID:56003 PID:5F26BB2B",
+      "seconds": 0.17
+    },
+    "51": {
+      "species": 51,
+      "name": "Dugtrio",
+      "status": "generated-shiny",
+      "files": [
+        "0051_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0051_Dugtrio_Gen3_42Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:7780 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共42枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Lax · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:62537 PID:85950269",
+      "seconds": 0.13
+    },
+    "52": {
+      "species": 52,
+      "name": "Meowth",
+      "status": "generated-shiny",
+      "files": [
+        "0052_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0052_Meowth_Gen3_42Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:7780 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共42枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Rash · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:37698 PID:83100F39",
+      "seconds": 0.06
+    },
+    "53": {
+      "species": 53,
+      "name": "Persian",
+      "status": "generated-shiny",
+      "files": [
+        "0053_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0053_Persian_Gen3_42Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:7780 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共42枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Careful · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:20263 PID:2339EB33",
+      "seconds": 0.07
+    },
+    "55": {
+      "species": 55,
+      "name": "Golduck",
+      "status": "generated-shiny",
+      "files": [
+        "0055_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0055_Golduck_Gen3_43Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:7855 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Naive · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:26460 PID:772D9321",
+      "seconds": 0.25
+    },
+    "57": {
+      "species": 57,
+      "name": "Primeape",
+      "status": "generated-shiny",
+      "files": [
+        "0057_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0057_Primeape_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Bold · ♀雌性 · OT:Noa(♀) ID:56127 PID:02FCFE1B",
+      "seconds": 0.06
+    },
+    "58": {
+      "species": 58,
+      "name": "Growlithe",
+      "status": "generated-shiny",
+      "files": [
+        "0058_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0058_Growlithe_Gen3_42Ribbons_Shiny.pk8 | FR (Gen3) -> 导出为 PK8 | 综合评分:7480 | Gen3 (FR) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共42枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Quiet · 最大体型(255) · OT:Noa(♀) ID:05242 PID:9EFA9096",
+      "seconds": 0.15
+    },
+    "59": {
+      "species": 59,
+      "name": "Arcanine",
+      "status": "generated-shiny",
+      "files": [
+        "0059_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0059_Arcanine_Gen3_42Ribbons_Shiny.pk8 | FR (Gen3) -> 导出为 PK8 | 综合评分:7780 | Gen3 (FR) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共42枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Mild · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:20867 PID:3DBE712F",
+      "seconds": 0.06
+    },
+    "62": {
+      "species": 62,
+      "name": "Poliwrath",
+      "status": "generated-shiny",
+      "files": [
+        "0062_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0062_Poliwrath_Gen3_42Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:7455 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共42枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Hardy · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:08814 PID:A10A4500",
+      "seconds": 0.21
+    },
+    "70": {
+      "species": 70,
+      "name": "Weepinbell",
+      "status": "generated-shiny",
+      "files": [
+        "0070_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0070_Weepinbell_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:3805 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Adamant · OT:Noa(♀) ID:06897 PID:45BC10B9",
+      "seconds": 0.11
+    },
+    "71": {
+      "species": 71,
+      "name": "Victreebel",
+      "status": "generated-shiny",
+      "files": [
+        "0071_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0071_Victreebel_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:3805 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Mild · OT:Noa(♀) ID:01813 PID:28A37BAA",
+      "seconds": 0.05
+    },
+    "78": {
+      "species": 78,
+      "name": "Rapidash",
+      "status": "generated-shiny",
+      "files": [
+        "0078_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0078_Rapidash_Gen3_37Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:6430 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · Hisui · TwinklingStar · 共37枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Lax · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:09976 PID:DA97F014",
+      "seconds": 0.08
+    },
+    "82": {
+      "species": 82,
+      "name": "Magneton",
+      "status": "generated-shiny",
+      "files": [
+        "0082_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0082_Magneton_Gen3_43Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:7880 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Naive · 最大体型(255) · OT:Noa(♀) ID:32333 PID:27A67CDC",
+      "seconds": 0.15
+    },
+    "83": {
+      "species": 83,
+      "name": "Farfetch’d",
+      "status": "generated-shiny",
+      "files": [
+        "0083_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0083_Farfetch’d_Gen3_36Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:5705 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · TwinklingStar · 共36枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Bold · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:30131 PID:8C54685C",
+      "seconds": 0.06
+    },
+    "85": {
+      "species": 85,
+      "name": "Dodrio",
+      "status": "generated-shiny",
+      "files": [
+        "0085_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0085_Dodrio_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:3780 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Careful · ♀雌性 · OT:Noa(♀) ID:16008 PID:2520C12E",
+      "seconds": 0.21
+    },
+    "86": {
+      "species": 86,
+      "name": "Seel",
+      "status": "generated-shiny",
+      "files": [
+        "0086_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0086_Seel_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Docile · ♀雌性 · OT:Noa(♀) ID:30518 PID:12D9B546",
+      "seconds": 0.07
+    },
+    "87": {
+      "species": 87,
+      "name": "Dewgong",
+      "status": "generated-shiny",
+      "files": [
+        "0087_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0087_Dewgong_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Jolly · ♀雌性 · OT:Noa(♀) ID:38806 PID:293E2053",
+      "seconds": 0.09
+    },
+    "88": {
+      "species": 88,
+      "name": "Grimer",
+      "status": "generated-shiny",
+      "files": [
+        "0088_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0088_Grimer_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Lonely · ♀雌性 · OT:Noa(♀) ID:50696 PID:74D98D57",
+      "seconds": 0.08
+    },
+    "89": {
+      "species": 89,
+      "name": "Muk",
+      "status": "generated-shiny",
+      "files": [
+        "0089_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0089_Muk_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Gentle · ♀雌性 · OT:Noa(♀) ID:22016 PID:EF77D041",
+      "seconds": 0.09
+    },
+    "90": {
+      "species": 90,
+      "name": "Shellder",
+      "status": "generated-shiny",
+      "files": [
+        "0090_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0090_Shellder_Gen3_42Ribbons_Shiny.pk8 | FR (Gen3) -> 导出为 PK8 | 综合评分:7480 | Gen3 (FR) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共42枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Sassy · 最大体型(255) · OT:Noa(♀) ID:07191 PID:B1E509F2",
+      "seconds": 0.12
+    },
+    "91": {
+      "species": 91,
+      "name": "Cloyster",
+      "status": "generated-shiny",
+      "files": [
+        "0091_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0091_Cloyster_Gen3_42Ribbons_Shiny.pk8 | FR (Gen3) -> 导出为 PK8 | 综合评分:7780 | Gen3 (FR) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共42枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Rash · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:06770 PID:6666325A",
+      "seconds": 0.05
+    },
+    "97": {
+      "species": 97,
+      "name": "Hypno",
+      "status": "generated-shiny",
+      "files": [
+        "0097_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0097_Hypno_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Bashful · ♀雌性 · OT:Noa(♀) ID:07768 PID:A418EE34",
+      "seconds": 0.11
+    },
+    "100": {
+      "species": 100,
+      "name": "Voltorb",
+      "status": "generated-shiny",
+      "files": [
+        "0100_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0100_Voltorb_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:3805 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Timid · OT:Noa(♀) ID:41045 PID:4D0BC050",
+      "seconds": 0.04
+    },
+    "101": {
+      "species": 101,
+      "name": "Electrode",
+      "status": "generated-shiny",
+      "files": [
+        "0101_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0101_Electrode_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:3805 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Docile · OT:Noa(♀) ID:63692 PID:F3D75E27",
+      "seconds": 0.04
+    },
+    "103": {
+      "species": 103,
+      "name": "Exeggutor",
+      "status": "generated-shiny",
+      "files": [
+        "0103_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0103_Exeggutor_Gen3_42Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:7455 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共42枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Lax · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:08407 PID:5E5EBA50",
+      "seconds": 0.14
+    },
+    "105": {
+      "species": 105,
+      "name": "Marowak",
+      "status": "generated-shiny",
+      "files": [
+        "0105_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0105_Marowak_Gen3_36Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:6030 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · TwinklingStar · 共36枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Bashful · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:37323 PID:CE637632",
+      "seconds": 0.07
+    },
+    "106": {
+      "species": 106,
+      "name": "Hitmonlee",
+      "status": "generated-shiny",
+      "files": [
+        "0106_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0106_Hitmonlee_Gen3_42Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:7155 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共42枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Mild · 最大体型(255) · OT:Noa(♀) ID:56479 PID:9350775F",
+      "seconds": 0.04
+    },
+    "107": {
+      "species": 107,
+      "name": "Hitmonchan",
+      "status": "generated-shiny",
+      "files": [
+        "0107_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0107_Hitmonchan_Gen3_42Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:7155 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共42枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Sassy · 最大体型(255) · OT:Noa(♀) ID:48374 PID:D040344E",
+      "seconds": 0.06
+    },
+    "108": {
+      "species": 108,
+      "name": "Lickitung",
+      "status": "generated-shiny",
+      "files": [
+        "0108_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0108_Lickitung_Gen3_37Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:6105 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · Hisui · TwinklingStar · 共37枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Docile · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:11414 PID:0F47EB4B",
+      "seconds": 0.06
+    },
+    "112": {
+      "species": 112,
+      "name": "Rhydon",
+      "status": "generated-shiny",
+      "files": [
+        "0112_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0112_Rhydon_Gen3_43Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:7855 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Brave · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:29471 PID:A8024C0B",
+      "seconds": 0.04
+    },
+    "113": {
+      "species": 113,
+      "name": "Chansey",
+      "status": "generated-shiny",
+      "files": [
+        "0113_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0113_Chansey_Gen3_43Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:7855 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Naive · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:38490 PID:C1B325B9",
+      "seconds": 0.1
+    },
+    "114": {
+      "species": 114,
+      "name": "Tangela",
+      "status": "generated-shiny",
+      "files": [
+        "0114_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0114_Tangela_Gen3_37Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:6430 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · Hisui · TwinklingStar · 共37枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Hardy · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:24576 PID:1A9D495E",
+      "seconds": 0.08
+    },
+    "115": {
+      "species": 115,
+      "name": "Kangaskhan",
+      "status": "generated-shiny",
+      "files": [
+        "0115_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0115_Kangaskhan_Gen3_36Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:5705 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · TwinklingStar · 共36枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Relaxed · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:24795 PID:0D55E95B",
+      "seconds": 0.08
+    },
+    "121": {
+      "species": 121,
+      "name": "Starmie",
+      "status": "generated-shiny",
+      "files": [
+        "0121_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0121_Starmie_Gen3_36Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:5730 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · TwinklingStar · 共36枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Timid · 最大体型(255) · OT:Noa(♀) ID:24628 PID:9A631A1A",
+      "seconds": 0.04
+    },
+    "122": {
+      "species": 122,
+      "name": "Mr. Mime",
+      "status": "generated-shiny",
+      "files": [
+        "0122_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0122_Mr. Mime_Gen3_37Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:6105 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · Hisui · TwinklingStar · 共37枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Adamant · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:57825 PID:5536B13E",
+      "seconds": 0.06
+    },
+    "123": {
+      "species": 123,
+      "name": "Scyther",
+      "status": "generated-shiny",
+      "files": [
+        "0123_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0123_Scyther_Gen3_43Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:7855 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Careful · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:44296 PID:CF702B79",
+      "seconds": 0.09
+    },
+    "125": {
+      "species": 125,
+      "name": "Electabuzz",
+      "status": "generated-shiny",
+      "files": [
+        "0125_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0125_Electabuzz_Gen3_43Ribbons_Shiny.pk8 | FR (Gen3) -> 导出为 PK8 | 综合评分:7880 | Gen3 (FR) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Serious · 最大体型(255) · OT:Noa(♀) ID:04918 PID:CC80446B",
+      "seconds": 0.15
+    },
+    "126": {
+      "species": 126,
+      "name": "Magmar",
+      "status": "generated-shiny",
+      "files": [
+        "0126_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0126_Magmar_Gen3_43Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:8180 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Timid · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:27944 PID:CF8C2123",
+      "seconds": 0.15
+    },
+    "127": {
+      "species": 127,
+      "name": "Pinsir",
+      "status": "generated-shiny",
+      "files": [
+        "0127_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0127_Pinsir_Gen3_36Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:5705 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · TwinklingStar · 共36枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Rash · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:61058 PID:B46C5060",
+      "seconds": 0.08
+    },
+    "128": {
+      "species": 128,
+      "name": "Tauros",
+      "status": "generated-shiny",
+      "files": [
+        "0128_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0128_Tauros_Gen3_42Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:7155 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共42枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Careful · 最大体型(255) · OT:Noa(♀) ID:42593 PID:822D6624",
+      "seconds": 0.04
+    },
+    "131": {
+      "species": 131,
+      "name": "Lapras",
+      "status": "generated-shiny",
+      "files": [
+        "0131_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0131_Lapras_Gen3_42Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:7780 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共42枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Gentle · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:12758 PID:5E9B8A3B",
+      "seconds": 0.07
+    },
+    "143": {
+      "species": 143,
+      "name": "Snorlax",
+      "status": "generated-shiny",
+      "files": [
+        "0143_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0143_Snorlax_Gen3_43Ribbons_Shiny.pk8 | FR (Gen3) -> 导出为 PK8 | 综合评分:7880 | Gen3 (FR) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Jolly · 最大体型(255) · OT:Noa(♀) ID:16003 PID:5F4CBABF",
+      "seconds": 0.14
+    },
+    "144": {
+      "species": 144,
+      "name": "Articuno",
+      "status": "generated-shiny",
+      "files": [
+        "0144_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0144_Articuno_Gen3_42Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:7480 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共42枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Naive · 最大体型(255) · OT:Noa(♀) ID:12590 PID:C9282D26",
+      "seconds": 0.04
+    },
+    "145": {
+      "species": 145,
+      "name": "Zapdos",
+      "status": "generated-shiny",
+      "files": [
+        "0145_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0145_Zapdos_Gen3_42Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:7480 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共42枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Quiet · 最大体型(255) · OT:Noa(♀) ID:37596 PID:F0B814B7",
+      "seconds": 0.04
+    },
+    "146": {
+      "species": 146,
+      "name": "Moltres",
+      "status": "generated-shiny",
+      "files": [
+        "0146_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0146_Moltres_Gen3_42Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:7480 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共42枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Modest · 最大体型(255) · OT:Noa(♀) ID:20772 PID:2B07CF08",
+      "seconds": 0.07
+    },
+    "149": {
+      "species": 149,
+      "name": "Dragonite",
+      "status": "generated-shiny",
+      "files": [
+        "0149_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0149_Dragonite_Gen3_42Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:7455 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共42枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Adamant · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:41663 PID:137DF775",
+      "seconds": 0.04
+    },
+    "165": {
+      "species": 165,
+      "name": "Ledyba",
+      "status": "generated-shiny",
+      "files": [
+        "0165_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0165_Ledyba_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Bashful · ♀雌性 · OT:Noa(♀) ID:59328 PID:C6A3196B",
+      "seconds": 0.08
+    },
+    "167": {
+      "species": 167,
+      "name": "Spinarak",
+      "status": "generated-shiny",
+      "files": [
+        "0167_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0167_Spinarak_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:3805 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Gentle · OT:Noa(♀) ID:18295 PID:793F99E0",
+      "seconds": 0.07
+    },
+    "175": {
+      "species": 175,
+      "name": "Togepi",
+      "status": "generated-shiny",
+      "files": [
+        "0175_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0175_Togepi_Gen3_37Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:6105 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · Hisui · TwinklingStar · 共37枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Hasty · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:48540 PID:E9060D0E",
+      "seconds": 0.14
+    },
+    "177": {
+      "species": 177,
+      "name": "Natu",
+      "status": "generated-shiny",
+      "files": [
+        "0177_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0177_Natu_Gen3_36Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:6030 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · TwinklingStar · 共36枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Quirky · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:20371 PID:CFFAD93C",
+      "seconds": 0.07
+    },
+    "178": {
+      "species": 178,
+      "name": "Xatu",
+      "status": "generated-shiny",
+      "files": [
+        "0178_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0178_Xatu_Gen3_36Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:6030 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · TwinklingStar · 共36枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Timid · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:41610 PID:A8443871",
+      "seconds": 0.08
+    },
+    "179": {
+      "species": 179,
+      "name": "Mareep",
+      "status": "generated-shiny",
+      "files": [
+        "0179_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0179_Mareep_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:3780 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Quiet · ♀雌性 · OT:Noa(♂) ID:54321 PID:E420002A",
+      "seconds": 0.06
+    },
+    "204": {
+      "species": 204,
+      "name": "Pineco",
+      "status": "generated-shiny",
+      "files": [
+        "0204_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0204_Pineco_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:3780 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Rash · ♀雌性 · OT:Noa(♀) ID:19720 PID:3520D128",
+      "seconds": 0.04
+    },
+    "212": {
+      "species": 212,
+      "name": "Scizor",
+      "status": "generated-shiny",
+      "files": [
+        "0212_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0212_Scizor_Gen3_44Ribbons_Earth_Shiny.pk8 | CXD (Gen3) -> 导出为 PK8 | 综合评分:15400 | NGC竞技场/暗之旋风起源 · Legend · 地球奖章(Earth) · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共44枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:JPN · 性格:Hasty · 最大体型(255) · OT:ゲーフリ(♂) ID:54321 PID:D7C733C9",
+      "seconds": 0.08
+    },
+    "216": {
+      "species": 216,
+      "name": "Teddiursa",
+      "status": "generated-shiny",
+      "files": [
+        "0216_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0216_Teddiursa_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:3780 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Docile · ♀雌性 · OT:Noa(♀) ID:41141 PID:7F339B3A",
+      "seconds": 0.05
+    },
+    "220": {
+      "species": 220,
+      "name": "Swinub",
+      "status": "generated-shiny",
+      "files": [
+        "0220_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0220_Swinub_Gen3_43Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:8180 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Docile · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:51926 PID:E2AD6425",
+      "seconds": 0.1
+    },
+    "228": {
+      "species": 228,
+      "name": "Houndour",
+      "status": "generated-shiny",
+      "files": [
+        "0228_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0228_Houndour_Gen3_27Ribbons_Shiny.pk7 | LG (Gen3) -> 导出为 PK7 | 综合评分:3780 | Gen3 (LG) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Docile · ♀雌性 · OT:Noa(♀) ID:08150 PID:376CD361",
+      "seconds": 0.04
+    },
+    "242": {
+      "species": 242,
+      "name": "Blissey",
+      "status": "generated-shiny",
+      "files": [
+        "0242_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0242_Blissey_Gen3_43Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:7855 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Quiet · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:01852 PID:8F416B48",
+      "seconds": 0.09
+    },
+    "249": {
+      "species": 249,
+      "name": "Lugia",
+      "status": "generated-shiny",
+      "files": [
+        "0249_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0249_Lugia_Gen3_38Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:7380 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共38枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Bold · 最大体型(255) · OT:ALM(♂) ID:54321 PID:37F4D3FA",
+      "seconds": 0.04
+    },
+    "261": {
+      "species": 261,
+      "name": "Poochyena",
+      "status": "generated-shiny",
+      "files": [
+        "0261_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0261_Poochyena_Gen3_27Ribbons_Shiny.pk7 | E (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (E) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Lax · ♀雌性 · OT:Noa(♀) ID:22699 PID:0EC1BF29",
+      "seconds": 0.09
+    },
+    "262": {
+      "species": 262,
+      "name": "Mightyena",
+      "status": "generated-shiny",
+      "files": [
+        "0262_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0262_Mightyena_Gen3_27Ribbons_Shiny.pk7 | E (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (E) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Adamant · ♀雌性 · OT:Noa(♀) ID:45637 PID:18989823",
+      "seconds": 0.07
+    },
+    "273": {
+      "species": 273,
+      "name": "Seedot",
+      "status": "generated-shiny",
+      "files": [
+        "0273_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0273_Seedot_Gen3_42Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:7780 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共42枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Lonely · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:39306 PID:ACF0DB5F",
+      "seconds": 0.12
+    },
+    "274": {
+      "species": 274,
+      "name": "Nuzleaf",
+      "status": "generated-shiny",
+      "files": [
+        "0274_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0274_Nuzleaf_Gen3_42Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:7780 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共42枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Calm · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:39419 PID:8CD0820C",
+      "seconds": 0.04
+    },
+    "275": {
+      "species": 275,
+      "name": "Shiftry",
+      "status": "generated-shiny",
+      "files": [
+        "0275_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0275_Shiftry_Gen3_42Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:7480 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共42枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Careful · 最大体型(255) · OT:Noa(♀) ID:55988 PID:B2CFA08A",
+      "seconds": 0.15
+    },
+    "277": {
+      "species": 277,
+      "name": "Swellow",
+      "status": "generated-shiny",
+      "files": [
+        "0277_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0277_Swellow_Gen3_27Ribbons_Shiny.pk7 | E (Gen3) -> 导出为 PK7 | 综合评分:3805 | Gen3 (E) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Quirky · OT:Noa(♀) ID:38322 PID:EEDE128D",
+      "seconds": 0.07
+    },
+    "280": {
+      "species": 280,
+      "name": "Ralts",
+      "status": "generated-shiny",
+      "files": [
+        "0280_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0280_Ralts_Gen3_43Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:8180 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Jolly · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:59218 PID:00AB8603",
+      "seconds": 0.06
+    },
+    "281": {
+      "species": 281,
+      "name": "Kirlia",
+      "status": "generated-shiny",
+      "files": [
+        "0281_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0281_Kirlia_Gen3_43Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:8180 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Bold · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:17473 PID:DD3BFD34",
+      "seconds": 0.1
+    },
+    "282": {
+      "species": 282,
+      "name": "Gardevoir",
+      "status": "generated-shiny",
+      "files": [
+        "0282_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0282_Gardevoir_Gen3_43Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:8180 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Bashful · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:11254 PID:C5D6153D",
+      "seconds": 0.06
+    },
+    "285": {
+      "species": 285,
+      "name": "Shroomish",
+      "status": "generated-shiny",
+      "files": [
+        "0285_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0285_Shroomish_Gen3_27Ribbons_Shiny.pk7 | E (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (E) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Mild · ♀雌性 · OT:Noa(♀) ID:28071 PID:15B27659",
+      "seconds": 0.07
+    },
+    "286": {
+      "species": 286,
+      "name": "Breloom",
+      "status": "generated-shiny",
+      "files": [
+        "0286_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0286_Breloom_Gen3_27Ribbons_Shiny.pk7 | E (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (E) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Docile · ♀雌性 · OT:Noa(♀) ID:21012 PID:4FDF8817",
+      "seconds": 0.1
+    },
+    "299": {
+      "species": 299,
+      "name": "Nosepass",
+      "status": "generated-shiny",
+      "files": [
+        "0299_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0299_Nosepass_Gen3_27Ribbons_Shiny.pk7 | E (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (E) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Timid · ♀雌性 · OT:Noa(♀) ID:37325 PID:74B1A750",
+      "seconds": 0.06
+    },
+    "301": {
+      "species": 301,
+      "name": "Delcatty",
+      "status": "generated-shiny",
+      "files": [
+        "0301_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0301_Delcatty_Gen3_27Ribbons_Shiny.pk7 | E (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (E) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Impish · ♀雌性 · OT:Noa(♀) ID:16323 PID:196D4785",
+      "seconds": 0.06
+    },
+    "302": {
+      "species": 302,
+      "name": "Sableye",
+      "status": "generated-shiny",
+      "files": [
+        "0302_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0302_Sableye_Gen3_42Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:7780 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共42枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Serious · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:53278 PID:982FDF7D",
+      "seconds": 0.12
+    },
+    "303": {
+      "species": 303,
+      "name": "Mawile",
+      "status": "generated-shiny",
+      "files": [
+        "0303_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0303_Mawile_Gen3_36Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:5730 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · TwinklingStar · 共36枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Adamant · 最大体型(255) · OT:Noa(♀) ID:24286 PID:A29166B3",
+      "seconds": 0.09
+    },
+    "310": {
+      "species": 310,
+      "name": "Manectric",
+      "status": "generated-shiny",
+      "files": [
+        "0310_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0310_Manectric_Gen3_36Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:6030 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · TwinklingStar · 共36枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Lonely · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:53399 PID:B2988779",
+      "seconds": 0.06
+    },
+    "311": {
+      "species": 311,
+      "name": "Plusle",
+      "status": "generated-shiny",
+      "files": [
+        "0311_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0311_Plusle_Gen3_27Ribbons_Shiny.pk7 | E (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (E) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Modest · ♀雌性 · OT:Noa(♀) ID:64724 PID:950F2351",
+      "seconds": 0.06
+    },
+    "315": {
+      "species": 315,
+      "name": "Roselia",
+      "status": "generated-shiny",
+      "files": [
+        "0315_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0315_Roselia_Gen3_37Ribbons_Shiny.pk8 | R (Gen3) -> 导出为 PK8 | 综合评分:6430 | Gen3 (R) 起源 · Legend · ContestStar · TowerMaster · Hisui · TwinklingStar · 共37枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Bashful · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:64905 PID:10FCAC3A",
+      "seconds": 0.15
+    },
+    "316": {
+      "species": 316,
+      "name": "Gulpin",
+      "status": "generated-shiny",
+      "files": [
+        "0316_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0316_Gulpin_Gen3_27Ribbons_Shiny.pk7 | E (Gen3) -> 导出为 PK7 | 综合评分:3805 | Gen3 (E) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Docile · OT:Noa(♀) ID:45216 PID:A87D2C9A",
+      "seconds": 0.07
+    },
+    "317": {
+      "species": 317,
+      "name": "Swalot",
+      "status": "generated-shiny",
+      "files": [
+        "0317_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0317_Swalot_Gen3_27Ribbons_Shiny.pk7 | E (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (E) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Mild · ♀雌性 · OT:Noa(♀) ID:02352 PID:0C2F8522",
+      "seconds": 0.05
+    },
+    "318": {
+      "species": 318,
+      "name": "Carvanha",
+      "status": "generated-shiny",
+      "files": [
+        "0318_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0318_Carvanha_Gen3_36Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:6030 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · TwinklingStar · 共36枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Timid · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:36027 PID:6363845F",
+      "seconds": 0.12
+    },
+    "319": {
+      "species": 319,
+      "name": "Sharpedo",
+      "status": "generated-shiny",
+      "files": [
+        "0319_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0319_Sharpedo_Gen3_36Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:6030 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · TwinklingStar · 共36枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Docile · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:37267 PID:DCA13949",
+      "seconds": 0.1
+    },
+    "322": {
+      "species": 322,
+      "name": "Numel",
+      "status": "generated-shiny",
+      "files": [
+        "0322_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0322_Numel_Gen3_27Ribbons_Shiny.pk7 | E (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (E) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Gentle · ♀雌性 · OT:Noa(♀) ID:44441 PID:61216758",
+      "seconds": 0.07
+    },
+    "323": {
+      "species": 323,
+      "name": "Camerupt",
+      "status": "generated-shiny",
+      "files": [
+        "0323_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0323_Camerupt_Gen3_27Ribbons_Shiny.pk7 | E (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (E) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Naughty · ♀雌性 · OT:Noa(♀) ID:11057 PID:C6B3F70A",
+      "seconds": 0.08
+    },
+    "335": {
+      "species": 335,
+      "name": "Zangoose",
+      "status": "generated-shiny",
+      "files": [
+        "0335_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0335_Zangoose_Gen3_27Ribbons_Shiny.pk7 | R (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (R) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Quiet · ♀雌性 · OT:Noa(♀) ID:07976 PID:973B552A",
+      "seconds": 0.07
+    },
+    "337": {
+      "species": 337,
+      "name": "Lunatone",
+      "status": "generated-shiny",
+      "files": [
+        "0337_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0337_Lunatone_Gen3_36Ribbons_Shiny.pk8 | S (Gen3) -> 导出为 PK8 | 综合评分:5730 | Gen3 (S) 起源 · Legend · ContestStar · TowerMaster · TwinklingStar · 共36枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Modest · 最大体型(255) · OT:Noa(♀) ID:51775 PID:9DEBE865",
+      "seconds": 0.07
+    },
+    "338": {
+      "species": 338,
+      "name": "Solrock",
+      "status": "generated-shiny",
+      "files": [
+        "0338_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0338_Solrock_Gen3_36Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:5730 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · TwinklingStar · 共36枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Lonely · 最大体型(255) · OT:Noa(♀) ID:20582 PID:A3F98DD0",
+      "seconds": 0.06
+    },
+    "343": {
+      "species": 343,
+      "name": "Baltoy",
+      "status": "generated-shiny",
+      "files": [
+        "0343_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0343_Baltoy_Gen3_36Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:5730 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · TwinklingStar · 共36枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Modest · 最大体型(255) · OT:Noa(♀) ID:57012 PID:654F9E52",
+      "seconds": 0.11
+    },
+    "344": {
+      "species": 344,
+      "name": "Claydol",
+      "status": "generated-shiny",
+      "files": [
+        "0344_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0344_Claydol_Gen3_36Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:5730 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · TwinklingStar · 共36枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Bashful · 最大体型(255) · OT:Noa(♀) ID:62572 PID:138E7ADC",
+      "seconds": 0.06
+    },
+    "354": {
+      "species": 354,
+      "name": "Banette",
+      "status": "generated-shiny",
+      "files": [
+        "0354_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0354_Banette_Gen3_27Ribbons_Shiny.pk7 | E (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (E) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Relaxed · ♀雌性 · OT:Noa(♀) ID:58361 PID:6ED8F22C",
+      "seconds": 0.07
+    },
+    "355": {
+      "species": 355,
+      "name": "Duskull",
+      "status": "generated-shiny",
+      "files": [
+        "0355_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0355_Duskull_Gen3_43Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:8180 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Docile · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:32210 PID:B6727C79",
+      "seconds": 0.09
+    },
+    "356": {
+      "species": 356,
+      "name": "Dusclops",
+      "status": "generated-shiny",
+      "files": [
+        "0356_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0356_Dusclops_Gen3_43Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:8180 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Lonely · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:53987 PID:3FFCA11E",
+      "seconds": 0.08
+    },
+    "361": {
+      "species": 361,
+      "name": "Snorunt",
+      "status": "generated-shiny",
+      "files": [
+        "0361_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0361_Snorunt_Gen3_43Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:7880 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Quirky · 最大体型(255) · OT:Noa(♀) ID:38998 PID:29E4979A",
+      "seconds": 0.07
+    },
+    "362": {
+      "species": 362,
+      "name": "Glalie",
+      "status": "generated-shiny",
+      "files": [
+        "0362_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0362_Glalie_Gen3_43Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:8180 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Jolly · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:62480 PID:B6C15B52",
+      "seconds": 0.1
+    },
+    "363": {
+      "species": 363,
+      "name": "Spheal",
+      "status": "generated-shiny",
+      "files": [
+        "0363_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0363_Spheal_Gen3_37Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:6130 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · Hisui · TwinklingStar · 共37枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Timid · 最大体型(255) · OT:Noa(♀) ID:36898 PID:9345B8F5",
+      "seconds": 0.05
+    },
+    "364": {
+      "species": 364,
+      "name": "Sealeo",
+      "status": "generated-shiny",
+      "files": [
+        "0364_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0364_Sealeo_Gen3_37Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:6130 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · Hisui · TwinklingStar · 共37枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Brave · 最大体型(255) · OT:Noa(♀) ID:49194 PID:72C2158F",
+      "seconds": 0.08
+    },
+    "365": {
+      "species": 365,
+      "name": "Walrein",
+      "status": "generated-shiny",
+      "files": [
+        "0365_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0365_Walrein_Gen3_37Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:6430 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · Hisui · TwinklingStar · 共37枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Rash · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:26140 PID:5A15EC6B",
+      "seconds": 0.07
+    },
+    "373": {
+      "species": 373,
+      "name": "Salamence",
+      "status": "generated-shiny",
+      "files": [
+        "0373_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0373_Salamence_Gen3_42Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:7480 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共42枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Timid · 最大体型(255) · OT:Noa(♀) ID:16043 PID:584EC2E6",
+      "seconds": 0.09
+    },
+    "407": {
+      "species": 407,
+      "name": "Roserade",
+      "status": "generated-shiny",
+      "files": [
+        "0407_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0407_Roserade_Gen3_37Ribbons_Shiny.pk8 | R (Gen3) -> 导出为 PK8 | 综合评分:6130 | Gen3 (R) 起源 · Legend · ContestStar · TowerMaster · Hisui · TwinklingStar · 共37枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Sassy · 最大体型(255) · OT:Noa(♀) ID:07330 PID:E962E7FF",
+      "seconds": 0.05
+    },
+    "462": {
+      "species": 462,
+      "name": "Magnezone",
+      "status": "generated-shiny",
+      "files": [
+        "0462_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0462_Magnezone_Gen3_43Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:7880 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Quirky · 最大体型(255) · OT:Noa(♀) ID:37586 PID:7035F22F",
+      "seconds": 0.05
+    },
+    "463": {
+      "species": 463,
+      "name": "Lickilicky",
+      "status": "generated-shiny",
+      "files": [
+        "0463_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0463_Lickilicky_Gen3_37Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:6105 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · Hisui · TwinklingStar · 共37枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Quirky · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:17224 PID:D550315C",
+      "seconds": 0.05
+    },
+    "464": {
+      "species": 464,
+      "name": "Rhyperior",
+      "status": "generated-shiny",
+      "files": [
+        "0464_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0464_Rhyperior_Gen3_43Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:7855 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Bold · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:18992 PID:D3553759",
+      "seconds": 0.09
+    },
+    "465": {
+      "species": 465,
+      "name": "Tangrowth",
+      "status": "generated-shiny",
+      "files": [
+        "0465_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0465_Tangrowth_Gen3_37Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:6130 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · Hisui · TwinklingStar · 共37枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Quirky · 最大体型(255) · OT:Noa(♀) ID:01257 PID:3E791DB1",
+      "seconds": 0.05
+    },
+    "466": {
+      "species": 466,
+      "name": "Electivire",
+      "status": "generated-shiny",
+      "files": [
+        "0466_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0466_Electivire_Gen4_40Ribbons_Shiny.pk8 | Pt (Gen4) -> 导出为 PK8 | 综合评分:7665 | Gen4 (Pt) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共40枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Docile · 最大体型(255) · OT:Noa(♀) ID:50486 PID:0B4E6380",
+      "seconds": 0.36
+    },
+    "467": {
+      "species": 467,
+      "name": "Magmortar",
+      "status": "generated-shiny",
+      "files": [
+        "0467_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0467_Magmortar_Gen3_43Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:7855 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Modest · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:14475 PID:E61E0212",
+      "seconds": 0.1
+    },
+    "468": {
+      "species": 468,
+      "name": "Togekiss",
+      "status": "generated-shiny",
+      "files": [
+        "0468_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0468_Togekiss_Gen3_37Ribbons_Shiny.pk8 | LG (Gen3) -> 导出为 PK8 | 综合评分:6105 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · Hisui · TwinklingStar · 共37枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Gentle · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:31447 PID:4F0EAB02",
+      "seconds": 0.12
+    },
+    "475": {
+      "species": 475,
+      "name": "Gallade",
+      "status": "generated-shiny",
+      "files": [
+        "0475_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0475_Gallade_Gen3_43Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:7880 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Lonely · 最大体型(255) · OT:Noa(♀) ID:21576 PID:F35108AE",
+      "seconds": 0.07
+    },
+    "476": {
+      "species": 476,
+      "name": "Probopass",
+      "status": "generated-shiny",
+      "files": [
+        "0476_00_PK7_FORCESHINY.pk7"
+      ],
+      "summary": "0476_Probopass_Gen3_27Ribbons_Shiny.pk7 | E (Gen3) -> 导出为 PK7 | 综合评分:4105 | Gen3 (E) 起源 · Legend · 共27枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Relaxed · ♀雌性 · OT:Noa(♀) ID:18541 PID:DFB30221",
+      "seconds": 0.12
+    },
+    "477": {
+      "species": 477,
+      "name": "Dusknoir",
+      "status": "generated-shiny",
+      "files": [
+        "0477_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0477_Dusknoir_Gen3_43Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:7880 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Hardy · 最大体型(255) · OT:Noa(♀) ID:09713 PID:116E58BE",
+      "seconds": 0.11
+    },
+    "478": {
+      "species": 478,
+      "name": "Froslass",
+      "status": "generated-shiny",
+      "files": [
+        "0478_00_PK8_FORCESHINY.pk8"
+      ],
+      "summary": "0478_Froslass_Gen3_43Ribbons_Shiny.pk8 | E (Gen3) -> 导出为 PK8 | 综合评分:8180 | Gen3 (E) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Calm · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:03034 PID:A595E223",
+      "seconds": 0.05
+    },
+    "494": {
+      "species": 494,
+      "name": "Victini",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    },
+    "647": {
+      "species": 647,
+      "name": "Keldeo",
+      "status": "generated-shiny-supplement",
+      "fileName": "0647_00_PK8_FORCESHINY.pk8",
+      "format": "PK8",
+      "origin": "GO",
+      "generation": 8,
+      "shiny": true,
+      "valid": true,
+      "ribbons": 9,
+      "score": 3480,
+      "provenance": "EncounterSlot8GO / GO",
+      "meta": {
+        "Species": 647,
+        "Form": 0,
+        "SpeciesName": "Keldeo",
+        "ContainerFormat": "PK8",
+        "HonorMode": "ForceShiny",
+        "OriginVersion": 34,
+        "OriginGeneration": 8,
+        "IsShiny": true,
+        "HasEarthRibbon": false,
+        "RibbonCount": 9,
+        "Score": 3480,
+        "FileName": "0647_00_PK8_FORCESHINY.pk8",
+        "CreatedAt": "2026-12-06T21:48:16.9897911Z"
+      }
+    },
+    "648": {
+      "species": 648,
+      "name": "Meloetta",
+      "status": "generated-shiny-supplement",
+      "fileName": "0648_00_PK9_FORCESHINY.pk9",
+      "format": "PK9",
+      "origin": "SL",
+      "generation": 9,
+      "shiny": true,
+      "valid": true,
+      "ribbons": 8,
+      "score": 2565,
+      "provenance": "WC9 / 9024 Pokémon HOME Gift",
+      "meta": {
+        "Species": 648,
+        "Form": 0,
+        "SpeciesName": "Meloetta",
+        "ContainerFormat": "PK9",
+        "HonorMode": "ForceShiny",
+        "OriginVersion": 50,
+        "OriginGeneration": 9,
+        "IsShiny": true,
+        "HasEarthRibbon": false,
+        "RibbonCount": 8,
+        "Score": 2565,
+        "FileName": "0648_00_PK9_FORCESHINY.pk9",
+        "CreatedAt": "2026-12-06T21:48:18.2939308Z"
+      }
+    },
+    "720": {
+      "species": 720,
+      "name": "Hoopa",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    },
+    "721": {
+      "species": 721,
+      "name": "Volcanion",
+      "status": "generated-shiny-supplement",
+      "fileName": "0721_00_PK9_FORCESHINY.pa9",
+      "format": "PK9",
+      "origin": "ZA",
+      "generation": 9,
+      "shiny": true,
+      "valid": true,
+      "ribbons": 1,
+      "score": 1115,
+      "provenance": "WA9 / 9034 Pokémon HOME Gift",
+      "meta": {
+        "Species": 721,
+        "Form": 0,
+        "SpeciesName": "Volcanion",
+        "ContainerFormat": "PK9",
+        "HonorMode": "ForceShiny",
+        "OriginVersion": 52,
+        "OriginGeneration": 9,
+        "IsShiny": true,
+        "HasEarthRibbon": false,
+        "RibbonCount": 1,
+        "Score": 1115,
+        "FileName": "0721_00_PK9_FORCESHINY.pa9",
+        "CreatedAt": "2026-12-06T21:48:18.7673733Z"
+      }
+    },
+    "789": {
+      "species": 789,
+      "name": "Cosmog",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    },
+    "790": {
+      "species": 790,
+      "name": "Cosmoem",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    },
+    "801": {
+      "species": 801,
+      "name": "Magearna",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    },
+    "802": {
+      "species": 802,
+      "name": "Marshadow",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    },
+    "807": {
+      "species": 807,
+      "name": "Zeraora",
+      "status": "generated-shiny-supplement",
+      "fileName": "0807_00_PK8_FORCESHINY.pk8",
+      "format": "PK8",
+      "origin": "SW",
+      "generation": 8,
+      "shiny": true,
+      "valid": true,
+      "ribbons": 6,
+      "score": 2755,
+      "provenance": "WC8 / 9011 Zeraora Gift",
+      "meta": {
+        "Species": 807,
+        "Form": 0,
+        "SpeciesName": "Zeraora",
+        "ContainerFormat": "PK8",
+        "HonorMode": "ForceShiny",
+        "OriginVersion": 44,
+        "OriginGeneration": 8,
+        "IsShiny": true,
+        "HasEarthRibbon": false,
+        "RibbonCount": 6,
+        "Score": 2755,
+        "FileName": "0807_00_PK8_FORCESHINY.pk8",
+        "CreatedAt": "2026-12-06T21:48:22.0934492Z"
+      }
+    },
+    "891": {
+      "species": 891,
+      "name": "Kubfu",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    },
+    "892": {
+      "species": 892,
+      "name": "Urshifu",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    },
+    "893": {
+      "species": 893,
+      "name": "Zarude",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    },
+    "896": {
+      "species": 896,
+      "name": "Glastrier",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    },
+    "897": {
+      "species": 897,
+      "name": "Spectrier",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    },
+    "898": {
+      "species": 898,
+      "name": "Calyrex",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    },
+    "900": {
+      "species": 900,
+      "name": "Kleavor",
+      "status": "generated-shiny",
+      "files": [
+        "0900_00_PK9_FORCESHINY.pk9"
+      ],
+      "summary": "0900_Kleavor_Gen3_43Ribbons_Shiny.pk9 | LG (Gen3) -> 导出为 PK9 | 综合评分:7855 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · Hisui · TwinklingStar · 共43枚合法奖章/证章 · ★闪光 · Poke球 · 语言:ENG · 性格:Careful · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:28123 PID:645F8055",
+      "seconds": 0.07
+    },
+    "905": {
+      "species": 905,
+      "name": "Enamorus",
+      "status": "generated-shiny-supplement",
+      "fileName": "0905_00_PK9_FORCESHINY.pk9",
+      "format": "PK9",
+      "origin": "PLA",
+      "generation": 8,
+      "shiny": true,
+      "valid": true,
+      "ribbons": 9,
+      "score": 3405,
+      "provenance": "WA8 / 9027 Enamorus Gift",
+      "meta": {
+        "Species": 905,
+        "Form": 0,
+        "SpeciesName": "Enamorus",
+        "ContainerFormat": "PK9",
+        "HonorMode": "ForceShiny",
+        "OriginVersion": 47,
+        "OriginGeneration": 8,
+        "IsShiny": true,
+        "HasEarthRibbon": false,
+        "RibbonCount": 9,
+        "Score": 3405,
+        "FileName": "0905_00_PK9_FORCESHINY.pk9",
+        "CreatedAt": "2026-12-06T21:48:22.9642056Z"
+      }
+    },
+    "979": {
+      "species": 979,
+      "name": "Annihilape",
+      "status": "generated-shiny",
+      "files": [
+        "0979_00_PK9_FORCESHINY.pk9"
+      ],
+      "summary": "0979_Annihilape_Gen3_41Ribbons_Shiny.pk9 | LG (Gen3) -> 导出为 PK9 | 综合评分:7480 | Gen3 (LG) 起源 · Legend · ContestStar · TowerMaster · MasterRank · TwinklingStar · 共41枚合法奖章/证章 · ★闪光 · Luxury球 · 语言:ENG · 性格:Hardy · ♀雌性 · 最大体型(255) · OT:Noa(♀) ID:62254 PID:3B12EB17",
+      "seconds": 0.08
+    },
+    "1009": {
+      "species": 1009,
+      "name": "Walking Wake",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    },
+    "1010": {
+      "species": 1010,
+      "name": "Iron Leaves",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    },
+    "1014": {
+      "species": 1014,
+      "name": "Okidogi",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    },
+    "1015": {
+      "species": 1015,
+      "name": "Munkidori",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    },
+    "1016": {
+      "species": 1016,
+      "name": "Fezandipiti",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    },
+    "1017": {
+      "species": 1017,
+      "name": "Ogerpon",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    },
+    "1020": {
+      "species": 1020,
+      "name": "Gouging Fire",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    },
+    "1021": {
+      "species": 1021,
+      "name": "Raging Bolt",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    },
+    "1022": {
+      "species": 1022,
+      "name": "Iron Boulder",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    },
+    "1023": {
+      "species": 1023,
+      "name": "Iron Crown",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    },
+    "1024": {
+      "species": 1024,
+      "name": "Terapagos",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    },
+    "1025": {
+      "species": 1025,
+      "name": "Pecharunt",
+      "status": "no-shiny-encounter-in-current-db",
+      "reason": "No validated shiny encounter found in PKHeX 26.12.2.0 across the inspected supported contexts",
+      "compatible": 0
+    }
+  },
+  "startedAt": "2026-12-06T21:36:34.342349+00:00",
+  "running": false,
+  "initialShinySpecies": 873,
+  "totalSpecies": 1025,
+  "updatedAt": "2026-12-06T21:54:09.579435+00:00",
+  "currentSpecies": 1025,
+  "currentName": "Pecharunt",
+  "completedAt": "2026-12-06T21:37:24.101500+00:00"
+}

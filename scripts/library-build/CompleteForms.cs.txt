@@ -1,0 +1,77 @@
+using PKHeX.Core;using System.Text.Json;using PkGenerator.Engine;using System.Reflection;using System.Security.Cryptography;using System.Text.Json.Serialization;
+internal class Program{
+static readonly JsonSerializerOptions Opt=new(){PropertyNamingPolicy=JsonNamingPolicy.CamelCase,PropertyNameCaseInsensitive=true,WriteIndented=true};
+static readonly Dictionary<string,MethodInfo> Helpers=typeof(CollectorEngine).GetMethods(BindingFlags.Static|BindingFlags.NonPublic).GroupBy(x=>x.Name).ToDictionary(g=>g.Key,g=>g.First());
+static object? Call(string name,params object?[] args)=>Helpers[name].Invoke(null,args);
+static readonly string Out="/out/variants";
+static readonly List<Found> Results=new();static readonly List<object> Missing=new();static readonly List<PKM> Sources=new();
+static bool Valid(PKM pk){try{return new LegalityAnalysis(pk).Valid;}catch{return false;}}
+static void Track(PKM pk){if(pk is IHomeTrack h&&h.Tracker==0&&new LegalityAnalysis(pk).Report().Contains("Transfer Tracker is missing"))h.Tracker=(ulong)Random.Shared.NextInt64(100000000000,999999999999);}
+static readonly Dictionary<string,(Type type,IPersonalTable table,EntityContext ctx,GameVersion ver)> Targets=new(){["PK8"]=(typeof(PK8),PersonalTable.SWSH,EntityContext.Gen8,GameVersion.SW),["PK7"]=(typeof(PK7),PersonalTable.USUM,EntityContext.Gen7,GameVersion.UM),["PK9"]=(typeof(PK9),PersonalTable.SV,EntityContext.Gen9,GameVersion.SL),["PA8"]=(typeof(PA8),PersonalTable.LA,EntityContext.Gen8a,GameVersion.PLA),["PA9"]=(typeof(PA9),PersonalTable.ZA,EntityContext.Gen9a,GameVersion.ZA),["PK6"]=(typeof(PK6),PersonalTable.AO,EntityContext.Gen6,GameVersion.AS),["PB7"]=(typeof(PB7),PersonalTable.GG,EntityContext.Gen7b,GameVersion.GP),["PK4"]=(typeof(PK4),PersonalTable.HGSS,EntityContext.Gen4,GameVersion.HG)};
+static void Refresh(PKM pk){ILearnSource? src=pk switch{PK7=>LearnSource7USUM.Instance,PK8=>LearnSource8SWSH.Instance,PK9=>LearnSource9SV.Instance,PA8=>LearnSource8LA.Instance,PA9=>LearnSource9ZA.Instance,PK6=>LearnSource6AO.Instance,PK4=>LearnSource4HGSS.Instance,_=>null};if(src!=null){Span<ushort> moves=stackalloc ushort[4];src.SetEncounterMoves(pk.Species,pk.Form,pk.CurrentLevel,moves);pk.SetMoves(moves);pk.HealPP();}}
+static PKM? Prepare(PKM source,Variant v,bool shiny,string container){try{
+ var target=Targets[container];var pk=source.GetType()==target.type?source.Clone():EntityConverter.ConvertToType(source,target.type,out _);if(pk==null)return null;
+ var oldSpecies=pk.Species;bool changes=pk.Species!=v.Species||pk.Form!=v.Form;pk.Species=v.Species;pk.Form=v.Form;
+ var pi=target.table.GetFormEntry(v.Species,v.Form);if(pi.OnlyFemale)pk.Gender=1;if(pi.OnlyMale)pk.Gender=0;
+ if(changes){pk.ClearNickname();pk.RefreshAbility(pk.AbilityNumber>>1);Call("ApplyRequiredEvolutionFormArgument",pk,oldSpecies);}
+ if(v.Species==745&&v.Form==2)pk.RefreshAbility(0);
+ if(v.Species==744&&v.Form==1)pk.RefreshAbility(0);
+ if(v.Species==849&&changes){pk.Nature=v.Form==1?Nature.Modest:Nature.Adamant;pk.StatAlignment=pk.Nature;}
+ var item=FormItem.GetItem(v.Species,v.Form);if(item!=0)pk.HeldItem=item;
+ if(v.Species==483&&v.Form==1)pk.HeldItem=1777;
+ if(v.Species==484&&v.Form==1)pk.HeldItem=1778;
+ if(v.Species==487&&v.Form==1)pk.HeldItem=pk is PK9?1779:112;
+ if(v.Species==493)pk.HeldItem=FormItem.GetItemArceus(v.Form,pk.Format);
+ if(v.Species==869&&pk is IFormArgument fa&&v.Decoration>=0)fa.FormArgument=(uint)v.Decoration;
+ if(pk.IsShiny!=shiny){if(shiny)pk.SetShiny();else pk.SetUnshiny();}
+ Track(pk);if(!Valid(pk)){if(new LegalityAnalysis(pk).Report().Contains("Height should be 0")&&pk is IScaledSize scale)scale.HeightScalar=0;Call("ApplyTargetHandlerProfile",pk,null,null);}
+ if(!Valid(pk)){Refresh(pk);if(!Valid(pk))return null;}
+ return pk;
+ }catch{return null;}}
+static Found? Choose(PKM pk,Variant v,bool shiny,string reason,Found? current=null){try{
+ if(pk.Species!=v.Species||pk.Form!=v.Form||pk.IsShiny!=shiny||!Valid(pk))return null;
+ var preliminary=(CollectorResult)Call("ScoreCandidate",pk,pk.Version,pk.GetType().Name,false)!;if(current!=null&&preliminary.Score<current.Score)return null;
+ var original=pk.Clone();try{Call("MaximizeSizeScalarsSafely",pk);Call("MaximizeContestStatsAndFriendship",pk);Call("ApplyAllLegalRibbonsAndMarks",pk);Call("TryPromoteGen7PlusToChineseS",pk);}catch{pk=original;}
+ if(!Valid(pk))pk=original;
+ pk.ForcePartyData();var raw=new byte[pk.SIZE_PARTY];pk.WriteDecryptedDataParty(raw);var rt=EntityFormat.GetFromBytes(raw,pk.Context)!;
+ if(rt.Species!=v.Species||rt.Form!=v.Form||rt.IsShiny!=shiny||!Valid(rt)||v.Species==869&&v.Decoration>=0&&rt is IFormArgument arg&&arg.FormArgument!=v.Decoration)return null;
+ var score=(CollectorResult)Call("ScoreCandidate",rt,rt.Version,rt.GetType().Name,false)!;
+ var fn=v.Key+(shiny?"_SHINY":"_NONSHINY")+"."+rt.Extension;
+ return new Found(v.Key,v.Species,v.Form,v.Decoration,v.Name,v.NameZh,v.FormName,v.FormNameZh,rt.Gender,shiny,rt.Version.ToString(),rt.Generation,rt.GetType().Name,((LanguageID)rt.Language).ToString(),score.RibbonAndMarkCount,score.Score,fn,reason,rt.Nature.ToString(),rt.StatAlignment.ToString(),Convert.ToHexString(SHA256.HashData(raw)).ToLowerInvariant(),raw,rt);
+ }catch{return null;}}
+static bool Better(Found a,Found? b)=>b==null||a.Score>b.Score||a.Score==b.Score&&a.Language=="ChineseS"&&b.Language!="ChineseS";
+static void Main(string[] args){
+ Directory.CreateDirectory(Out+"/verified");var roster=JsonSerializer.Deserialize<Roster>(File.ReadAllText("/out/form-roster.json"),Opt)!;
+ foreach(var d in new[]{"/vault",Out+"/files","/out/native-shiny","/out/supplemental-shiny"})if(Directory.Exists(d))foreach(var f in Directory.GetFiles(d)){try{var pk=EntityFormat.GetFromBytes(File.ReadAllBytes(f),f.EndsWith(".pk6")?EntityContext.Gen6:EntityContext.None);if(pk!=null&&pk.Species!=0&&Valid(pk))Sources.Add(pk);}catch{}}
+ Console.WriteLine("sources="+Sources.Count);
+ var done=new HashSet<string>();
+ if(File.Exists(Out+"/verified-index.json")){var previous=JsonDocument.Parse(File.ReadAllText(Out+"/verified-index.json")).RootElement;
+ foreach(var e in previous.GetProperty("items").EnumerateArray()){var row=e.Deserialize<Found>(Opt)!;var raw=File.ReadAllBytes(Out+"/verified/"+row.FileName);Results.Add(row with{Raw=raw,Pkm=EntityFormat.GetFromBytes(raw,row.Container=="PK6"?EntityContext.Gen6:EntityContext.None)!});done.Add(row.Key+"_"+row.IsShiny);}
+ }
+
+ var todo=roster.Items.Where(v=>!(v.Species is 414 or 1007 or 1008&&v.Form>0)).OrderBy(v=>!v.GenderMechanic).ThenBy(v=>v.Species).ThenBy(v=>v.Form).ThenBy(v=>v.Decoration).ToArray();int n=0;
+ foreach(var v in todo){foreach(bool shiny in new[]{true,false}){
+ if(done.Contains(v.Key+"_"+shiny))continue;
+ Found? best=null;int encounterCount=0;var same=Sources.Where(p=>p.Species==v.Species).OrderByDescending(p=>p.Form==v.Form&&p.IsShiny==shiny).ToArray();
+ foreach(var src in same.GroupBy(p=>(p.Version,p.Form,p.IsShiny,p.Gender,p.Ball)).Select(g=>g.First()).Take(8))foreach(var container in v.Containers){var pk=Prepare(src,v,shiny,container);if(pk==null)continue;var result=Choose(pk,v,shiny,"existing/source-derived, legality and serialized fields verified",best);if(result!=null&&Better(result,best))best=result;}
+ // Only search actual encounters when no valid source can cover the requested state.
+ if(best==null)foreach(var container in v.Containers)try{
+ var t=Targets[container];var sav=BlankSaveFile.Get(t.ver,"Noa",LanguageID.English);var probe=sav.BlankPKM.Clone();probe.Species=v.Species;probe.Form=v.Form;if(v.Gender==1)probe.Gender=1;
+ var encs=EncounterMovesetGenerator.GenerateEncounters(probe,sav,Array.Empty<ushort>()).Where(e=>!shiny||e.Shiny!=Shiny.Never).OrderBy(e=>e.Species==v.Species&&e.Form==v.Form?0:1).ThenBy(e=>e.Generation).ToArray();encounterCount+=encs.Length;
+ foreach(var enc in encs.Take(32))try{
+ var origin=enc.Generation switch{1=>GameVersion.RD,2=>GameVersion.C,3=>enc.Version==GameVersion.CXD?GameVersion.CXD:GameVersion.E,4=>GameVersion.Pt,5=>GameVersion.B2,6=>GameVersion.AS,7=>enc.Context==EntityContext.Gen7b?(v.Species==133?GameVersion.GE:GameVersion.GP):GameVersion.UM,8=>enc is WA8||enc.Context==EntityContext.Gen8a?GameVersion.PLA:GameVersion.SW,_=>enc is WA9||enc.Context==EntityContext.Gen9a?GameVersion.ZA:GameVersion.SL};
+ var trainer=BlankSaveFile.Get(origin,"Noa",LanguageID.English);var pk=enc.ConvertToPKM(trainer,EncounterCriteria.Unrestricted with{Shiny=shiny?Shiny.Always:Shiny.Never});if(pk.IsEgg)CommonEdits.ForceHatchPKM(pk,trainer,false);Track(pk);
+ pk=Prepare(pk,v,shiny,container);if(pk==null)continue;var result=Choose(pk,v,shiny,"encounter "+enc.GetType().Name+" / "+enc.Version,best);if(result!=null&&Better(result,best))best=result;
+ }catch{}
+ }catch{}
+ if(best!=null){File.WriteAllBytes(Out+"/verified/"+best.FileName,best.Raw);Results.Add(best);}else Missing.Add(new{v.Key,v.Species,v.Form,v.Decoration,v.Name,v.NameZh,v.FormName,v.FormNameZh,shiny,status=encounterCount==0?"no-compatible-encounter":"generation-needs-review",encounterCount});
+ }
+ n++;if(n%25==0){Write(true);Console.WriteLine($"{n}/{todo.Length} forms; entries={Results.Count}; missing={Missing.Count}");}
+ }
+ Write(false);Console.WriteLine($"DONE forms={todo.Length} entries={Results.Count} missingStates={Missing.Count}");
+}
+static void Write(bool running){File.WriteAllText(Out+"/verified-index.json",JsonSerializer.Serialize(new{version=typeof(PKM).Assembly.GetName().Version!.ToString(),updatedAt=DateTime.UtcNow,running,coveredSpecies=Results.Select(x=>x.Species).Distinct().Count(),coveredVariants=Results.Select(x=>x.Key).Distinct().Count(),shinySpecies=Results.Where(x=>x.IsShiny).Select(x=>x.Species).Distinct().Count(),shinyVariants=Results.Where(x=>x.IsShiny).Select(x=>x.Key).Distinct().Count(),entries=Results.Count,missing=Missing,items=Results.Select(x=>new{x.Key,x.Species,x.Form,x.Decoration,x.Name,x.NameZh,x.FormName,x.FormNameZh,x.Gender,x.IsShiny,x.Origin,x.OriginGen,x.Container,x.Language,x.Ribbons,x.Score,x.FileName,x.Provenance,x.Nature,x.StatAlignment,x.Sha256,valid=true})},Opt));}
+record Roster(Variant[] Items);
+record Variant(string Key,ushort Species,byte Form,int Decoration,string Name,string NameZh,string FormName,string FormNameZh,string ShowdownName,bool ShowdownParses,int Gender,string[] Containers,int Item,bool GenderMechanic);
+record Found(string Key,ushort Species,byte Form,int Decoration,string Name,string NameZh,string FormName,string FormNameZh,byte Gender,bool IsShiny,string Origin,byte OriginGen,string Container,string Language,int Ribbons,int Score,string FileName,string Provenance,string Nature,string StatAlignment,string Sha256,[property:JsonIgnore]byte[] Raw,[property:JsonIgnore]PKM Pkm);
+}

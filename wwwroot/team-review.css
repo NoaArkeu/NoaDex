@@ -1,0 +1,16 @@
+/* Team review follows the main HOME theme variables; native dialog, no UI dependency. */
+.team-review-inline{margin-top:20px;padding-top:20px;border-top:1px solid var(--border)}
+.team-review-summary{font-size:13px;color:var(--blue-ink);font-weight:650;background:var(--blue-soft);padding:12px 15px;border-radius:14px;line-height:1.8}
+.team-review-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.team-review-card{min-width:0;border:1px solid var(--border);border-radius:18px;padding:17px;background:var(--card);overflow-wrap:anywhere}
+.team-review-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;font-size:14px;line-height:1.7;margin-bottom:12px}
+.team-review-badge{padding:3px 9px;border-radius:20px;font-size:10px;white-space:nowrap;background:var(--mint-soft);color:var(--mint-ink)}
+.team-review-badge.error{background:var(--peach-soft);color:var(--red)}
+.team-review-fields{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;margin:0;font-size:11px;line-height:1.8}.team-review-fields dt{color:var(--muted)}.team-review-fields dd{margin:0;color:var(--text)}
+.team-review-moves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:13px}.team-review-moves>span{background:var(--purple-soft);color:var(--purple-ink);padding:7px 9px;border-radius:10px;font-size:11px;line-height:1.7}
+.team-review-issues{padding-left:16px;margin:12px 0 0;font-size:11px}.team-review-issues li{margin-top:6px;color:var(--muted)}.team-review-issues li.error{color:var(--red)}.team-review-issues li.warning{color:var(--peach-ink)}
+button.team-review-issue-link{display:inline;text-align:left;background:none;border:0;border-radius:0;box-shadow:none;padding:0;min-height:0;color:inherit;font-size:11px;font-weight:400;line-height:1.8;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+.team-review-dialog{width:min(1120px,calc(100% - 28px));max-height:90dvh;padding:0;border:1px solid var(--border);border-radius:24px;background:var(--card);color:var(--text);box-shadow:0 24px 100px #103d4350;overflow:auto}
+.team-review-dialog::backdrop{background:#102b3080;backdrop-filter:blur(4px)}.team-review-dialog-inner{padding:24px}.team-review-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:15px}.team-review-dialog-head h2{margin:0;font-size:21px}.team-review-note{font-size:12px;line-height:1.9;color:var(--muted);margin:14px 0}.team-review-dialog-actions{display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap;position:sticky;bottom:-24px;background:var(--card);border-top:1px solid var(--border);padding:16px 0;margin-top:18px}
+@media(max-width:1100px){.team-review-inline .team-review-cards{grid-template-columns:1fr}}
+@media(max-width:700px){.team-review-cards{grid-template-columns:1fr}.team-review-dialog-inner{padding:17px}.team-review-dialog-head h2{font-size:18px}.team-review-fields{grid-template-columns:78px minmax(0,1fr)}.team-review-card{padding:14px}.team-review-dialog-actions{bottom:-17px}.team-review-dialog-actions button{flex:1}.team-review-dialog{max-height:94dvh}.team-review-card-head{flex-wrap:wrap}}

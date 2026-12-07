@@ -1,0 +1,256 @@
+{
+  "pkhexVersion": "26.12.2.0",
+  "scopeSpecies": 1025,
+  "originalShinySpecies": 873,
+  "shinySpecies": 1001,
+  "addedShinySpecies": 128,
+  "shinyEntries": 1002,
+  "unavailableSpecies": [
+    {
+      "species": 494,
+      "name": "Victini",
+      "nameZh": "比克提尼",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    },
+    {
+      "species": 720,
+      "name": "Hoopa",
+      "nameZh": "胡帕",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    },
+    {
+      "species": 789,
+      "name": "Cosmog",
+      "nameZh": "科斯莫古",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    },
+    {
+      "species": 790,
+      "name": "Cosmoem",
+      "nameZh": "科斯莫姆",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    },
+    {
+      "species": 801,
+      "name": "Magearna",
+      "nameZh": "玛机雅娜",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    },
+    {
+      "species": 802,
+      "name": "Marshadow",
+      "nameZh": "玛夏多",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    },
+    {
+      "species": 891,
+      "name": "Kubfu",
+      "nameZh": "熊徒弟",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    },
+    {
+      "species": 892,
+      "name": "Urshifu",
+      "nameZh": "武道熊师",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    },
+    {
+      "species": 893,
+      "name": "Zarude",
+      "nameZh": "萨戮德",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    },
+    {
+      "species": 896,
+      "name": "Glastrier",
+      "nameZh": "雪暴马",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    },
+    {
+      "species": 897,
+      "name": "Spectrier",
+      "nameZh": "灵幽马",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    },
+    {
+      "species": 898,
+      "name": "Calyrex",
+      "nameZh": "蕾冠王",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    },
+    {
+      "species": 1009,
+      "name": "Walking Wake",
+      "nameZh": "波荡水",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    },
+    {
+      "species": 1010,
+      "name": "Iron Leaves",
+      "nameZh": "铁斑叶",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    },
+    {
+      "species": 1014,
+      "name": "Okidogi",
+      "nameZh": "够赞狗",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    },
+    {
+      "species": 1015,
+      "name": "Munkidori",
+      "nameZh": "愿增猿",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    },
+    {
+      "species": 1016,
+      "name": "Fezandipiti",
+      "nameZh": "吉雉鸡",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    },
+    {
+      "species": 1017,
+      "name": "Ogerpon",
+      "nameZh": "厄诡椪",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    },
+    {
+      "species": 1020,
+      "name": "Gouging Fire",
+      "nameZh": "破空焰",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    },
+    {
+      "species": 1021,
+      "name": "Raging Bolt",
+      "nameZh": "猛雷鼓",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    },
+    {
+      "species": 1022,
+      "name": "Iron Boulder",
+      "nameZh": "铁磐岩",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    },
+    {
+      "species": 1023,
+      "name": "Iron Crown",
+      "nameZh": "铁头壳",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    },
+    {
+      "species": 1024,
+      "name": "Terapagos",
+      "nameZh": "太乐巴戈斯",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    },
+    {
+      "species": 1025,
+      "name": "Pecharunt",
+      "nameZh": "桃歹郎",
+      "status": "no-validated-shiny-source",
+      "reason": "no-shiny-encounter-in-current-db"
+    }
+  ],
+  "cherishDirectSpecies": 277,
+  "cherishCoveredSpecies": 343,
+  "cherishAdditionalEvolvedSpecies": [
+    2,
+    5,
+    8,
+    26,
+    28,
+    36,
+    51,
+    53,
+    78,
+    89,
+    99,
+    139,
+    141,
+    153,
+    154,
+    156,
+    159,
+    160,
+    180,
+    181,
+    199,
+    242,
+    247,
+    256,
+    346,
+    348,
+    375,
+    391,
+    394,
+    409,
+    411,
+    496,
+    512,
+    565,
+    567,
+    589,
+    611,
+    614,
+    617,
+    654,
+    655,
+    657,
+    670,
+    671,
+    675,
+    697,
+    699,
+    705,
+    706,
+    711,
+    748,
+    763,
+    804,
+    855,
+    863,
+    864,
+    866,
+    869,
+    900,
+    916,
+    922,
+    925,
+    927,
+    936,
+    937,
+    949
+  ],
+  "cherishEntries": 445,
+  "cherishShinySpecies": 107,
+  "cherishCards": 2077,
+  "masterVaultEntriesValidated": 1169,
+  "masterInvalid": 0,
+  "cherishFilesValidated": 445,
+  "cherishInvalid": 0,
+  "cherishFileFieldsAndHashesVerified": true
+}

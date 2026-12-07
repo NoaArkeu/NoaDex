@@ -1,0 +1,233 @@
+{
+  "scope": "Audit only; no template generation or deletion",
+  "master": {
+    "species": 1025,
+    "files": 1169,
+    "speciesFormPairs": 1027,
+    "nonzeroForms": [
+      [
+        774,
+        7
+      ],
+      [
+        876,
+        1
+      ],
+      [
+        892,
+        1
+      ]
+    ]
+  },
+  "shiny": {
+    "species": 1001,
+    "speciesFormPairs": 1002,
+    "nonzeroForms": [
+      [
+        774,
+        7
+      ],
+      [
+        876,
+        1
+      ]
+    ]
+  },
+  "cherish": {
+    "species": 343,
+    "speciesFormPairs": 376,
+    "files": 445
+  },
+  "targetFiles": [
+    {
+      "species": 26,
+      "form": 0,
+      "gender": 1,
+      "shiny": true,
+      "file": "0026_00_PK8_HIGHESTHONOR.pk8"
+    },
+    {
+      "species": 52,
+      "form": 0,
+      "gender": 1,
+      "shiny": false,
+      "file": "0052_00_PK8_HIGHESTHONOR.pk8"
+    },
+    {
+      "species": 550,
+      "form": 0,
+      "gender": 1,
+      "shiny": true,
+      "file": "0550_00_PK8_HIGHESTHONOR.pk8"
+    },
+    {
+      "species": 876,
+      "form": 1,
+      "gender": 1,
+      "shiny": true,
+      "file": "0876_01_PK9_HIGHESTHONOR.pk9"
+    },
+    {
+      "species": 38,
+      "form": 0,
+      "gender": 1,
+      "shiny": false,
+      "file": "0038_00_PK8_HIGHESTHONOR.pk8"
+    },
+    {
+      "species": 58,
+      "form": 0,
+      "gender": 0,
+      "shiny": true,
+      "file": "0058_00_PK8_FORCESHINY.pk8"
+    },
+    {
+      "species": 902,
+      "form": 0,
+      "gender": 0,
+      "shiny": true,
+      "file": "0902_00_PK9_HIGHESTHONOR.pk9"
+    },
+    {
+      "species": 199,
+      "form": 0,
+      "gender": 1,
+      "shiny": true,
+      "file": "0199_00_PK8_HIGHESTHONOR.pk8"
+    },
+    {
+      "species": 80,
+      "form": 0,
+      "gender": 1,
+      "shiny": true,
+      "file": "0080_00_PK8_HIGHESTHONOR.pk8"
+    },
+    {
+      "species": 105,
+      "form": 0,
+      "gender": 1,
+      "shiny": true,
+      "file": "0105_00_PK8_FORCESHINY.pk8"
+    },
+    {
+      "species": 876,
+      "form": 0,
+      "gender": 0,
+      "shiny": true,
+      "file": "0876_00_PK9_HIGHESTHONOR.pk9"
+    },
+    {
+      "species": 892,
+      "form": 1,
+      "gender": 1,
+      "shiny": false,
+      "file": "0892_01_PK8_HIGHESTHONOR_NONSHINY.pk8"
+    },
+    {
+      "species": 105,
+      "form": 0,
+      "gender": 1,
+      "shiny": false,
+      "file": "0105_00_PK8_HIGHESTHONOR.pk8"
+    },
+    {
+      "species": 128,
+      "form": 0,
+      "gender": 0,
+      "shiny": false,
+      "file": "0128_00_PK8_HIGHESTHONOR.pk8"
+    },
+    {
+      "species": 849,
+      "form": 0,
+      "gender": 1,
+      "shiny": true,
+      "file": "0849_00_PK8_HIGHESTHONOR.pk8"
+    },
+    {
+      "species": 77,
+      "form": 0,
+      "gender": 1,
+      "shiny": true,
+      "file": "0077_00_PK8_HIGHESTHONOR.pk8"
+    },
+    {
+      "species": 222,
+      "form": 0,
+      "gender": 1,
+      "shiny": true,
+      "file": "0222_00_PK8_HIGHESTHONOR.pk8"
+    },
+    {
+      "species": 103,
+      "form": 0,
+      "gender": 1,
+      "shiny": true,
+      "file": "0103_00_PK8_FORCESHINY.pk8"
+    },
+    {
+      "species": 38,
+      "form": 0,
+      "gender": 1,
+      "shiny": true,
+      "file": "0038_00_PK8_FORCESHINY.pk8"
+    },
+    {
+      "species": 103,
+      "form": 0,
+      "gender": 1,
+      "shiny": false,
+      "file": "0103_00_PK8_HIGHESTHONOR.pk8"
+    },
+    {
+      "species": 892,
+      "form": 0,
+      "gender": 1,
+      "shiny": false,
+      "file": "0892_00_PK8_HIGHESTHONOR_NONSHINY.pk8"
+    },
+    {
+      "species": 52,
+      "form": 0,
+      "gender": 1,
+      "shiny": true,
+      "file": "0052_00_PK8_FORCESHINY.pk8"
+    },
+    {
+      "species": 128,
+      "form": 0,
+      "gender": 0,
+      "shiny": true,
+      "file": "0128_00_PK8_FORCESHINY.pk8"
+    },
+    {
+      "species": 157,
+      "form": 0,
+      "gender": 1,
+      "shiny": true,
+      "file": "0157_00_PK7_HIGHESTHONOR.pk7"
+    },
+    {
+      "species": 678,
+      "form": 0,
+      "gender": 0,
+      "shiny": true,
+      "file": "0678_00_PK8_HIGHESTHONOR.pk8"
+    },
+    {
+      "species": 876,
+      "form": 0,
+      "gender": 0,
+      "shiny": true,
+      "file": "0876_00_PK8_HIGHESTHONOR.pk8"
+    },
+    {
+      "species": 58,
+      "form": 0,
+      "gender": 1,
+      "shiny": false,
+      "file": "0058_00_PK8_HIGHESTHONOR.pk8"
+    }
+  ],
+  "rootCause": "Prebuild and shiny completion enumerate National Dex species, default form=0; raw shiny count is species-only. Sex differences for Indeedee, Meowstic and Basculegion are stored as distinct Form values in PKHeX."
+}

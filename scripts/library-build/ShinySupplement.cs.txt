@@ -1,0 +1,29 @@
+using PKHeX.Core;using PkGenerator.Engine;using System.Reflection;using System.Text.Json;
+class Program{
+static readonly Type Engine=typeof(CollectorEngine);static object? Call(string n,params object?[] a)=>Engine.GetMethod(n,BindingFlags.NonPublic|BindingFlags.Static)!.Invoke(null,a);
+static void Track(PKM pk){if(pk is IHomeTrack h&&h.Tracker==0&&new LegalityAnalysis(pk).Report().Contains("Transfer Tracker is missing"))h.Tracker=(ulong)Random.Shared.NextInt64(100000000000,999999999999);}
+static bool Valid(PKM pk)=>new LegalityAnalysis(pk).Valid;
+static void Main(){Directory.CreateDirectory("/out/supplemental-shiny");var failed=JsonDocument.Parse(File.ReadAllText("/out/shiny-status.json")).RootElement.GetProperty("items").EnumerateObject().Where(x=>x.Value.GetProperty("status").GetString()=="needs-review").Select(x=>x.Value.GetProperty("species").GetUInt16()).ToArray();var results=new List<object>();
+foreach(var sp in failed){CollectorResult? best=null;string provenance="";int compatible=0;
+foreach(var v in new[]{GameVersion.SW,GameVersion.UM,GameVersion.SL,GameVersion.PLA,GameVersion.ZA})try{
+ var sav=BlankSaveFile.Get(v,"Noa",LanguageID.English);var probe=sav.BlankPKM.Clone();probe.Species=sp;probe.Form=0;
+ var encs=EncounterMovesetGenerator.GenerateEncounters(probe,sav,Array.Empty<ushort>()).Where(e=>e.Shiny!=Shiny.Never).ToArray();
+ foreach(var enc in encs){compatible++;
+ foreach(var lang in new[]{LanguageID.ChineseS,LanguageID.English,LanguageID.Japanese})try{
+ var gv=enc.Generation switch{4=>GameVersion.Pt,5=>GameVersion.B2,6=>GameVersion.AS,7=>GameVersion.UM,8=>enc is WA8?GameVersion.PLA:GameVersion.SW,_=>enc is WA9?GameVersion.ZA:GameVersion.SL};
+ var origin=BlankSaveFile.Get(gv,"Noa",lang);var native=enc.ConvertToPKM(origin,EncounterCriteria.Unrestricted with{Shiny=Shiny.Always});Track(native);
+ if(!native.IsShiny||!Valid(native))continue;
+ foreach(var(target,table)in new[]{(typeof(PK8),(IPersonalTable)PersonalTable.SWSH),(typeof(PK7),(IPersonalTable)PersonalTable.USUM),(typeof(PK9),(IPersonalTable)PersonalTable.SV),(native.GetType(),(IPersonalTable)(native is PA9?PersonalTable.ZA:native is PA8?PersonalTable.LA:PersonalTable.SV))})try{
+ if(!table.IsPresentInGame(sp,0))continue;var pk=native.GetType()==target?native.Clone():EntityConverter.ConvertToType(native,target,out _);if(pk==null)continue;Track(pk);if(pk.Species!=sp){pk.Species=sp;pk.Form=0;pk.ClearNickname();pk.CurrentLevel=100;if(pk.EVTotal==0)pk.EV_HP=4;pk.RefreshAbility(pk.AbilityNumber>>1);Call("ApplyRequiredEvolutionFormArgument",pk,native.Species);}
+ if(!pk.IsShiny||!Valid(pk))continue;Call("MaximizeSizeScalarsSafely",pk);Call("MaximizeContestStatsAndFriendship",pk);Call("ApplyAllLegalRibbonsAndMarks",pk);Call("TryPromoteGen7PlusToChineseS",pk);if(!Valid(pk))continue;
+ var result=(CollectorResult)Call("ScoreCandidate",pk,pk.Version,pk.GetType().Name.ToUpperInvariant(),false)!;
+ if(best==null||result.Pokemon.Generation<best.Pokemon.Generation||result.Pokemon.Generation==best.Pokemon.Generation&&result.Score>best.Score){best=result;provenance=enc.GetType().Name+" / "+(enc is MysteryGift g?$"{g.CardID} {g.CardTitle}":enc.Version.ToString());}
+ }catch{}
+ }catch{}
+ }
+}catch{}
+if(best!=null){var pk=best.Pokemon;var mode="ForceShiny";var name=$"{pk.Species:0000}_{pk.Form:00}_{best.ContainerFormat.ToUpperInvariant()}_FORCESHINY.{pk.Extension}";File.WriteAllBytes("/out/supplemental-shiny/"+name,best.RawBytes);results.Add(new{species=sp,name=GameInfo.Strings.Species[sp],status="generated-shiny-supplement",fileName=name,format=best.ContainerFormat,origin=pk.Version.ToString(),generation=pk.Generation,shiny=pk.IsShiny,valid=Valid(pk),ribbons=best.RibbonAndMarkCount,score=best.Score,provenance,meta=new MasterTemplateMeta(pk.Species,pk.Form,GameInfo.Strings.Species[sp],best.ContainerFormat,mode,pk.Version,pk.Generation,true,best.HasEarthRibbon,best.RibbonAndMarkCount,best.Score,name,DateTime.UtcNow)});Console.WriteLine($"{sp} {GameInfo.Strings.Species[sp]} SHINY {pk.Version} {best.ContainerFormat} {provenance}");}
+else{results.Add(new{species=sp,name=GameInfo.Strings.Species[sp],status=compatible==0?"no-shiny-encounter-in-current-db":"needs-review",compatible});Console.WriteLine($"{sp} no validated shiny; {compatible} candidates");}
+}
+File.WriteAllText("/out/supplemental-shiny.json",JsonSerializer.Serialize(results,new JsonSerializerOptions{WriteIndented=true}));}
+}

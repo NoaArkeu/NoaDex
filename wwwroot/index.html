@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PKHeX Collector ·《宝可梦 冠军》可视化拉点与全图鉴母版控制台</title>
+  <title>Collector HOME · 宝可梦构筑与交换工作台</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -126,6 +126,8 @@
     .tag-pill.earth { background: rgba(52, 211, 153, 0.18); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.45); }
     .tag-pill.err { background: rgba(248, 113, 113, 0.2); color: var(--red); }
   </style>
+  <link rel="stylesheet" href="./preview.css?v=1.1.0" />
+  <link rel="stylesheet" href="./team-review.css?v=1" />
 </head>
 <body>
   <div class="container">
@@ -142,9 +144,10 @@
       <div class="vault-bar">
         <div id="vaultInfo">📦 母版库状态：正在读取...</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="gold" onclick="startPrebuild()">⚙️ 后台补全全图鉴 (1~1025)</button>
+          <button class="gold" onclick="startPrebuild()">⚙️ 按全部形态补齐母版</button>
           <button class="secondary" onclick="refreshVault()">🔄 刷新进度</button>
           <button class="secondary" onclick="runSelfTest()">🧪 运行自检 (/api/selftest)</button>
+          <button class="secondary" onclick="runSampleAudit()">🔎 随机抽测母版（24只）</button>
         </div>
       </div>
       <div class="grid-2" style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);gap:10px;">
@@ -413,6 +416,15 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
 
     <!-- 母版库浏览与快捷重铸面板 -->
     <div id="vaultPanel" class="hidden">
+      <section id="libraryEntrance" class="panel">
+        <div class="section-title"><span>专题收藏数据库</span></div>
+        <p class="preview-note">全形态、闪光与贵重球配信分别收录，保留原普通／非闪光母版。可查看来源、合法性复验信息，并下载单只或整库。</p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <a class="chip" href="./library.html#forms" style="text-decoration:none;">▦ 全形态／公母母版库</a>
+          <a class="chip" href="./library.html#shiny" style="text-decoration:none;">✦ 闪光母版库</a>
+          <a class="chip" href="./library.html#cherish" style="text-decoration:none;">◉ 贵重球配信库</a>
+        </div>
+      </section>
       <div class="panel">
         <div class="section-title">
           <span>🗄️ 母版库图鉴浏览（查看出处、球种与状态）</span>
@@ -536,6 +548,10 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
         </div>
         <div id="swshQueueList" class="preview-box" style="max-height:260px;min-height:70px;white-space:normal;padding:8px;">
           <span style="color:var(--muted);">还没有精灵。请到「📝 Showdown 纯文本 / 整队批量导入」生成整队，然后点那里的「📤 发送到第 4 栏」。</span>
+        </div>
+        <div class="queue-tools">
+          <button type="button" class="chip" id="swshClearCompleted" onclick="swshManageQueue('clear-completed')">清理已完成</button>
+          <span id="swshQueueNotice" role="status">上移、下移或置顶重发请先停止交换；清理只移出队列，保留文件。</span>
         </div>
 
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;">
@@ -923,6 +939,7 @@ DNS        ：8.8.8.8</div>
 
     function syncVisualToRaw() {
       document.getElementById("inputSet").value = buildShowdownTextFromVisual();
+      document.getElementById("inputSet").dispatchEvent(new Event("input", { bubbles: true }));
     }
 
     function switchMode(mode) {
@@ -1062,7 +1079,9 @@ DNS        ：8.8.8.8</div>
     const vaultPageSize = 50;
     let vaultLastMatched = 0;
 
+    let vaultRequestVersion = 0;
     async function loadVault(offset = 0) {
+      const requestVersion = ++vaultRequestVersion;
       vaultOffset = Math.max(0, offset);
       const q = document.getElementById("vQInput").value.trim();
       const gen = document.getElementById("vGenSelect").value;
@@ -1080,6 +1099,7 @@ DNS        ：8.8.8.8</div>
         const res = await fetch("/api/vault?" + params.toString());
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
+        if (requestVersion !== vaultRequestVersion) return;
         vaultLastMatched = data.totalMatched || 0;
 
         document.getElementById("vaultBrowseSummary").textContent =
@@ -1114,6 +1134,7 @@ DNS        ：8.8.8.8</div>
           tbody.appendChild(tr);
         }
       } catch (err) {
+        if (requestVersion !== vaultRequestVersion) return;
         document.getElementById("vaultBrowseSummary").textContent = "❌ 加载母版库失败：" + (err?.message || err);
         tbody.innerHTML = "";
       }
@@ -1242,7 +1263,7 @@ DNS        ：8.8.8.8</div>
               `球种：${data.ballZh || data.ball || "默认"} | 闪光：${data.isShiny ? "★ 闪光" : "非闪"} | 奖章：${data.ribbonsCount ?? 0} 枚${data.hasEarthRibbon ? "（含地球奖章）" : ""}\n` +
               `合法性：${data.legality || "已校验"} | 文件名：${data.fileName || "-"}`;
           } else {
-            out.textContent = "❌ 重铸失败：" + (data.error || JSON.stringify(data));
+            showFailure(out, data, "重铸失败");
           }
           out.scrollIntoView({ behavior: "smooth", block: "nearest" });
         }
@@ -1327,22 +1348,26 @@ DNS        ：8.8.8.8</div>
       reader.onload = (e) => {
         const content = String(e.target.result || "").trim();
         document.getElementById("inputSet").value = content;
+        document.getElementById("inputSet").dispatchEvent(new Event("input", { bubbles: true }));
         switchMode("raw");
         const blocks = content.split(/\r?\n\s*\r?\n/).filter(b => b.trim().length > 0).length;
         const log = document.getElementById("statusLog");
         log.className = "log-box";
-        log.textContent = `📂 已导入文件「${file.name}」，共识别到 ${blocks} 只宝可梦配置。点击「🚀 一键生成整队」即可批量出货！`;
+        log.textContent = `📂 已导入文件「${file.name}」，共 ${blocks} 段配置。请先查看队伍预览与输入检查，再确认生成。`;
       };
       reader.readAsText(file, "utf-8");
       event.target.value = "";
     }
 
+    let prebuildPoll = null;
     async function refreshVault() {
       try {
         const resp = await fetch("/api/templates");
         const data = await resp.json();
         document.getElementById("vaultInfo").textContent =
-          `📦 母版库已收录：${data.vaultCount} 个物种母版 | 后台预热状态：${data.prebuild.status}`;
+          `📦 母版缓存：${data.vaultCount} 个文件 | 形态预构建：${data.prebuild.status}`;
+        if (data.prebuild.running && !prebuildPoll) prebuildPoll = setInterval(refreshVault, 3000);
+        if (!data.prebuild.running && prebuildPoll) { clearInterval(prebuildPoll); prebuildPoll = null; }
       } catch (e) {
         document.getElementById("vaultInfo").textContent = "📦 母版库状态读取失败";
       }
@@ -1361,7 +1386,9 @@ DNS        ：8.8.8.8</div>
         });
         const data = await resp.json();
         log.className = "log-box";
-        log.textContent = "⚙️ 后台全图鉴预生成已启动：" + JSON.stringify(data);
+        if (!resp.ok) throw new Error(data.error || data.detail || "启动失败");
+        log.textContent = `⚙️ 开始按形态补齐：${data.variants} 个形态／公母／糖饰变体，${data.total} 个状态。已有跳过，无可验证闪光来源会单独标记。`;
+        document.querySelector('.preview-settings')?.setAttribute('open', '');
         refreshVault();
       } catch (e) {
         log.className = "log-box error";
@@ -1376,6 +1403,9 @@ DNS        ：8.8.8.8</div>
       running: false,
       timer: null,
       lastLog: "",
+      completed: [],
+      revision: null,
+      busy: false,
     };
 
     // 从生成结果里抽出物种编号与中文名（"0006_Charizard_Gen3_..._Shiny.pk8"）
@@ -1393,41 +1423,61 @@ DNS        ：8.8.8.8</div>
       const list = document.getElementById("swshQueueList");
       const summary = document.getElementById("swshQueueSummary");
       if (!list) return;
-
+      list.replaceChildren();
+      const locked = swshState.running || swshState.busy || swshState.revision == null;
+      const clear = document.getElementById("swshClearCompleted");
+      if (clear) clear.disabled = locked || !swshState.completed.length;
       if (!swshState.queue.length) {
-        list.innerHTML = '<span style="color:var(--muted);">还没有精灵。请到「📝 Showdown 纯文本 / 整队批量导入」生成整队，然后点那里的「📤 发送到第 4 栏」。</span>';
+        list.textContent = "队列为空。可扫描导出目录，或从整队导入发送新的队伍。";
         summary.textContent = "队列为空";
         return;
       }
-
-      const cur = swshState.index;
-      summary.textContent = `共 ${swshState.queue.length} 只，当前第 ${cur + 1} 只${swshState.running ? "（正在提供）" : ""}`;
-
-      list.innerHTML = swshState.queue.map((item, i) => {
-        const isCur = i === cur;
-        const bg = isCur ? "rgba(52,211,153,0.18)" : "transparent";
-        const border = isCur ? "1px solid var(--green)" : "1px solid transparent";
-        const badge = isCur
-          ? '<span style="color:var(--green);font-weight:700;margin-left:6px;">▶ 当前</span>'
-          : "";
-        return `<div onclick="swshSelect(${i})" style="display:flex;align-items:center;gap:10px;padding:6px 8px;margin-bottom:4px;border-radius:6px;background:${bg};border:${border};cursor:pointer;">
-          <span style="color:var(--muted);font-family:ui-monospace,monospace;min-width:28px;">#${i + 1}</span>
-          <span style="font-weight:700;min-width:52px;">No.${item.no}</span>
-          <span style="flex:1;">${item.label}${item.shiny ? " ✨" : ""}${badge}</span>
-          <span style="color:var(--muted);font-size:0.78rem;font-family:ui-monospace,monospace;">${item.name}</span>
-        </div>`;
-      }).join("");
+      summary.textContent = `共 ${swshState.queue.length} 只 · 已完成 ${swshState.completed.length} 只 · 当前第 ${swshState.index + 1} 只${swshState.running ? "（正在提供）" : ""}`;
+      swshState.queue.forEach((item, i) => {
+        const row = document.createElement('div'); row.className = 'queue-row';
+        row.classList.toggle('is-current', i === swshState.index);
+        const select = document.createElement('button');select.type='button';select.className='queue-select';
+        select.textContent = `#${i + 1} No.${item.no} ${item.label}${item.shiny ? ' ✨' : ''}${i === swshState.index ? ' ▶ 当前' : ''}${swshState.completed.includes(i) ? ' ✓ 已完成' : ''}`;
+        select.disabled=locked;select.onclick=()=>swshSelect(i);row.append(select);
+        const file=document.createElement('span');file.className='queue-file';file.textContent=item.name;row.append(file);
+        const actions=document.createElement('div');actions.className='queue-row-actions';
+        [['up','↑','上移'],['down','↓','下移'],['top','置顶重发','置顶重发']].forEach(([action,label,title])=>{
+          const button=document.createElement('button');button.type='button';button.className='chip';button.textContent=label;
+          button.setAttribute('aria-label',`${title}第${i + 1}只`);
+          button.disabled=locked||(action==='up'&&i===0)||(action==='down'&&i===swshState.queue.length-1);
+          button.onclick=()=>swshManageQueue(action,i);actions.append(button);
+        });
+        row.append(actions);list.append(row);
+      });
     }
 
-    function swshSelect(i) {
-      if (i < 0 || i >= swshState.queue.length) return;
-      swshState.index = i;
+    function swshApplyQueueState(data) {
+      if (Array.isArray(data.queue)) swshState.queue=data.queue.map(parsePk8Name);
+      swshState.index=data.index||0;
+      swshState.completed=Array.isArray(data.completedIndices)?data.completedIndices:[];
+      swshState.revision=data.queueRevision??null;
+      if (data.running !== undefined) swshState.running=!!data.running;
       swshRenderQueue();
-      swshPushQueue();
-      if (swshState.running) {
-        swshNext(false);   // 重启服务，让新的第一只生效
-      }
     }
+
+    async function swshManageQueue(action, index) {
+      if (swshState.busy) return;
+      const notice=document.getElementById('swshQueueNotice');
+      swshState.busy=true;swshRenderQueue();
+      try {
+        const response=await fetch('/api/swsh/queue/manage',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action,index,expectedRevision:swshState.revision})});
+        const result=await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message||result.error||'队列调整失败');
+        swshApplyQueueState(result.data||{});
+        notice.textContent=action==='top'?'已移到队首并取消完成标记；下次启动先发送这一只。':'队列已更新，精灵文件保持完整。';
+      } catch(error) {
+        notice.textContent='❌ '+error.message;
+        await swshRefresh();
+      } finally { swshState.busy=false;swshRenderQueue(); }
+    }
+
+    function swshSelect(i) { return swshManageQueue('select',i); }
 
     function swshSetQueue(files, index) {
       swshState.queue = (files || []).map(parsePk8Name);
@@ -1440,9 +1490,11 @@ DNS        ：8.8.8.8</div>
         const resp = await fetch("/api/swsh/queue", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ files: swshState.queue.map(q => q.name), index: swshState.index })
+          body: JSON.stringify({ files: swshState.queue.map(q => q.name), index: swshState.index, expectedRevision: swshState.revision })
         });
-        return await resp.json();
+        const result = await resp.json();
+        if (result.success && result.data) swshApplyQueueState(result.data);
+        return result;
       } catch (e) {
         return { success: false, message: e.message };
       }
@@ -1455,8 +1507,10 @@ DNS        ：8.8.8.8</div>
         alert("这次没有生成 .pk8（可能是 pk7/pk9 容器）。请把「导出容器」改为「剑盾容器 (.pk8)」再生成。");
         return;
       }
+      if (swshState.running) throw new Error("请先停止交换，再发送新的队伍到队列");
       swshSetQueue(names, 0);
-      await swshPushQueue();
+      const queued = await swshPushQueue();
+      if (!queued.success) { await swshRefresh(); throw new Error(queued.message || "替换队列失败"); }
       switchMode("lan");
       swshReloadFiles(false);
       swshRefresh();
@@ -1610,15 +1664,7 @@ DNS        ：8.8.8.8</div>
           return;
         }
         const d = data.data || {};
-        if (Array.isArray(d.queue) && d.queue.length) {
-          // 服务端队列为准，但保留本地显示顺序
-          const remote = d.queue;
-          if (remote.join("|") !== swshState.queue.map(q => q.name).join("|")) {
-            swshSetQueue(remote, d.index || 0);
-          } else {
-            swshState.index = d.index || 0;
-          }
-        }
+        swshApplyQueueState(d);
         const idleSelect = document.getElementById("swshIdleSeconds");
         if (idleSelect && d.idleSeconds !== undefined && !d.running) {
           const valStr = String(d.idleSeconds);
@@ -1672,7 +1718,8 @@ DNS        ：8.8.8.8</div>
       swshLog("⏳ 正在把队列推送到交换服务...");
       const q = await swshPushQueue();
       if (!q.success) {
-        swshSetState(false, "服务未运行", false);
+        document.getElementById('swshQueueNotice').textContent = '❌ '+(q.message||'队列更新失败');
+        await swshRefresh();
         return;
       }
 
@@ -1748,8 +1795,7 @@ DNS        ：8.8.8.8</div>
         const resp = await fetch("/api/swsh/netinfo");
         swshApplyDetectedIp(await resp.json());
       } catch (e) { /* 探测失败不影响其它功能 */ }
-      await swshReloadFiles(false);
-      swshRefresh();
+      await swshRefresh();
       swshToggleAuto();
     }
 
@@ -1781,7 +1827,7 @@ DNS        ：8.8.8.8</div>
         if (!resp.ok) {
           const err = await resp.json();
           log.className = "log-box error";
-          log.textContent = "❌ " + (err.error || "生成失败");
+          showFailure(log, err, "生成失败");
           return;
         }
 
@@ -1818,8 +1864,39 @@ DNS        ：8.8.8.8</div>
         }
       } catch (e) {
         log.className = "log-box error";
-        log.textContent = "❌ 请求异常：" + e.message;
+        log.textContent = "❌ " + e.message;
       }
+    }
+
+    function showFailure(log, error, fallback) {
+      log.replaceChildren();
+      const summary=document.createElement('div');
+      const reasons=Array.isArray(error.summary)?error.summary:[];
+      summary.textContent='❌ '+(reasons.length?reasons.join('；'):(error.error||fallback));
+      log.append(summary);
+      if(error.legalityReport||reasons.length){
+        const detail=document.createElement('details'),label=document.createElement('summary'),text=document.createElement('pre');
+        label.textContent='完整错误报告';text.textContent=error.legalityReport||error.error||fallback;
+        detail.append(label,text);log.append(detail);
+      }
+    }
+
+    async function runSampleAudit() {
+      const log=document.getElementById('statusLog');log.className='log-box';log.textContent='🔎 正在从现有文件分组随机抽测，不生成或修改精灵…';
+      document.querySelector('.preview-settings')?.setAttribute('open','');
+      try {
+        const response=await fetch('/api/vault/sample-audit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({count:24})});
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.detail||data.error||'抽测失败');
+        log.className=data.failed?'log-box error':'log-box';log.replaceChildren();
+        const heading=document.createElement('div');heading.textContent=`抽测 ${data.total} 只：通过 ${data.passed}，异常 ${data.failed}（随机种子 ${data.seed}）`;log.append(heading);
+        for(const item of data.items){
+          const row=document.createElement('div');
+          row.textContent=`${item.passed?'✅':'❌'} [${item.source}] #${item.species} ${item.nameZh} Form${item.form} ${item.container} · ${item.origin} · ${item.isShiny?'闪光':'非闪'} · ${item.ball} · ${item.ribbons}奖章${item.earth?' / 地球':''}${item.summary.length?'：'+item.summary.join('；'):''}`;
+          log.append(row);
+          if(!item.passed){const detail=document.createElement('details'),label=document.createElement('summary'),text=document.createElement('pre');label.textContent='文件与完整报告';text.textContent=item.fileName+'\n'+item.report;detail.append(label,text);log.append(detail);}
+        }
+      }catch(error){log.className='log-box error';log.textContent='❌ '+error.message;}
     }
 
     async function runSelfTest() {
@@ -1859,5 +1936,8 @@ DNS        ：8.8.8.8</div>
     loadTargetProfile();
     refreshVault();
   </script>
+  <script src="./preview.js?v=home-main-1"></script>
+  <script src="./team-review.js?v=forms-1"></script>
+  <script src="./vault-forms.js?v=1"></script>
 </body>
 </html>

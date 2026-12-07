@@ -20,12 +20,8 @@ APILegality.Timeout = 6;
 
 var exportDir = Environment.GetEnvironmentVariable("PK_EXPORT_DIR") ?? (Directory.Exists("exports") ? "exports" : null);
 
-// 后台全图鉴预生成任务状态
-var prebuildLock = new object();
-bool isPrebuilding = false;
-int prebuildCurrent = 0;
-int prebuildTotal = 0;
-string prebuildStatusText = "空闲";
+// Variant-aware prebuild keeps its existing API/status contract.
+var formPrebuild = new FormPrebuilder(app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot"));
 
 app.MapPost("/api/generate", async (HttpContext httpContext, GenerateRequest req) =>
 {
@@ -72,17 +68,22 @@ app.MapPost("/api/generate", async (HttpContext httpContext, GenerateRequest req
         try
         {
             var result = CollectorEngine.GenerateBest(showdownText, forceContainer, honorMode, req.TargetTrainerName, req.TargetLanguage);
+            var finalLegality = new LegalityAnalysis(result.Pokemon);
+            if (!finalLegality.Valid) throw new LegalityFailureException("最终生成文件未通过合法性校验", finalLegality);
 
             if (!string.IsNullOrWhiteSpace(exportDir) && Directory.Exists(exportDir))
             {
-                await File.WriteAllBytesAsync(Path.Combine(exportDir, result.FileName), result.RawBytes);
+                await using var exported = new FileStream(Path.Combine(exportDir, result.FileName), FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, useAsync: true);
+                await exported.WriteAsync(result.RawBytes);
             }
 
             results.Add(result);
         }
         catch (Exception ex)
         {
-            return Results.BadRequest(new { error = $"生成失败：{ex.Message}" });
+            return Results.BadRequest(new { error = $"生成失败：{ex.Message}",
+                summary = ex is LegalityFailureException failure ? failure.Reasons : LegalityFeedback.Shorten(ex.Message),
+                legalityReport = ex is LegalityFailureException legal ? legal.LegalityReport : null });
         }
     }
 
@@ -108,7 +109,7 @@ app.MapPost("/api/generate", async (HttpContext httpContext, GenerateRequest req
                 await entryStream.WriteAsync(item.RawBytes);
             }
         }
-        return Results.File(ms.ToArray(), "application/zip", $"Collector_Batch_{DateTime.Now:yyyyMMdd_HHmmss}.zip");
+        return Results.File(ms.ToArray(), "application/zip", $"Collector_Batch_{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.zip");
     }
 });
 
@@ -116,63 +117,35 @@ app.MapPost("/api/generate", async (HttpContext httpContext, GenerateRequest req
 app.MapGet("/api/templates", () => Results.Ok(new
 {
     VaultCount = MasterTemplateVault.Count,
-    Prebuild = new
-    {
-        Running = isPrebuilding,
-        Current = prebuildCurrent,
-        Total = prebuildTotal,
-        Status = prebuildStatusText
-    },
+    Prebuild = formPrebuild.State,
     Templates = MasterTemplateVault.GetAll().Take(100)
 }));
 
-// 启动后台全图鉴（1~1025）最高荣誉母版一键预生成（支持按范围分批或全量挂机）
+// Same entry point, now enumerates persistent forms, meaningful sex forms and decorations.
 app.MapPost("/api/templates/prebuild", (PrebuildRequest? req) =>
 {
     ushort start = req?.StartSpecies ?? 1;
     ushort end = req?.EndSpecies ?? 1025;
-    string mode = string.IsNullOrWhiteSpace(req?.HonorMode) ? "HighestHonor" : req.HonorMode;
-
-    lock (prebuildLock)
+    string mode = string.Equals(req?.HonorMode, "ForceShiny", StringComparison.OrdinalIgnoreCase) ? "ForceShiny" : "HighestHonor";
+    if (start < 1 || end > 1025 || start > end)
+        return Results.BadRequest(new { error = "编号范围应为 1–1025，且起点不能大于终点" });
+    try
     {
-        if (isPrebuilding)
-            return Results.Conflict(new { error = "后台全图鉴母版预生成任务已在运行中", prebuildCurrent, prebuildTotal, prebuildStatusText });
-
-        isPrebuilding = true;
-        prebuildCurrent = 0;
-        prebuildTotal = Math.Max(0, end - start + 1);
-        prebuildStatusText = $"正在初始化 #{start} ~ #{end} ({mode})...";
+        if (req?.DryRun == true)
+        {
+            var plan = formPrebuild.Plan(start, end, mode);
+            return Results.Ok(new { dryRun = true, total = plan.Length, variants = plan.Select(t => t.Variant.Key).Distinct().Count(),
+                tasks = plan.Select(t => new { t.Variant.Key, t.Variant.Species, t.Variant.Form, t.Variant.Decoration, t.Variant.NameZh, t.Variant.FormNameZh, shiny = t.Shiny }) });
+        }
+        if (!formPrebuild.TryStart(start, end, mode, out var tasks))
+            return Results.Conflict(new { error = "形态预构建任务已在运行", prebuild = formPrebuild.State });
+        return Results.Accepted("/api/templates", new { started = true, startSpecies = start, endSpecies = end, honorMode = mode,
+            total = tasks.Length, variants = tasks.Select(t => t.Variant.Key).Distinct().Count() });
     }
-
-    _ = Task.Run(() =>
+    catch (Exception ex)
     {
-        try
-        {
-            for (ushort sp = start; sp <= end; sp++)
-            {
-                var (ok, msg, _) = CollectorEngine.PrebuildSpeciesTemplate(sp, 0, mode);
-                lock (prebuildLock)
-                {
-                    prebuildCurrent = sp - start + 1;
-                    string name = sp < GameInfo.Strings.Species.Count ? GameInfo.Strings.Species[sp] : $"#{sp}";
-                    prebuildStatusText = $"[{prebuildCurrent}/{prebuildTotal}] #{sp:0000} {name}: {(ok ? msg : "跳过(" + msg + ")")}";
-                }
-            }
-            lock (prebuildLock)
-            {
-                prebuildStatusText = $"完成！母版库当前共 {MasterTemplateVault.Count} 个物种母版";
-            }
-        }
-        finally
-        {
-            lock (prebuildLock)
-            {
-                isPrebuilding = false;
-            }
-        }
-    });
-
-    return Results.Accepted("/api/templates", new { Started = true, StartSpecies = start, EndSpecies = end, HonorMode = mode });
+        return Results.Problem("无法读取形态清单：" + ex.Message);
+    }
 });
 
 // 内置端到端全自动烟雾测试接口：实测 6 大核心场景（含母版库入库、母版二次秒出 + XDRNG/LCRNG 随机 PID/EC/TID/SID 重铸）
@@ -499,7 +472,7 @@ app.MapPost("/api/audit", () =>
             var la = new LegalityAnalysis(pk);
             var errs = new List<string>();
 
-            if (!la.Valid) errs.Add($"Invalid: {la.Report().Replace("\n", "; ")}");
+            if (!la.Valid) errs.AddRange(LegalityFeedback.Reasons(la));
             if (tc.ExpectedOrigin != null && !tc.ExpectedOrigin.Split('|').Any(v => string.Equals(pk.Version.ToString(), v, StringComparison.OrdinalIgnoreCase)))
                 errs.Add($"Origin expected {tc.ExpectedOrigin}, got {pk.Version}");
             if (tc.ExpectedEarth.HasValue && r1.HasEarthRibbon != tc.ExpectedEarth.Value)
@@ -646,114 +619,56 @@ static string ResolveZhBallName(string raw, GameStrings zh)
     return trimmed;
 }
 
-static int InferDexGen(int species) => species switch
+static (int TotalFiles, List<VaultBrowseEntry> Items) ScanAndFilterVault(string? q, int? gen, string? ball, int? shiny)
 {
-    <= 151 => 1, <= 251 => 2, <= 386 => 3, <= 493 => 4,
-    <= 649 => 5, <= 721 => 6, <= 809 => 7, <= 905 => 8, _ => 9
-};
-
-static (int TotalFiles, List<(string FileName, string FullPath, byte[] RawBytes, PKM? Pkm, string SpeciesZh, string SpeciesEn, int Gen, string BallEn, string BallZh, string OriginEn, string OriginZh, bool IsShiny, bool HasEarthRibbon, int RibbonsCount)> Items)
-    ScanAndFilterVault(string? q, int? gen, string? ball, int? shiny, GameStrings zh)
-{
+    var snapshot = VaultBrowseIndex.Snapshot();
     var query = (q ?? string.Empty).Trim();
-    var vaultDir = MasterTemplateVault.StorageDirectory;
-    var files = Directory.Exists(vaultDir)
-        ? Directory.GetFiles(vaultDir, "*.*", SearchOption.TopDirectoryOnly)
-            .Where(f => !f.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
-                     && !f.EndsWith(".bak", StringComparison.OrdinalIgnoreCase)
-                     && !f.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase))
-            .OrderBy(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase)
-            .ToArray()
-        : Array.Empty<string>();
-
-    var list = new List<(string, string, byte[], PKM?, string, string, int, string, string, string, string, bool, bool, int)>();
-    foreach (var file in files)
+    var filtered = snapshot.Where(item =>
     {
-        var fileName = Path.GetFileName(file);
-        var rawBytes = File.ReadAllBytes(file);
-        PKM? pkm = null;
-        try { pkm = EntityFormat.GetFromBytes(rawBytes); } catch { }
-        if (pkm == null || pkm.Species == 0)
-        {
-            if (string.IsNullOrEmpty(query) || fileName.Contains(query, StringComparison.OrdinalIgnoreCase))
-            {
-                list.Add((fileName, file, rawBytes, null, fileName, fileName, 0, "Unknown", "未知球种", "Unknown", "未知起源", false, false, 0));
-            }
-            continue;
-        }
-
-        var speciesId = pkm.Species;
-        var speciesNameEn = speciesId < GameInfo.Strings.Species.Count
-            ? GameInfo.Strings.Species[speciesId]
-            : $"Species#{speciesId}";
-        var speciesNameZh = speciesId < zh.Species.Count && !string.IsNullOrWhiteSpace(zh.Species[speciesId])
-            ? zh.Species[speciesId]
-            : speciesNameEn;
-        var itemGen = InferDexGen(speciesId);
-        var ballEnum = (Ball)pkm.Ball;
-        var ballNameEn = ballEnum.ToString();
-        var ballNameZh = GetBallZh(ballEnum, zh);
-        var originGameEn = pkm.Version.ToString();
-        var originGameZh = GetOriginZh(pkm.Version);
-        var isShiny = pkm.IsShiny;
-        var ribbons = RibbonInfo.GetRibbonInfo(pkm);
-        var ribbonsCount = ribbons.Count(r => r.HasRibbon);
-        var hasEarthRibbon = ribbons.Any(r => r.HasRibbon && r.Name == "RibbonNational");
-
-        if (gen.HasValue && gen.Value > 0 && itemGen != gen.Value) continue;
-        if (!string.IsNullOrWhiteSpace(ball))
-        {
-            string bFilter = ball.Trim();
-            if (!ballNameEn.Contains(bFilter, StringComparison.OrdinalIgnoreCase) &&
-                !ballNameZh.Contains(bFilter, StringComparison.OrdinalIgnoreCase))
-                continue;
-        }
-        if (shiny.HasValue && ((shiny.Value == 1) != isShiny)) continue;
-        if (!string.IsNullOrWhiteSpace(query))
-        {
-            bool matched = speciesNameZh.Contains(query, StringComparison.OrdinalIgnoreCase)
-                || speciesNameEn.Contains(query, StringComparison.OrdinalIgnoreCase)
-                || speciesId.ToString().Equals(query, StringComparison.OrdinalIgnoreCase)
-                || fileName.Contains(query, StringComparison.OrdinalIgnoreCase)
-                || originGameZh.Contains(query, StringComparison.OrdinalIgnoreCase)
-                || originGameEn.Contains(query, StringComparison.OrdinalIgnoreCase)
-                || ballNameZh.Contains(query, StringComparison.OrdinalIgnoreCase)
-                || ballNameEn.Contains(query, StringComparison.OrdinalIgnoreCase);
-            if (!matched) continue;
-        }
-
-        list.Add((fileName, file, rawBytes, pkm, speciesNameZh, speciesNameEn, itemGen, ballNameEn, ballNameZh, originGameEn, originGameZh, isShiny, hasEarthRibbon, ribbonsCount));
-    }
-
-    return (files.Length, list);
+        if (item.ParseError) return string.IsNullOrEmpty(query) || item.FileName.Contains(query, StringComparison.OrdinalIgnoreCase);
+        if (gen.HasValue && gen.Value > 0 && item.Gen != gen.Value) return false;
+        if (!string.IsNullOrWhiteSpace(ball) && !item.BallEn.Contains(ball.Trim(), StringComparison.OrdinalIgnoreCase) && !item.BallZh.Contains(ball.Trim(), StringComparison.OrdinalIgnoreCase)) return false;
+        if (shiny.HasValue && ((shiny.Value == 1) != item.IsShiny)) return false;
+        return string.IsNullOrWhiteSpace(query) || item.SpeciesZh.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || item.SpeciesEn.Contains(query, StringComparison.OrdinalIgnoreCase) || item.Species.ToString() == query
+            || item.FileName.Contains(query, StringComparison.OrdinalIgnoreCase) || item.OriginZh.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || item.OriginEn.Contains(query, StringComparison.OrdinalIgnoreCase) || item.BallZh.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || item.BallEn.Contains(query, StringComparison.OrdinalIgnoreCase);
+    }).ToList();
+    return (snapshot.Length, filtered);
 }
+
+app.MapGet("/api/vault/index", () => Results.Ok(VaultBrowseIndex.Status()));
+app.MapPost("/api/vault/index/refresh", () => { VaultBrowseIndex.Refresh(); return Results.Ok(VaultBrowseIndex.Status()); });
 
 // 母版库图鉴分页浏览（全中文展示 + 支持中英文检索与过滤）
 app.MapGet("/api/vault", (string? q, int? gen, string? ball, int? shiny, int? limit, int? offset) =>
 {
     var safeLimit = Math.Clamp(limit ?? 50, 1, 500);
     var safeOffset = Math.Max(offset ?? 0, 0);
-    var zh = GetZhStrings();
-    var (totalVaultFiles, filtered) = ScanAndFilterVault(q, gen, ball, shiny, zh);
+    var (totalVaultFiles, filtered) = ScanAndFilterVault(q, gen, ball, shiny);
 
     var paged = filtered.Skip(safeOffset).Take(safeLimit).Select(item => new
     {
         fileName = item.FileName,
-        parseError = item.Pkm == null,
-        species = item.Pkm?.Species ?? 0,
+        parseError = item.ParseError,
+        species = item.Species,
+        form = item.Form,
+        gender = item.Gender,
         speciesName = item.SpeciesZh,
         speciesNameEn = item.SpeciesEn,
         gen = item.Gen,
-        originGen = item.Pkm != null ? (int)item.Pkm.Generation : 0,
+        originGen = (int)item.OriginGen,
         ball = item.BallEn,
         ballZh = item.BallZh,
         originGame = item.OriginEn,
         originGameZh = item.OriginZh,
+        language = item.Language,
         isShiny = item.IsShiny,
         hasEarthRibbon = item.HasEarthRibbon,
         ribbonsCount = item.RibbonsCount,
-        metLocation = item.Pkm?.MetLocation ?? 0,
-        sizeBytes = item.RawBytes.Length
+        metLocation = item.MetLocation,
+        sizeBytes = item.SizeBytes
     }).ToList();
 
     return Results.Ok(new
@@ -838,6 +753,7 @@ app.MapPost("/api/vault/regenerate", async (HttpRequest req) =>
 
         var result = CollectorEngine.GenerateBest(finalSetText, forceContainer, honorMode);
         var la = new LegalityAnalysis(result.Pokemon);
+        if (!la.Valid) throw new LegalityFailureException("重铸结果未通过合法性校验", la);
         string finalMode = string.Equals(honorMode, "ForceShiny", StringComparison.OrdinalIgnoreCase) ? "ForceShiny" : "HighestHonor";
         string saveVaultMode = CollectorEngine.GetVaultHonorMode(finalMode, result.Pokemon.IsShiny);
 
@@ -873,12 +789,14 @@ app.MapPost("/api/vault/regenerate", async (HttpRequest req) =>
             hasEarthRibbon = result.HasEarthRibbon,
             ribbonsCount = result.RibbonAndMarkCount,
             isValid = la.Valid,
+            summary = LegalityFeedback.Reasons(la),
             legality = la.Valid ? "100% 绿勾合法" : la.Report()
         });
     }
     catch (Exception ex)
     {
-        return Results.Ok(new { success = false, error = ex.Message });
+        return Results.Ok(new { success = false, error = ex.Message,
+            summary = ex is LegalityFailureException failure ? failure.Reasons : LegalityFeedback.Shorten(ex.Message) });
     }
 });
 
@@ -900,8 +818,7 @@ app.MapGet("/api/vault/file/{fileName}", (string fileName) =>
 // 一键打包下载母版库（支持沿用当前筛选条件或全量导出 .zip）
 app.MapGet("/api/vault/download-zip", async (string? q, int? gen, string? ball, int? shiny) =>
 {
-    var zh = GetZhStrings();
-    var (_, filtered) = ScanAndFilterVault(q, gen, ball, shiny, zh);
+    var (_, filtered) = ScanAndFilterVault(q, gen, ball, shiny);
 
     using var ms = new MemoryStream();
     int packed = 0;
@@ -909,12 +826,12 @@ app.MapGet("/api/vault/download-zip", async (string? q, int? gen, string? ball, 
     {
         foreach (var item in filtered)
         {
-            if (item.Pkm == null) continue;
+            if (item.ParseError || !File.Exists(item.FullPath)) continue;
             string shinyTag = item.IsShiny ? "_闪光" : "_非闪";
-            string entryName = $"{item.Pkm.Species:0000}_{item.SpeciesZh}_{item.OriginEn}_{item.BallZh}{shinyTag}_{item.FileName}";
+            string entryName = $"{item.Species:0000}_{item.SpeciesZh}_{item.OriginEn}_{item.BallZh}{shinyTag}_{item.FileName}";
             var entry = zip.CreateEntry(entryName);
             using var es = entry.Open();
-            await es.WriteAsync(item.RawBytes);
+            await es.WriteAsync(await File.ReadAllBytesAsync(item.FullPath));
             packed++;
         }
     }
@@ -923,7 +840,15 @@ app.MapGet("/api/vault/download-zip", async (string? q, int? gen, string? ball, 
     return Results.File(ms.ToArray(), "application/zip", zipName);
 });
 
-app.MapGet("/api/health", () => Results.Ok(new { status = "healthy", vaultCount = MasterTemplateVault.Count, time = DateTime.UtcNow }));
+app.MapGet("/api/health", () => Results.Ok(new { status = "healthy", version = typeof(CollectorEngine).Assembly.GetName().Version!.ToString(3), vaultCount = MasterTemplateVault.Count, time = DateTime.UtcNow }));
+
+app.MapPost("/api/vault/sample-audit", (SampleAuditRequest? req) =>
+{
+    int count = req?.Count ?? 24;
+    if (count < 6 || count > 60) return Results.BadRequest(new { error = "抽测数量应为6–60" });
+    try { return Results.Ok(new VaultSampler(app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot")).Sample(count, req?.Seed)); }
+    catch (Exception ex) { return Results.Problem("无法读取抽测来源：" + ex.Message); }
+});
 
 // ============ 剑盾局域网传输（switch-lan-play）控制接口 ============
 const string LanContainerName = "lan-play-client";
@@ -1118,7 +1043,7 @@ async Task<(bool Ok, JsonNode? Node, string Error)> SwshCallAsync(string method,
         string text = await resp.Content.ReadAsStringAsync();
         var node = string.IsNullOrWhiteSpace(text) ? null : JsonNode.Parse(text);
         if (!resp.IsSuccessStatusCode)
-            return (false, node, $"swsh-lan 返回 {(int)resp.StatusCode}");
+            return (false, node, node?["message"]?.GetValue<string>() ?? $"swsh-lan 返回 {(int)resp.StatusCode}");
         return (true, node, "");
     }
     catch (Exception ex)
@@ -1218,9 +1143,17 @@ app.MapPost("/api/swsh/queue", async (SwshQueueRequest req) =>
         .Distinct()
         .Take(24)
         .ToList();
-    var (ok, node, err) = await SwshCallAsync("POST", "/queue", new { files = names, index = req.Index ?? 0 });
-    if (!ok) return Results.Ok(new { success = false, available = false, message = err });
+    var (ok, node, err) = await SwshCallAsync("POST", "/queue", new { files = names, index = req.Index ?? 0, expectedRevision = req.ExpectedRevision });
+    if (!ok) return Results.Ok(new { success = false, available = node != null, message = err, data = node });
     return Results.Ok(new { success = true, available = true, data = node });
+});
+
+app.MapPost("/api/swsh/queue/manage", async (SwshQueueManageRequest req) =>
+{
+    if (req.Action is not ("up" or "down" or "top" or "clear-completed" or "select"))
+        return Results.BadRequest(new { error = "未知队列操作" });
+    var (ok, node, err) = await SwshCallAsync("POST", "/queue/manage", new { action = req.Action, index = req.Index, expectedRevision = req.ExpectedRevision });
+    return Results.Ok(new { success = ok, available = ok || node != null, data = node, message = err });
 });
 
 app.MapPost("/api/swsh/start", async (SwshStartRequest req) =>
@@ -1420,8 +1353,10 @@ if (string.IsNullOrWhiteSpace(listenUrls)) listenUrls = "http://0.0.0.0:8080";
 app.Run(listenUrls);
 
 record GenerateRequest(string Text, string? ForceContainer = null, string? HonorMode = null, string? TargetTrainerName = null, string? TargetLanguage = null, bool? DefaultShiny = null);
-record PrebuildRequest(ushort StartSpecies = 1, ushort EndSpecies = 1025, string? HonorMode = null);
+record PrebuildRequest(ushort StartSpecies = 1, ushort EndSpecies = 1025, string? HonorMode = null, bool DryRun = false);
+record SampleAuditRequest(int Count = 24, int? Seed = null);
+record SwshQueueManageRequest(string Action, int? Index = null, long? ExpectedRevision = null);
 record LanStartRequest(string? ServerAddr = null, string? NetIf = null);
-record SwshQueueRequest(List<string>? Files = null, int? Index = null);
+record SwshQueueRequest(List<string>? Files = null, int? Index = null, long? ExpectedRevision = null);
 record SwshStartRequest(string? OurIp = null, string? PlayerName = null, int? IdleSeconds = null);
 record SwshNextRequest(bool? Restart = null);

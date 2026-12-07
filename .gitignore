@@ -4,3 +4,5 @@ external/
 vendor/
 .git/
 *.user
+__pycache__/
+*.pyc
