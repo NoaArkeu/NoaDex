@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ApplicationId>io.noa.noadex</ApplicationId>
+    <ApplicationTitle>NoaDex</ApplicationTitle>
+    <RootNamespace>NoaDex.Mobile</RootNamespace>
+    <ApplicationVersion>11201</ApplicationVersion>
+    <ApplicationDisplayVersion>1.1.2-alpha1</ApplicationDisplayVersion>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
+    <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+    <AndroidPackageFormats>apk</AndroidPackageFormats>
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+    <PublishTrimmed>false</PublishTrimmed><RunAOTCompilation>false</RunAOTCompilation>
+    <AndroidEnableMarshalMethods>false</AndroidEnableMarshalMethods>
+    <Version>1.1.2</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Engine/*.cs" Link="Engine/%(Filename)%(Extension)" />
+    <Reference Include="PKHeX.Core"><HintPath>../Generated/PKHeX.Core.dll</HintPath></Reference>
+    <Reference Include="PKHeX.Core.AutoMod"><HintPath>../Generated/PKHeX.Core.AutoMod.dll</HintPath></Reference>
+    <AndroidAsset Include="../Generated/site.zip" Link="site.zip" />
+    <AndroidAsset Include="../Generated/master-vault.zip" Link="master-vault.zip" />
+    <AndroidLibrary Include="../PythonHost/host/build/outputs/aar/host-debug.aar" Bind="false" />
+  </ItemGroup>
+</Project>

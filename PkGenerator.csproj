@@ -6,7 +6,7 @@
     <Version>1.1.1</Version>
     <Product>NoaDex</Product>
     <Title>NoaDex — 诺亚图鉴</Title>
-    <DefaultItemExcludes>$(DefaultItemExcludes);external/**;**/bin/**;**/obj/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);external/**;android/**;**/bin/**;**/obj/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>

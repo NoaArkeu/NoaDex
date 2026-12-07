@@ -8,3 +8,7 @@ __pycache__/
 *.pyc
 !swsh-lan/bin/
 !swsh-lan/bin/*.py
+android/Generated/
+android/PythonHost/.gradle/
+android/PythonHost/**/build/
+android/PythonHost/local.properties
