@@ -9,31 +9,65 @@ from PIL import Image, ImageDraw
 
 root = Path(__file__).resolve().parents[1]
 source = Image.open(root/'scripts/assets/garden-companion-source.png').convert('RGB')
-rgb = np.asarray(source).astype(float)
-r, g, b = rgb[:,:,0], rgb[:,:,1], rgb[:,:,2]
-paper = (r > 198) & (g > 190) & (r-b > 15) & (r-g < 32) & (g > r-10)
 
-# Limit the original crop so neighbouring text and background flourishes cannot survive.
-allowed = Image.new('L', source.size)
-ImageDraw.Draw(allowed).polygon([(37,20),(58,4),(119,4),(139,18),(130,61),(139,77),
-    (153,64),(181,72),(186,96),(186,176),(170,185),(107,190),(26,190),
-    (0,177),(0,120),(11,105),(0,94),(0,79),(32,71),(44,65),(44,44)],fill=255)
-background = (paper | (np.asarray(allowed)==0)).astype('uint8')
-count, labels, stats, _ = cv2.connectedComponentsWithStats(background,8)
-edge_labels = np.unique(np.concatenate([labels[0,:],labels[-1,:],labels[:,0],labels[:,-1]]))
-exterior = np.isin(labels,edge_labels[edge_labels!=0])
-foreground = (~exterior & (np.asarray(allowed)>0)).astype('uint8')
-# The lantern handle encloses a separate piece of the original paper background.
-interior = Image.new('L',source.size)
-ImageDraw.Draw(interior).polygon([(149,88),(153,85),(157,85),(162,89),(162,92),(149,92)],fill=255)
-foreground[np.asarray(interior)>0] = 0
-count, labels, stats, _ = cv2.connectedComponentsWithStats(foreground,8)
-foreground = (labels == 1 + np.argmax(stats[1:,cv2.CC_STAT_AREA])).astype('uint8')
+# The low-resolution reference has paper-coloured pixels attached to the outlines.
+# A colour threshold cannot distinguish these from cream highlights. Trace the middle
+# silhouettes explicitly, retaining the original paint inside the subject and props.
+contours = [
+    # Head, torso, both arms and gown.
+    [(93,11),(104,12),(113,16),(119,13),(121,11),(121,20),(126,24),
+     (122,29),(123,33),(126,35),(124,38),(126,41),(127,48),(125,56),
+     (121,62),(116,66),(108,69),(103,69),(104,75),(108,84),(112,92),
+     (118,100),(125,107),(129,112),(129,115),(126,115),(124,113),
+     (124,116),(121,114),(119,114),(114,111),(109,106),(105,102),
+     (108,112),(112,123),(119,131),(127,136),(136,140),(145,143),
+     (150,145),(149,147),(144,149),(140,149),(145,152),(151,156),
+     (150,158),(142,158),(137,160),(127,162),(120,165),(113,164),
+     (106,163),(100,164),(96,164),(93,161),(87,154),(86,157),
+     (84,162),(81,164),(80,159),(78,151),(78,149),(75,153),
+     (73,160),(68,159),(62,156),(58,151),(57,146),(59,137),
+     (62,127),(67,115),(72,103),(76,94),(71,101),(67,107),
+     (62,112),(58,115),(55,115),(55,112),(54,114),(54,112),
+     (56,107),(61,101),(66,94),(71,87),(75,80),(76,75),
+     (76,72),(82,71),(82,68),(87,65),(81,67),(76,68),
+     (72,67),(68,65),(68,63),(73,60),(73,58),(69,54),
+     (66,48),(64,40),(64,34),(66,28),(70,23),(77,18),(85,14)],
+    # Wooden direction board and its support.
+    [(20,82),(25,81),(27,82),(27,87),(40,85),(45,86),(53,93),
+     (54,96),(51,100),(47,105),(42,108),(33,110),(34,120),
+     (36,139),(33,144),(29,141),(27,112),(13,114),(9,115),
+     (8,112),(7,104),(6,96),(7,93),(12,92),(20,90)],
+    # Lantern handle, roof, glass and base.
+    [(147,97),(147,88),(149,85),(154,82),(158,82),(163,85),
+     (166,88),(166,97),(169,99),(170,101),(169,104),(165,106),
+     (165,118),(167,122),(168,126),(167,130),(163,132),(157,133),
+     (149,132),(145,130),(144,127),(145,123),(148,119),(147,106),
+     (142,105),(141,102),(143,100)],
+]
+scale = 4
+traced = Image.new('L',(source.width*scale,source.height*scale))
+draw = ImageDraw.Draw(traced)
+for polygon in contours: draw.polygon([(round(x*scale),round(y*scale)) for x,y in polygon],fill=255)
+# Trace a low, continuous lawn silhouette. Exclude the clipped shrub and the remaining
+# paper between the board post and arms rather than preserving the screenshot rectangle.
+grass = [(0,141),(12,138),(22,136),(32,134),(38,131),(41,127),
+         (44,131),(48,130),(50,134),(56,133),(62,136),(78,138),
+         (98,136),(111,128),(121,124),(132,124),(142,126),
+         (150,128),(158,129),(168,132),(176,137),(182,143),
+         (186,151),(186,176),(170,185),(107,190),(26,190),(0,177)]
+draw.polygon([(round(x*scale),round(y*scale)) for x,y in grass],fill=255)
+traced = np.asarray(traced)
+# The narrow gaps behind the forearms and inside the handle must stay transparent.
+holes = Image.new('L',(source.width*scale,source.height*scale))
+draw = ImageDraw.Draw(holes)
+for polygon in [
+    [(149,89),(153,86),(157,86),(162,89),(162,93),(149,93)],
+]: draw.polygon([(round(x*scale),round(y*scale)) for x,y in polygon],fill=255)
+traced=np.where(np.asarray(holes)>0,0,traced).astype('uint8')
 
 # Work above the output resolution: contract the paper fringe, then anti-alias the edge.
-high = cv2.resize(foreground*255,(source.width*4,source.height*4),interpolation=cv2.INTER_NEAREST)
-high = cv2.erode(high,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5)))
-high = cv2.GaussianBlur(high,(0,0),1.5)
+high = cv2.erode(traced,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(3,3)))
+high = cv2.GaussianBlur(high,(0,0),1.35)
 alpha = np.asarray(Image.fromarray(high).resize((372,380),Image.Resampling.LANCZOS)).copy()
 y,x = np.mgrid[:380,:372]
 fade = np.minimum(np.clip(x/26,0,1)*np.clip((371-x)/26,0,1),np.clip((379-y)/30,0,1))
@@ -42,14 +76,16 @@ alpha = (alpha*fade).astype('uint8')
 output_rgb = np.asarray(source.resize((372,380),Image.Resampling.LANCZOS)).copy()
 # Extend interior colours into translucent edge pixels instead of carrying cream paper
 # into the new alpha boundary. Leave the opaque drawing and its fine outlines intact.
-solid = cv2.erode((alpha>245).astype('uint8'),np.ones((3,3),dtype='uint8'))
+solid = cv2.erode((alpha>245).astype('uint8'),np.ones((7,7),dtype='uint8'))
 distance, nearest = cv2.distanceTransformWithLabels(1-solid,cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL)
 palette = np.zeros((nearest.max()+1,3),dtype='uint8')
 palette[nearest[solid>0]] = output_rgb[solid>0]
-edge = (alpha>0) & (alpha<245) & (distance<4)
+rr,gg,bb=output_rgb[:,:,0].astype(float),output_rgb[:,:,1].astype(float),output_rgb[:,:,2].astype(float)
+paper_fringe=(rr>195)&(gg>185)&(rr-bb>14)&(rr-gg<35)
+edge = (alpha>0) & ((alpha<245)|paper_fringe) & (distance<7)
 output_rgb[edge] = palette[nearest[edge]]
 output = Image.fromarray(output_rgb).convert('RGBA')
 output.putalpha(Image.fromarray(alpha))
 # Lossless alpha avoids WebP compression adding new light fringe pixels.
-output.save(root/'wwwroot/assets/island/garden-companion-clean.webp',lossless=True,method=6)
-print('Saved clean companion artwork (372 x 380, lossless RGBA).')
+output.save(root/'wwwroot/assets/island/garden-companion-contour.webp',lossless=True,method=6)
+print('Saved traced companion artwork (372 x 380, lossless RGBA).')

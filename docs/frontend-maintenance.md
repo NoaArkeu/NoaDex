@@ -15,15 +15,15 @@
 | `wwwroot/island-icons.js`、`island-icons.css` | 原创图标、动态提示及原生下拉框装饰 |
 | `wwwroot/assets/icons/` | 独立 SVG 与共用 sprite |
 | `scripts/build_island_icons.py` | 图标原始矢量路径与生成程序 |
-| `wwwroot/assets/island/garden-companion-clean.webp` | 本轮修复后的透明插画 |
+| `wwwroot/assets/island/garden-companion-contour.webp` | 按轮廓重做透明遮罩后的当前插画 |
 | `scripts/refine_garden_companion.py` | 清理纸底、孤立碎点、透明边缘与草地渐隐 |
 | `scripts/assets/garden-companion-source.png` | 原参考插画裁片，保留用于重建 |
 
 ## 插画与图标的修改
 
-插画重建需要 Pillow、NumPy 和 opencv-python；运行 `python scripts/refine_garden_companion.py`。算法先识别外部纸色，再保留连通的插画主体，单独移除灯笼提手内的纸底；在高分辨率下收缩并平滑透明轮廓，将内部颜色延伸至半透明边缘，最后柔化草地两侧和底部。文件采用无损 WebP。不要再次使用硬阈值逐像素删除所有浅色，否则会破坏头发高光、脸和裙子。
+插画重建需要 Pillow、NumPy 和 opencv-python；运行 `python scripts/refine_garden_companion.py`。当前算法显式描出沙奈朵、路牌、灯笼和连续草地的外轮廓，再挖空灯笼提手。在高分辨率下收缩并平滑透明轮廓，将内部颜色延伸至边缘，最后柔化草地两侧和底部，保存为无损 WebP。此前的纸色阈值与连通区域法仍留下附着在轮廓上的浅色残片，用户再次指出后已用描边遮罩替换；不要恢复旧阈值方案，也不要逐像素删除所有浅色，以免破坏头发高光、脸和裙子。
 
-当前引用新文件名 `garden-companion-clean.webp`，避免旧图片缓存；首页脚本版本为 `island-night-2`，图标样式版本为 `woodland-2`。若再次更改同名资源，更新对应入口查询版本。夜晚亮度由 `island-icons.css` 的 `.island-companion` 规则控制。
+当前引用新文件名 `garden-companion-contour.webp`，避免旧图片缓存；首页脚本版本为 `island-night-3`，图标样式版本为 `woodland-2`。旧 `garden-companion-clean.webp` 仅保留供回溯。若再次更改同名资源，更新对应入口查询版本。夜晚亮度由 `island-icons.css` 的 `.island-companion` 规则控制。检查时应额外将路牌、双臂和灯笼放大，不能仅看缩略首屏。
 
 图标重建运行 `python scripts/build_island_icons.py`。新增图标使用共用配色、24 像素坐标、圆角深棕轮廓。业务脚本中的旧 emoji 只作为显示适配标记，不使用 emoji 字体渲染。Showdown、输入框内容、原始参数值和后端规则不得因图标修改而改变。
 
