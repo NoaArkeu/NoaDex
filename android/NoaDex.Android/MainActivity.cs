@@ -31,11 +31,6 @@ public class MainActivity:Activity
         layout.SetOnApplyWindowInsetsListener(new SystemInsets());
         status=new TextView(this){Text="NoaDex 正在准备手机本地引擎和数据库…"};status.SetPadding(14,14,14,14);layout.AddView(status);
         status.TextSize=12;status.SetTextColor(Android.Graphics.Color.Rgb(40,83,73));
-        var navigation=new LinearLayout(this){Orientation=Orientation.Horizontal};
-        var back=new Button(this){Text="返回"};back.Click+=(_,_)=>NavigateBack();
-        var home=new Button(this){Text="首页"};home.Click+=(_,_)=>browser?.EvaluateJavascript("sessionStorage.removeItem('noadex-mobile-tab');location.href='/'",null);
-        navigation.AddView(back,new LinearLayout.LayoutParams(0,-2,1));
-        navigation.AddView(home,new LinearLayout.LayoutParams(0,-2,1));layout.AddView(navigation);
         browser=new WebView(this);layout.AddView(browser,new LinearLayout.LayoutParams(-1,0,1));SetContentView(layout);
         if(OperatingSystem.IsAndroidVersionAtLeast(33)){
             backCallback=new BackCallback(this);OnBackInvokedDispatcher.RegisterOnBackInvokedCallback(0,backCallback);
@@ -61,7 +56,7 @@ public class MainActivity:Activity
             browser.AddJavascriptInterface(new SaveBridge(this),"NoaDexAndroid");
             browser.SetDownloadListener(new Downloads(this));
             browser.LoadUrl($"http://127.0.0.1:{server.Port}/");
-            status.Text="手机本地运行 · Android 实验版 · 实体Switch交换待验证";
+            status.Visibility=ViewStates.Gone;
             if(OperatingSystem.IsAndroidVersionAtLeast(33)&&CheckSelfPermission(Android.Manifest.Permission.PostNotifications)!=Permission.Granted)
                 RequestPermissions([Android.Manifest.Permission.PostNotifications],42);
         }

@@ -44,7 +44,7 @@ internal sealed class MobileApi
         {
             switch(path)
             {
-                case "/api/health":return Reply.Json(new {status="healthy",version="1.2.1-alpha3",platform="Android",vaultCount=MasterTemplateVault.Count,offline=true,trackerPolicy=HomeTrackerPolicy.Revision});
+                case "/api/health":return Reply.Json(new {status="healthy",version="1.2.1-alpha4",platform="Android",vaultCount=MasterTemplateVault.Count,offline=true,trackerPolicy=HomeTrackerPolicy.Revision});
                 case "/api/visual/options":
                     if(method!="POST")return Reply.Json(new{error="请使用 POST 请求"},405);
                     var options=await VisualEditorOptions.GetAsync(new VisualOptionsRequest(Str(body,"header")??"",Str(body,"forceContainer"),Str(body,"honorMode"),Num(body,"level",100),body.TryGetProperty("shiny",out var optionsShiny)&&optionsShiny.ValueKind==JsonValueKind.True,Str(body,"ball")));

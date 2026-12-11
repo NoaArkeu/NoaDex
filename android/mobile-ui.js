@@ -17,9 +17,21 @@
     };
     // The library's existing return link must traverse history rather than add
     // another homepage entry which would send the next Back into the library.
-    if(typeof switchTab!=='function')document.querySelectorAll('a[href="./index.html"]').forEach(a=>a.onclick=e=>{
-      e.preventDefault();if(document.referrer&&new URL(document.referrer).origin===location.origin)history.back();else location.replace('/');
-    });
+    if(typeof switchTab!=='function'){
+      const back=e=>{e.preventDefault();if(document.referrer&&new URL(document.referrer).origin===location.origin)history.back();else location.replace('/');};
+      document.querySelectorAll('a[href="./index.html"]').forEach(a=>a.onclick=back);
+      // A child screen uses an Up arrow in its existing header. Root tabs use
+      // Android Back only; there is no extra native toolbar or floating control.
+      if(document.body.classList.contains('library-page')){
+        const brand=document.querySelector('.studio-brand'),mark=brand?.querySelector('.studio-mark');
+        if(brand&&mark){
+          brand.id='mobileLibraryBack';brand.setAttribute('aria-label','返回上一页');brand.title='返回上一页';
+          const icon=window.NoaDexIcons.create('arrow-left');icon.classList.add('mobile-back-icon');mark.replaceWith(icon);
+          document.querySelector('.studio-tools>a[href="./index.html"]')?.remove();
+          const style=document.createElement('style');style.textContent='.library-page .studio-brand .mobile-back-icon{box-sizing:border-box;width:44px;height:44px;min-width:44px;padding:9px;border-radius:50%;background:#fff5d929;filter:none}.library-page .studio-brand:active .mobile-back-icon{background:#fff5d966}.library-page .studio-brand:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:8px}';document.head.append(style);
+        }
+      }
+    }
     // Keep slow status reads from accumulating when a user reopens the LAN tab
     // or a polling interval fires before the previous request has completed.
     for(const name of ['swshRefresh','swshRefreshReceived','swshInit']){
@@ -33,7 +45,6 @@
       return toggle.apply(this,arguments);
     };
     document.addEventListener('visibilitychange',()=>{if(lanVisible())window.swshInit?.();else window.swshToggleAuto?.()});
-    const note=document.createElement('div');note.className='preview-note';note.style.padding='12px';note.textContent='NoaDex Android 实验版：生成与数据库在手机本机运行。先用同一Wi-Fi验证交换，热点模式需实机确认。';document.querySelector('.container')?.prepend(note);
     const auditDesktop=document.querySelector('button[onclick="runAudit()"]');if(auditDesktop){auditDesktop.disabled=true;auditDesktop.textContent='桌面版45项回归（手机请使用随机抽测）'}
     for(const id of ['lanStartBtn','lanStopBtn']){const control=document.getElementById(id);if(control){control.disabled=true;control.title='Android实验版使用上方局域网直连；不提供Docker公网中继'}}
     const ipInput=document.getElementById('swshOurIp');if(ipInput?.parentElement?.parentElement?.firstChild?.nodeType===3)ipInput.parentElement.parentElement.firstChild.textContent='手机Wi-Fi或热点IP（留空自动探测）';const player=document.getElementById('swshPlayerName');if(player)player.value='NoaDex';
