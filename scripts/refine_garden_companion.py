@@ -72,7 +72,14 @@ for polygon in [
      (114,114),(109,107.5),(104,101),(100.5,96),(98.5,92.5),
      (96,89),(98.7,85.5)],
 ]: draw.polygon([(round(x*scale),round(y*scale)) for x,y in polygon],fill=255)
-traced=np.where(np.asarray(holes)>0,0,traced).astype('uint8')
+# Widen only the arm cutouts by half a source pixel to remove the
+# remaining paper halo. Keep the lantern handle and lawn silhouette unchanged.
+hole_mask = np.asarray(holes).copy()
+expanded = cv2.dilate(hole_mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5)))
+arm_region = np.zeros_like(hole_mask, dtype=bool)
+arm_region[78*scale:115*scale, 55*scale:133*scale] = True
+hole_mask[arm_region] = expanded[arm_region]
+traced=np.where(hole_mask>0,0,traced).astype('uint8')
 
 # Work above the output resolution: contract the paper fringe, then anti-alias the edge.
 high = cv2.erode(traced,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(3,3)))
@@ -96,5 +103,5 @@ output_rgb[edge] = palette[nearest[edge]]
 output = Image.fromarray(output_rgb).convert('RGBA')
 output.putalpha(Image.fromarray(alpha))
 # Lossless alpha avoids WebP compression adding new light fringe pixels.
-output.save(root/'wwwroot/assets/island/garden-companion-underarms.webp',lossless=True,method=6)
+output.save(root/'wwwroot/assets/island/garden-companion-matted.webp',lossless=True,method=6)
 print('Saved traced companion artwork (372 x 380, lossless RGBA).')
