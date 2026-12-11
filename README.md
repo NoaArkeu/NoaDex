@@ -6,7 +6,7 @@
 
 推荐道具、招式合法/不合法分组、中文选择及合法性检测已同步到网页版、Windows离线版和Android实验版。性格允许合法薄荷达到目标修正；完整报告保留原始性格与配置差异。招式分组按参考来源，配招组合仍需完整检测。维护见 [中文编辑说明](docs/chinese-controls.md)。
 
-[Windows离线完整包](https://github.com/NoaArkeu/NoaDex/releases/download/noadex-v1.2.1/NoaDex-1.2.1-Windows-x64.zip) · [Android实验版APK](https://github.com/NoaArkeu/NoaDex/releases/download/noadex-v1.2.1/NoaDex-1.2.1-alpha2-Android.apk) · [完整对应源码](https://github.com/NoaArkeu/NoaDex/releases/download/noadex-v1.2.1/NoaDex-1.2.1-Sources.zip)
+[Windows离线完整包](https://github.com/NoaArkeu/NoaDex/releases/download/noadex-v1.2.1/NoaDex-1.2.1-Windows-x64.zip) · [Android实验版APK](https://github.com/NoaArkeu/NoaDex/releases/download/noadex-v1.2.1/NoaDex-1.2.1-alpha3-Android.apk) · [完整对应源码](https://github.com/NoaArkeu/NoaDex/releases/download/noadex-v1.2.1/NoaDex-1.2.1-Sources.zip)
 
 Windows包完整解压后双击 `START.cmd`，自带运行环境和2494条干净母版，不依赖作者树莓派。Android安装APK后在手机本地运行。旧版本不会自动更新：Windows升级前停止程序并备份保留个人 `data/exports/logs`；Android同签名覆盖安装保留应用数据。详细说明见 [Windows部署](docs/windows-package.md)、[Android说明](docs/android-alpha.md)。
 
@@ -14,7 +14,7 @@ Windows包完整解压后双击 `START.cmd`，自带运行环境和2494条干净
 
 NoaDex 的收藏策略、数据库、网页与部署流程由本项目组织；底层宝可梦数据与合法性分析依赖 **PKHeX.Core / AutoMod**，交换功能使用随仓库保留的 **pokeldn / LDN** 组件。依赖源码、致谢和许可证继续保留。
 
-Android 本地实验版：见 [安装、构建与验证边界](docs/android-alpha.md)。手机运行生成引擎与数据库，不依赖树莓派；实体手机热点及 Switch 完整交换仍需实测。Windows当前版本为1.2.1，Android为1.2.1-alpha2。[Android 对应源码](https://github.com/NoaArkeu/NoaDex/releases/download/noadex-v1.2.1/NoaDex-1.2.1-alpha2-Android-Sources.zip)。
+Android 本地实验版：见 [安装、构建与验证边界](docs/android-alpha.md)。手机运行生成引擎与数据库，不依赖树莓派；实体手机热点及 Switch 完整交换仍需实测。Windows当前版本为1.2.1，Android为1.2.1-alpha3。[Android 对应源码](https://github.com/NoaArkeu/NoaDex/releases/download/noadex-v1.2.1/NoaDex-1.2.1-alpha3-Android-Sources.zip)。
 
 新版首页保留原生 HTML/CSS/JavaScript，无 Node/Vite 构建链；支持整队输入预览、按形态浏览专题库、元数据索引查询、形态清单预构建与导出防覆盖。剑盾面板提供队列上移/下移/置顶重发/清理已完成，停止交换后操作；只移出队列，不删除文件。
 

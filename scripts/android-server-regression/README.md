@@ -14,3 +14,12 @@ old behavior; default mode requires a responsive UI and independent health read.
 
 This is a synchronization-context regression, not an Android device or actual
 Switch exchange test. It does not start trades or alter queues.
+
+`--selftest` additionally calls the real fixed-sample diagnostics endpoint, checks
+that all samples pass and every file under the isolated root retains its name and
+SHA256, then verifies a busy engine immediately returns 409. Provide the complete
+packaged site (including both library manifests/files) for this mode.
+
+`verify-ui.cjs` loads `android/mobile-ui.js` and the actual site with isolated API
+responses. It covers navigation, diagnostics pass/failure/busy rendering and the
+previous polling regression. It does not emulate Android system gestures.

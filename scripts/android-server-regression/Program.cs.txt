@@ -38,6 +38,27 @@ if (expectBlocked)
 else if (!responsiveDuringStatus || PythonLan.RequestThread == ui.ThreadId || concurrentHealthMs >= 300)
     throw new Exception("Request work blocked UI or concurrent reads");
 
+if(args.Contains("--selftest"))
+{
+    static Dictionary<string,string> Snapshot(string directory) => Directory.GetFiles(directory,"*",SearchOption.AllDirectories)
+        .ToDictionary(f=>Path.GetRelativePath(directory,f),f=>Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(f))));
+    var before=Snapshot(root);
+    using var first=await http.PostAsync("/api/mobile/selftest",new StringContent("{}"));first.EnsureSuccessStatusCode();
+    var response=await first.Content.ReadAsStringAsync();
+    using var doc=JsonDocument.Parse(response);
+    if(!doc.RootElement.GetProperty("allPassed").GetBoolean())throw new Exception("Selftest failed: "+response);
+    var after=Snapshot(root);
+    if(before.Count!=after.Count||before.Any(x=>!after.TryGetValue(x.Key,out var hash)||hash!=x.Value))throw new Exception("Selftest modified local files");
+    // Hold the same engine gate to verify diagnostics fail promptly instead of queuing.
+    var gate=(SemaphoreSlim)typeof(MobileApi).GetField("generate",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.GetValue(api)!;
+    await gate.WaitAsync();try{
+        using var busy=await http.PostAsync("/api/mobile/selftest",new StringContent("{}"));
+        if((int)busy.StatusCode!=409)throw new Exception("Busy diagnostics was not rejected");
+    }finally{gate.Release();}
+    File.WriteAllText(Path.Combine(Path.GetDirectoryName(root)!,"selftest-result.json"),response);
+    Console.WriteLine("Selftest: all fixed samples and library audit passed; all root files unchanged; busy request returned 409.");
+}
+
 sealed class UiContext : SynchronizationContext, IDisposable
 {
     private readonly BlockingCollection<(SendOrPostCallback Callback, object? State)> queue = new();

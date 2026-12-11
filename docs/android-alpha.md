@@ -1,6 +1,6 @@
 # NoaDex Android 实验版
 
-当前发布更新为 **1.2.1-alpha2**（versionCode12102），包含 Noa 头像启动图标，以及第三、第四栏的后台请求调度和轮询合并。详见[卡顿复现、修复与图标说明](android-responsiveness.md)。[下载新版APK](https://github.com/NoaArkeu/NoaDex/releases/download/noadex-v1.2.1/NoaDex-1.2.1-alpha2-Android.apk)；旧版说明与实测记录保留如下，不作为新版设备运行证明。干净种子2494条，九代策略gen9-zero-v1。
+当前发布更新为 **1.2.1-alpha3**（versionCode12103），新增常驻返回／首页、Android 系统返回手势接入与中文排障结果，保留 Noa 图标和第三、第四栏卡顿修复。详见[返回导航与排障说明](android-navigation.md)及[卡顿修复](android-responsiveness.md)。[下载新版APK](https://github.com/NoaArkeu/NoaDex/releases/download/noadex-v1.2.1/NoaDex-1.2.1-alpha3-Android.apk)；旧版说明与实测记录保留如下，不作为新版设备运行证明。干净种子2494条，九代策略gen9-zero-v1。
 
 最新本地构建为 **1.1.3-alpha1**（versionCode 11301），包含共用引擎零追踪码约束、2494条干净种子、专题库清理与旧库备份隔离。新版APK内1083个九代文件逐份检查，非零追踪码0、合法性错误0。构建成功；本轮模拟器未能连接ADB，覆盖安装迁移的Android运行时复验未完成。以下1.1.2-alpha1下载和运行时报告为旧版本记录，不作为新包运行证明。
 

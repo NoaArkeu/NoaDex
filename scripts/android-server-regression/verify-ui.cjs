@@ -2,11 +2,10 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'C:/Users/19508/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../..'),out=process.argv[2]||path.join(root,'work/android-responsiveness/ui-results.json');
-const activity=fs.readFileSync(path.join(root,'android/NoaDex.Android/MainActivity.cs'),'utf8');
-const bridge=activity.match(/private const string BridgeScript\s*=\s*"""([\s\S]*?)""";/)[1];
+const bridge=fs.readFileSync(path.join(root,'android/mobile-ui.js'),'utf8');
 (async()=>{
  const browser=await chromium.launch({channel:'msedge',headless:true});
- const errors=[],writes=[],active={},max={},counts={};
+ const errors=[],writes=[],active={},max={},counts={};let selftestMode='pass';
  try{
   const page=await browser.newPage({viewport:{width:390,height:844}});page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(bridge);
@@ -14,10 +13,15 @@ const bridge=activity.match(/private const string BridgeScript\s*=\s*"""([\s\S]*
    const req=route.request(),url=new URL(req.url()),p=url.pathname;
    if(url.origin!=='http://noadex.test')throw new Error('Unexpected external request '+req.url());
    if(p.startsWith('/api/')){
-    if(req.method()!=='GET'&&p!=='/api/visual/options')writes.push(p);
+    if(req.method()!=='GET'&&!['/api/visual/options','/api/mobile/selftest'].includes(p))writes.push(p);
     counts[p]=(counts[p]||0)+1;active[p]=(active[p]||0)+1;max[p]=Math.max(max[p]||0,active[p]);
     try{
      let data={};
+     if(p==='/api/mobile/selftest'){
+      assert.equal(req.method(),'POST');await new Promise(r=>setTimeout(r,250));
+      if(selftestMode==='error')return route.fulfill({status:409,contentType:'application/json',body:JSON.stringify({error:'本地引擎正忙，请稍后重试。'})});
+      data={allPassed:selftestMode==='pass',reports:[{name:'Indeedee-F (F)',passed:true,container:'PK8'},{name:'Ninetales-Alola',passed:selftestMode==='pass',summary:['闪光状态不符合预期']},{name:'Gholdengo',passed:true,container:'PK9'}],audit:{passed:24,total:24,failed:0,items:[]}};
+     }
      if(p==='/api/templates')data={vaultCount:2494,prebuild:{running:false,status:'Idle'}};
      if(p==='/api/visual/options')data={available:false,legalMoves:[],recommendedItems:[],message:'Isolated test'};
      if(p==='/api/vault'){
@@ -57,8 +61,28 @@ const bridge=activity.match(/private const string BridgeScript\s*=\s*"""([\s\S]*
   assert.equal(await page.evaluate(()=>!!swshState.timer),true,'Visible LAN did not restart polling');
   await page.locator('#tabVault').click();await page.waitForTimeout(100);
   assert.equal(await page.evaluate(()=>swshState.timer),null);
+  assert.equal(await page.evaluate(()=>noadexBack()),true);
+  await page.waitForFunction(()=>document.body.dataset.mode==='lan');
+  assert.equal(await page.locator('#mobileTroubleshooting').evaluate(d=>d.open),false);
+  await page.locator('#mobileTroubleshooting summary').click();
+  const run=page.locator('#mobileSelftest'),result=page.locator('#mobileSelftestResult');
+  for(const state of ['pass','fail','error']){
+   selftestMode=state;await run.click();assert.equal(await run.isDisabled(),true);await page.waitForFunction(()=>!document.querySelector('#mobileSelftest').disabled);
+   assert.match(await result.innerText(),state==='pass'?/检查通过/:state==='fail'?/闪光状态不符合预期/:/本地引擎正忙/);
+   assert.doesNotMatch(await result.innerText(),/allPassed|"reports"|\{\s*"/);
+  }
+  await page.screenshot({path:path.join(path.dirname(out),'diagnostics-390.png'),fullPage:true});
+  await page.locator('#tabVault').click();await page.goto('http://noadex.test/library.html#forms');
+  assert.equal(await page.evaluate(()=>noadexBack()),false);
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await page.goBack();await page.waitForFunction(()=>document.body.dataset.mode==='vault');
+  assert.equal(await page.evaluate(()=>noadexBack()),true);
+  await page.waitForFunction(()=>document.body.dataset.mode==='visual');
+  await page.evaluate(()=>{const d=document.createElement('dialog');d.id='backTest';document.body.append(d);d.showModal();});
+  assert.equal(await page.evaluate(()=>noadexBack()),true);assert.equal(await page.locator('#backTest').evaluate(d=>d.open),false);
+  assert.equal(await page.evaluate(()=>noadexBack()),false);
   assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
-  fs.writeFileSync(out,JSON.stringify({errors,writes,maxConcurrent:max,requestCounts:counts,checks:['vault pagination','15 repeated LAN reads coalesced','tab navigation during slow status','late initialization leaves polling stopped outside LAN','visible LAN polling resumes','390px no overflow']},null,2));
+  fs.writeFileSync(out,JSON.stringify({errors,writes,maxConcurrent:max,requestCounts:counts,checks:['vault pagination','15 repeated LAN reads coalesced','tab navigation during slow status','hidden LAN polling stops','visible LAN polling resumes','390px no overflow','back traverses tabs','library returns to originating tab','dialog back closes first','optional diagnostics collapsed by default','selftest Chinese pass/failure/busy results without JSON','selftest pending button disabled']},null,2));
   console.log('Android bridge and tab responsiveness UI checks passed.');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

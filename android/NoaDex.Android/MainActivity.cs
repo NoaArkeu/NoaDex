@@ -21,6 +21,7 @@ public class MainActivity:Activity
     private string? pendingSave;
     private static LocalServer? server;
     private static string? root;
+    private BackCallback? backCallback;
 
     protected override async void OnCreate(Bundle? savedInstanceState)
     {
@@ -30,7 +31,15 @@ public class MainActivity:Activity
         layout.SetOnApplyWindowInsetsListener(new SystemInsets());
         status=new TextView(this){Text="NoaDex 正在准备手机本地引擎和数据库…"};status.SetPadding(14,14,14,14);layout.AddView(status);
         status.TextSize=12;status.SetTextColor(Android.Graphics.Color.Rgb(40,83,73));
+        var navigation=new LinearLayout(this){Orientation=Orientation.Horizontal};
+        var back=new Button(this){Text="返回"};back.Click+=(_,_)=>NavigateBack();
+        var home=new Button(this){Text="首页"};home.Click+=(_,_)=>browser?.EvaluateJavascript("sessionStorage.removeItem('noadex-mobile-tab');location.href='/'",null);
+        navigation.AddView(back,new LinearLayout.LayoutParams(0,-2,1));
+        navigation.AddView(home,new LinearLayout.LayoutParams(0,-2,1));layout.AddView(navigation);
         browser=new WebView(this);layout.AddView(browser,new LinearLayout.LayoutParams(-1,0,1));SetContentView(layout);
+        if(OperatingSystem.IsAndroidVersionAtLeast(33)){
+            backCallback=new BackCallback(this);OnBackInvokedDispatcher.RegisterOnBackInvokedCallback(0,backCallback);
+        }
         try
         {
             if(server==null)
@@ -95,7 +104,8 @@ public class MainActivity:Activity
             Extract("site.zip");File.WriteAllText(stamp,"android-1.2.1-moves-v1");
         }
         if(!File.Exists(Path.Combine(directory,"data/master_vault/vault_index.json")))Extract("master-vault.zip");
-        File.WriteAllText(Path.Combine(directory,"site/android-bridge.js"),BridgeScript);
+        using var bridge=Assets!.Open("mobile-ui.js");
+        using var output=File.Create(Path.Combine(directory,"site/android-bridge.js"));bridge.CopyTo(output);
     }
     private void SetExchangeLifetime(bool active)
     {
@@ -118,13 +128,40 @@ public class MainActivity:Activity
         }
         if(requestCode==78){chooser?.OnReceiveValue(resultCode==Result.Ok&&data?.Data!=null?new[]{data.Data}:null);chooser=null;}
     }
-    public override void OnBackPressed(){if(browser?.CanGoBack()==true)browser.GoBack();else base.OnBackPressed();}
+    public override void OnBackPressed()=>NavigateBack();
+    private void NavigateBack()
+    {
+        if(browser==null){MoveTaskToBack(true);return;}
+        if(OperatingSystem.IsAndroidVersionAtLeast(30)&&browser.RootWindowInsets?.IsVisible(WindowInsets.Type.Ime())==true){
+            browser.WindowInsetsController?.Hide(WindowInsets.Type.Ime());return;
+        }
+        browser.EvaluateJavascript("Boolean(window.noadexBack && window.noadexBack())",new BackResult(this));
+    }
+    private void BackFallback()
+    {
+        if(browser?.CanGoBack()==true)browser.GoBack();
+        else if(browser?.Url is string url&&new Uri(url).AbsolutePath is not ("/" or "/index.html"))browser.LoadUrl($"http://127.0.0.1:{server!.Port}/");
+        else MoveTaskToBack(true);
+    }
+    protected override void OnDestroy()
+    {
+        if(OperatingSystem.IsAndroidVersionAtLeast(33)&&backCallback!=null)OnBackInvokedDispatcher.UnregisterOnBackInvokedCallback(backCallback);
+        base.OnDestroy();
+    }
+    private sealed class BackCallback(MainActivity owner):Java.Lang.Object,Android.Window.IOnBackInvokedCallback
+    {
+        public void OnBackInvoked()=>owner.NavigateBack();
+    }
+    private sealed class BackResult(MainActivity owner):Java.Lang.Object,IValueCallback
+    {
+        public void OnReceiveValue(Java.Lang.Object? value){if(value?.ToString()!="true")owner.BackFallback();}
+    }
     private sealed class SystemInsets:Java.Lang.Object,View.IOnApplyWindowInsetsListener
     {
         public WindowInsets OnApplyWindowInsets(View? view,WindowInsets? insets)
         {
             if(insets==null)return null!;
-            if(OperatingSystem.IsAndroidVersionAtLeast(30)){var bars=insets.GetInsets(WindowInsets.Type.SystemBars());view?.SetPadding(bars.Left,bars.Top,bars.Right,bars.Bottom);}
+            if(OperatingSystem.IsAndroidVersionAtLeast(30)){var bars=insets.GetInsets(WindowInsets.Type.SystemBars()|WindowInsets.Type.DisplayCutout()|WindowInsets.Type.Ime());view?.SetPadding(bars.Left,bars.Top,bars.Right,bars.Bottom);}
             else view?.SetPadding(insets.SystemWindowInsetLeft,insets.SystemWindowInsetTop,insets.SystemWindowInsetRight,insets.SystemWindowInsetBottom);
             return insets;
         }
@@ -167,30 +204,4 @@ public class MainActivity:Activity
             var bytes=Convert.FromBase64String(base64);owner.RunOnUiThread(()=>owner.Save(bytes,name));
         }
     }
-    private const string BridgeScript="""
-    (()=>{'use strict';const objects=new Map(),original=URL.createObjectURL.bind(URL),revoke=URL.revokeObjectURL.bind(URL);URL.createObjectURL=blob=>{const url=original(blob);objects.set(url,blob);return url};URL.revokeObjectURL=url=>{objects.delete(url);return revoke(url)};
-    const save=(name,blob)=>{const reader=new FileReader();reader.onload=()=>NoaDexAndroid.save(name,String(reader.result).split(',')[1]);reader.readAsDataURL(blob)};
-    const click=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(objects.has(this.href)){save(this.download||'NoaDex.bin',objects.get(this.href));return}return click.call(this)};
-    addEventListener('DOMContentLoaded',()=>{
-    // Keep slow status reads from accumulating when a user reopens the LAN tab
-    // or a polling interval fires before the previous request has completed.
-    for(const name of ['swshRefresh','swshRefreshReceived','swshInit']){
-      const original=window[name];if(typeof original!=='function')continue;let pending=null;
-      window[name]=function(...args){if(pending)return pending;pending=Promise.resolve().then(()=>original.apply(this,args)).finally(()=>{pending=null});return pending};
-    }
-    const toggle=window.swshToggleAuto;
-    const lanVisible=()=>!document.hidden&&!document.getElementById('lanPanel')?.classList.contains('hidden');
-    if(typeof toggle==='function')window.swshToggleAuto=function(){
-      if(!lanVisible()){if(swshState.timer){clearInterval(swshState.timer);swshState.timer=null}return}
-      return toggle.apply(this,arguments);
-    };
-    document.addEventListener('visibilitychange',()=>{if(lanVisible())window.swshInit();else window.swshToggleAuto()});
-    const note=document.createElement('div');note.className='preview-note';note.style.padding='12px';note.textContent='NoaDex Android 实验版：生成与数据库在手机本机运行。先用同一Wi-Fi验证交换，热点模式需实机确认。';document.querySelector('.container')?.prepend(note);
-    const auditDesktop=document.querySelector('button[onclick="runAudit()"]');if(auditDesktop){auditDesktop.disabled=true;auditDesktop.textContent='桌面版45项回归（手机请使用随机抽测）'}
-    for(const id of ['lanStartBtn','lanStopBtn']){const control=document.getElementById(id);if(control){control.disabled=true;control.title='Android实验版使用上方局域网直连；不提供Docker公网中继'}}
-    const ipInput=document.getElementById('swshOurIp');if(ipInput?.parentElement?.parentElement?.firstChild?.nodeType===3)ipInput.parentElement.parentElement.firstChild.textContent='手机Wi-Fi或热点IP（留空自动探测）';const player=document.getElementById('swshPlayerName');if(player)player.value='NoaDex';
-    const panel=document.createElement('div');panel.className='panel';const button=document.createElement('button'),output=document.createElement('pre'),select=document.createElement('select');output.style.whiteSpace='pre-wrap';output.style.overflowWrap='anywhere';select.style.maxWidth='100%';select.setAttribute('aria-label','选择Wi-Fi或热点网卡');select.onchange=()=>{const input=document.querySelector('#swshOurIp');if(input)input.value=select.value};
-    button.textContent='刷新手机网络与UDP诊断';button.onclick=async()=>{output.textContent='诊断中…';try{const [net,udp]=await Promise.all([fetch('/api/mobile/networks').then(r=>r.json()),fetch('/api/mobile/udp-test').then(r=>r.json())]);select.replaceChildren();for(const n of net.interfaces){const option=document.createElement('option');option.value=n.ip;option.textContent=n.name+' · '+n.ip+' /'+n.prefixLength;select.append(option)}output.textContent=(udp.passed?'UDP内部回环正常':'UDP异常')+'\n选择手机Wi-Fi或热点网卡。热点/实体Switch仍需实测。';}catch(e){output.textContent=String(e)}};panel.append(select,button,output);document.querySelector('#lanPanel')?.prepend(panel);
-    const audit=document.createElement('button');audit.textContent='手机本地生成与合法性自检';audit.onclick=async()=>{output.textContent='正在手机本机生成与抽测…';try{const data=await fetch('/api/mobile/selftest').then(r=>r.json());output.textContent='生成自检：'+(data.allPassed?'通过':'有异常')+'\n'+JSON.stringify(data,null,2)}catch(e){output.textContent=String(e)}};panel.append(audit);});})();
-    """;
 }

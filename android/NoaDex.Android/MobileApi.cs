@@ -44,7 +44,7 @@ internal sealed class MobileApi
         {
             switch(path)
             {
-                case "/api/health":return Reply.Json(new {status="healthy",version="1.2.1-alpha2",platform="Android",vaultCount=MasterTemplateVault.Count,offline=true,trackerPolicy=HomeTrackerPolicy.Revision});
+                case "/api/health":return Reply.Json(new {status="healthy",version="1.2.1-alpha3",platform="Android",vaultCount=MasterTemplateVault.Count,offline=true,trackerPolicy=HomeTrackerPolicy.Revision});
                 case "/api/visual/options":
                     if(method!="POST")return Reply.Json(new{error="请使用 POST 请求"},405);
                     var options=await VisualEditorOptions.GetAsync(new VisualOptionsRequest(Str(body,"header")??"",Str(body,"forceContainer"),Str(body,"honorMode"),Num(body,"level",100),body.TryGetProperty("shiny",out var optionsShiny)&&optionsShiny.ValueKind==JsonValueKind.True,Str(body,"ball")));
@@ -226,10 +226,11 @@ internal sealed class MobileApi
     }
     private async Task<Reply> SelfTest()
     {
-        await generate.WaitAsync();try{
+        if(!await generate.WaitAsync(0))return Reply.Json(new{error="本地引擎正忙，请等待当前生成或自检完成后重试。"},409);
+        try{
             var results=new List<object>();var passed=true;
             foreach(var sample in new[]{("Indeedee-F (F)\nShiny: No","PK8",(ushort)876,(byte)1), ("Ninetales-Alola\nShiny: Yes","PK8",(ushort)38,(byte)1), ("Gholdengo\nShiny: No","PK9",(ushort)1000,(byte)0)}){
-                try{var result=CollectorEngine.GenerateBest(sample.Item1,sample.Item2,"HighestHonor");var la=new LegalityAnalysis(result.Pokemon);var ok=la.Valid&&result.Pokemon.Species==sample.Item3&&result.Pokemon.Form==sample.Item4;passed&=ok;
+                try{var result=CollectorEngine.GenerateBest(sample.Item1,sample.Item2,"HighestHonor",persistTemplate:false);var la=new LegalityAnalysis(result.Pokemon);var ok=la.Valid&&result.Pokemon.Species==sample.Item3&&result.Pokemon.Form==sample.Item4&&result.Pokemon.IsShiny==(sample.Item3==38)&&(sample.Item3!=876||result.Pokemon.Gender==1);passed&=ok;
                     results.Add(new{name=sample.Item1.Split('\n')[0],passed=ok,species=result.Pokemon.Species,form=result.Pokemon.Form,gender=result.Pokemon.Gender,isShiny=result.Pokemon.IsShiny,container=result.ContainerFormat,fromMasterVault=result.FromMasterVault,summary=LegalityFeedback.Reasons(la)});
                 }catch(Exception e){passed=false;results.Add(new{name=sample.Item1,passed=false,error=e.Message});}}
             var audit=new VaultSampler(Site).Sample(24,1153088367);var auditJson=JsonSerializer.SerializeToElement(audit,Reply.Options);passed&=auditJson.GetProperty("failed").GetInt32()==0;
