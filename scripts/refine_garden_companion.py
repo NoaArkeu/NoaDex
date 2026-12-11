@@ -62,6 +62,15 @@ holes = Image.new('L',(source.width*scale,source.height*scale))
 draw = ImageDraw.Draw(holes)
 for polygon in [
     [(149,89),(153,86),(157,86),(162,89),(162,93),(149,93)],
+    # Paper behind the arms is an enclosed negative space, not part of the white gown.
+    # Follow each arm's inner edge down to the dress outline, preserving the dark ink.
+    [(79,83.8),(78.8,88.5),(76,94),(72.5,99.5),(68,105.5),
+     (62,112.5),(58.5,115),(61.5,116),(66.2,109),(70.5,102.5),
+     (75.2,96),(78.5,90.5),(80,86.5)],
+    [(100,79.5),(103.6,85.3),(106,91.5),(109.5,98.5),
+     (113.5,105),(122,116),(131,121),(125,124),(119,120),
+     (114,114),(109,107.5),(104,101),(100.5,96),(98.5,92.5),
+     (96,89),(98.7,85.5)],
 ]: draw.polygon([(round(x*scale),round(y*scale)) for x,y in polygon],fill=255)
 traced=np.where(np.asarray(holes)>0,0,traced).astype('uint8')
 
@@ -76,16 +85,16 @@ alpha = (alpha*fade).astype('uint8')
 output_rgb = np.asarray(source.resize((372,380),Image.Resampling.LANCZOS)).copy()
 # Extend interior colours into translucent edge pixels instead of carrying cream paper
 # into the new alpha boundary. Leave the opaque drawing and its fine outlines intact.
+rr,gg,bb=output_rgb[:,:,0].astype(float),output_rgb[:,:,1].astype(float),output_rgb[:,:,2].astype(float)
+paper_fringe=(rr>195)&(gg>185)&(rr-bb>14)&(rr-gg<35)
 solid = cv2.erode((alpha>245).astype('uint8'),np.ones((7,7),dtype='uint8'))
 distance, nearest = cv2.distanceTransformWithLabels(1-solid,cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL)
 palette = np.zeros((nearest.max()+1,3),dtype='uint8')
 palette[nearest[solid>0]] = output_rgb[solid>0]
-rr,gg,bb=output_rgb[:,:,0].astype(float),output_rgb[:,:,1].astype(float),output_rgb[:,:,2].astype(float)
-paper_fringe=(rr>195)&(gg>185)&(rr-bb>14)&(rr-gg<35)
 edge = (alpha>0) & ((alpha<245)|paper_fringe) & (distance<7)
 output_rgb[edge] = palette[nearest[edge]]
 output = Image.fromarray(output_rgb).convert('RGBA')
 output.putalpha(Image.fromarray(alpha))
 # Lossless alpha avoids WebP compression adding new light fringe pixels.
-output.save(root/'wwwroot/assets/island/garden-companion-contour.webp',lossless=True,method=6)
+output.save(root/'wwwroot/assets/island/garden-companion-underarms.webp',lossless=True,method=6)
 print('Saved traced companion artwork (372 x 380, lossless RGBA).')

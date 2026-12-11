@@ -26,7 +26,7 @@ const theme=make('button','theme-toggle');theme.type='button';theme.setAttribute
 function setTheme(value){document.documentElement.dataset.theme=value;theme.innerHTML=icon(value==='dark'?'sun':'moon');theme.title=value==='dark'?'使用浅色外观':'使用深色外观';theme.setAttribute('aria-pressed',String(value==='dark'));try{localStorage.setItem('collector-preview-home-theme',value);}catch(_){}}
 let preference='light';try{preference=localStorage.getItem('collector-preview-home-theme')||'light';}catch(_){}
 setTheme(preference==='dark'?'dark':'light');theme.onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');header.lastChild.append(theme);container.prepend(header);
-const intro=make('section','studio-intro');intro.innerHTML='<div><h1>构筑你的下一位伙伴<span class="title-dot">.</span></h1><p>从一只精灵到整支队伍，把每一项配置准备好。</p></div><img class="island-companion" src="./assets/island/garden-companion-contour.webp" width="372" height="380" alt="" aria-hidden="true"><div class="studio-page-actions"></div>';
+const intro=make('section','studio-intro');intro.innerHTML='<div><h1>构筑你的下一位伙伴<span class="title-dot">.</span></h1><p>从一只精灵到整支队伍，把每一项配置准备好。</p></div><img class="island-companion" src="./assets/island/garden-companion-underarms.webp" width="372" height="380" alt="" aria-hidden="true"><div class="studio-page-actions"></div>';
 const prompt=tabs.querySelector(':scope > button');if(prompt){prompt.classList.add('prompt-button');prompt.textContent='复制 AI 组队提示词';intro.lastChild.append(prompt);}
 originalHeading.replaceWith(intro);originalSub.remove();tabs.remove();
 const settings=make('details','preview-settings'),summary=make('summary');summary.innerHTML='<span class="settings-label">母版库与接收存档设置</span><span class="settings-hint">展开设置</span>';
