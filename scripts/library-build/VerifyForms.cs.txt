@@ -3,6 +3,7 @@ var errors=new List<object>();var earth=new Dictionary<string,bool>();int count=
 foreach(var n in new[]{"all-metadata.json","cherish-metadata.json"})foreach(var x in JsonDocument.Parse(File.ReadAllText("/out/variants/"+n)).RootElement.GetProperty("items").EnumerateArray()){
 var path=x.GetProperty("sourcePath").GetString()!;var raw=File.ReadAllBytes(path);var ctx=x.GetProperty("container").GetString()switch{"PK4"=>EntityContext.Gen4,"PK6"=>EntityContext.Gen6,"PK7"=>EntityContext.Gen7,"PB7"=>EntityContext.Gen7b,"PK8"=>EntityContext.Gen8,"PA8"=>EntityContext.Gen8a,"PK9"=>EntityContext.Gen9,"PA9"=>EntityContext.Gen9a,_=>EntityContext.None};
 var pk=EntityFormat.GetFromBytes(raw,ctx)!;var la=new LegalityAnalysis(pk);bool good=pk.Species==x.GetProperty("species").GetUInt16()&&pk.Form==x.GetProperty("form").GetByte()&&pk.Gender==x.GetProperty("gender").GetByte()&&pk.IsShiny==x.GetProperty("isShiny").GetBoolean()&&Convert.ToHexString(SHA256.HashData(raw)).Equals(x.GetProperty("sha256").GetString(),StringComparison.OrdinalIgnoreCase)&&la.Valid;
+good&=pk.Format<9||pk is IHomeTrack{Tracker:0};
 if(pk.Species==869&&pk is IFormArgument arg)good&=arg.FormArgument==x.GetProperty("decoration").GetInt32();
 if(n.StartsWith("cherish"))good&=pk.Ball==(byte)Ball.Cherish;
 if(!good)errors.Add(new{path,expected=x.Clone(),pk.Species,pk.Form,pk.Gender,pk.IsShiny,report=la.Report()});

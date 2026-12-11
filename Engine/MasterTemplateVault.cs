@@ -23,8 +23,8 @@ public record MasterTemplateMeta(
 /// <summary>
 /// 全图鉴最高荣誉母版库（持久化二进制 .pk8/.pk7/.pk9 + 元数据索引）：
 /// 1. 首次生成或后台预热时，将经过多起源精算、全奖章/地球奖章刷满、100%绿勾的母版存盘；
-/// 2. 后续每次请求直接加载母版字节流并交由 IdentityReroller 重铸全新独立 PID/EC/TID/SID 与 HOME追踪码，
-///    兼顾 <5ms 极速出货与每只个体身份证绝对独立（杜绝克隆体）。
+/// 2. 后续请求加载母版并交由 IdentityReroller 重铸可变身份；固定配信身份不硬改。
+///    HOME Tracker 不作为随机身份证：PK9 转入记录不可伪造，旧缓存仍须通过生成策略检查。
 /// </summary>
 public static class MasterTemplateVault
 {
@@ -73,6 +73,7 @@ public static class MasterTemplateVault
             var pk = EntityFormat.GetFromBytes(raw);
             if (pk == null || pk.Species != species)
                 return false;
+            if (!HomeTrackerPolicy.HasZeroTracker(pk)) return false;
 
             clonedPkm = pk;
             meta = foundMeta;
@@ -86,6 +87,7 @@ public static class MasterTemplateVault
 
     public static void SaveTemplate(PKM pk, string containerFormat, string honorMode, bool hasEarthRibbon, int ribbonCount, int score)
     {
+        HomeTrackerPolicy.EnsureZeroTracker(pk);
         try
         {
             lock (IoLock)
@@ -157,6 +159,9 @@ public static class MasterTemplateVault
 
     private static void LoadIndexFromDisk()
     {
+        // Every platform runs this before exposing its vault, including upgrades
+        // that keep the old user's database instead of importing the new seed.
+        Gen9StorageMigration.Run(VaultDir);
         try
         {
             if (!File.Exists(IndexFilePath)) return;
@@ -165,8 +170,10 @@ public static class MasterTemplateVault
             if (list == null) return;
             foreach (var item in list)
             {
+                if (!File.Exists(Path.Combine(VaultDir, item.FileName))) continue;
                 Index[BuildKey(item.Species, item.Form, item.ContainerFormat, item.HonorMode)] = item;
             }
+            if (Index.Count != list.Count) PersistIndexLocked();
         }
         catch
         {

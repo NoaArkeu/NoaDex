@@ -27,8 +27,8 @@ static IEnumerable<(Type type,IPersonalTable table,EntityContext ctx,int pref)> 
  yield return(typeof(PK9),PersonalTable.SV,EntityContext.Gen9,2);
 }
 static PKM? Convert(PKM src,Type target){try{return src.GetType()==target?src.Clone():EntityConverter.ConvertToType(src,target,out _);}catch{return null;}}
-static void TrackIfRequired(PKM pk){if(pk is IHomeTrack h&&h.Tracker==0 && new LegalityAnalysis(pk).Report().Contains("Transfer Tracker is missing",StringComparison.Ordinal)){h.Tracker=(ulong)Random.Shared.NextInt64(100_000_000_000,999_999_999_999);}}
-static bool Valid(PKM pk){try{return new LegalityAnalysis(pk).Valid;}catch{return false;}}
+static void TrackIfRequired(PKM pk){if(pk.Format>=9){if(pk is IHomeTrack zero)zero.Tracker=0;return;}if(pk is IHomeTrack h&&h.Tracker==0 && new LegalityAnalysis(pk).Report().Contains("Transfer Tracker is missing",StringComparison.Ordinal)){h.Tracker=(ulong)Random.Shared.NextInt64(100_000_000_000,999_999_999_999);}}
+static bool Valid(PKM pk){try{return HomeTrackerPolicy.HasZeroTracker(pk)&&new LegalityAnalysis(pk).Valid;}catch{return false;}}
 static void RefreshMoves(PKM pk){
  ILearnSource? source=pk switch{PK7=>LearnSource7USUM.Instance,PK8=>LearnSource8SWSH.Instance,PK9=>LearnSource9SV.Instance,_=>null};
  if(source==null)return;Span<ushort> moves=stackalloc ushort[4];source.SetEncounterMoves(pk.Species,pk.Form,pk.CurrentLevel,moves);pk.SetMoves(moves);pk.HealPP();

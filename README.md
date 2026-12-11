@@ -2,13 +2,19 @@
 
 宝可梦收藏、配队与局域网交换工作台。
 
-当前版本 **1.1.1**（[版本记录](CHANGELOG.md)）。使用与维护规则见 [Agent 引导](docs/agent-guide.md)。
+当前源码版本 **1.2.1**（[版本记录](CHANGELOG.md)）。使用与维护规则见 [Agent 引导](docs/agent-guide.md)。
 
-给Windows朋友独立部署：[下载 NoaDex Windows 离线完整包](https://github.com/NoaArkeu/NoaDex/releases/download/noadex-v1.1.1/NoaDex-1.1.1-Windows-x64.zip)。完整解压后双击`START.cmd`，自带运行环境和母版，不依赖作者树莓派。说明见 [Windows部署](docs/windows-package.md)，打包模板位于`packaging/windows/`。
+推荐道具、招式合法/不合法分组、中文选择及合法性检测已同步到网页版、Windows离线版和Android实验版。性格允许合法薄荷达到目标修正；完整报告保留原始性格与配置差异。招式分组按参考来源，配招组合仍需完整检测。维护见 [中文编辑说明](docs/chinese-controls.md)。
+
+[Windows离线完整包](https://github.com/NoaArkeu/NoaDex/releases/download/noadex-v1.2.1/NoaDex-1.2.1-Windows-x64.zip) · [Android实验版APK](https://github.com/NoaArkeu/NoaDex/releases/download/noadex-v1.2.1/NoaDex-1.2.1-alpha1-Android.apk) · [完整对应源码](https://github.com/NoaArkeu/NoaDex/releases/download/noadex-v1.2.1/NoaDex-1.2.1-Sources.zip)
+
+Windows包完整解压后双击 `START.cmd`，自带运行环境和2494条干净母版，不依赖作者树莓派。Android安装APK后在手机本地运行。旧版本不会自动更新：Windows升级前停止程序并备份保留个人 `data/exports/logs`；Android同签名覆盖安装保留应用数据。详细说明见 [Windows部署](docs/windows-package.md)、[Android说明](docs/android-alpha.md)。
+
+保留 [九代零追踪码与PK8路由规则](docs/home-tracker-routing.md)：PK9/PA9追踪码为零，需要真实HOME转入的来源不会伪造转入记录。旧活动库升级先备份隔离不合规文件。
 
 NoaDex 的收藏策略、数据库、网页与部署流程由本项目组织；底层宝可梦数据与合法性分析依赖 **PKHeX.Core / AutoMod**，交换功能使用随仓库保留的 **pokeldn / LDN** 组件。依赖源码、致谢和许可证继续保留。
 
-Android 本地实验版：见 [安装、构建与验证边界](docs/android-alpha.md)。手机运行生成引擎与数据库，不依赖树莓派；实体手机热点及 Switch 完整交换仍需实测。桌面稳定版继续保持1.1.1。
+Android 本地实验版：见 [安装、构建与验证边界](docs/android-alpha.md)。手机运行生成引擎与数据库，不依赖树莓派；实体手机热点及 Switch 完整交换仍需实测。Windows当前版本为1.2.1，Android为1.2.1-alpha1。
 
 新版首页保留原生 HTML/CSS/JavaScript，无 Node/Vite 构建链；支持整队输入预览、按形态浏览专题库、元数据索引查询、形态清单预构建与导出防覆盖。剑盾面板提供队列上移/下移/置顶重发/清理已完成，停止交换后操作；只移出队列，不删除文件。
 
@@ -18,10 +24,12 @@ Android 本地实验版：见 [安装、构建与验证边界](docs/android-alph
 
 ## 核心特性
 
-1. **防 HOME 追踪码三级容器路由**：
-   - 剑/盾图鉴内物种 → 优先导出 **`.pk8`（剑盾）**，不校验原生追踪码，传入 HOME 自动分配官方真追踪码；
+1. **按来源选择导出容器**：
+   - 剑/盾可容纳物种 → 优先导出 **`.pk8`（剑盾）**。剑盾原生个体可保持追踪码为 0；旧世代转入个体仍需真实转入记录，不能保证仅凭本地绿勾就能进入 HOME；
    - 剑盾未收录但 G1~G7 存在 → 导出 **`.pk7`（究极日月）**，通过 3DS 虚拟银行传入 HOME 获取原装追踪码；
-   - 洗翠 / 帕底亚新增物种 → 导出 **`.pk9`（朱紫）** 本地原生个体。
+   - 朱紫原生个体 → 可导出 **`.pk9`（朱紫）**；需要从洗翠或旧世代转入的个体，不能用随机 HOME 码代替实际转入流程。
+   - 剑盾传说/幻兽中朱紫没有原生遭遇的物种（含雷吉铎拉戈）在 `AUTO` 下固定导出 `.pk8`，不回退到伪造 HOME 追踪码的 `.pk9`。
+   - PK9 生成与重铸拒绝跨代或带追踪码母版，不随机补码、也不复用母版追踪码；明确强制不支持的 PK9 时提示改用来源格式。
 2. **起源回溯与稀有奖章打分择优 (`CollectorEngine`)**：
    - 自动遍历 **NGC 竞技场/暗之旋风 (`CXD`) → G3 绿宝石/火红 → GBC 水晶 → G4 心金/白金 → 后世代**，按奖章稀有度金字塔（地球奖章 > 世界/传奇缎带 > 大师/对战塔/华丽大赛之星 > 洗翠/大大之证 > 全世代常规奖章）打分选出含金量最高版本。
 3. **《宝可梦 冠军》32 制点数与专属道具自动兼容**：
@@ -59,3 +67,8 @@ Android 本地实验版：见 [安装、构建与验证边界](docs/android-alph
    - 道具兼容：若截图中出现《宝可梦 冠军》专属 Mega 进化石（如耿鬼进化石、米立龙进化石），自动替换为正作合法通用对战道具（如 Leftovers / Black Sludge / Focus Sash）。
 5. 多只宝可梦之间空一行。
 ```
+
+
+### 1.2.0 中文编辑
+
+第一页支持中文物种、形态、招式、特性与携带道具搜索下拉，以及真实候选合法性检测。配置改变后需重新检测；检测不保存母版、不导出文件、不进入交换队列。维护见 `docs/chinese-controls.md`。

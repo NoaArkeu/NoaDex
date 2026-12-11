@@ -40,6 +40,8 @@ public static class CollectorEngine
         GameVersion.VL   // 紫（紫版限定悖谬种如铁包袱、铁臂膀等）
     };
 
+    private static readonly ConcurrentDictionary<(ushort Species, byte Form), bool> NativeGen9Encounters = new();
+
     // 2. 球种稀有度阶梯（同色系甘果球最优先，竞赛球降至低顺位备选，避免全员扎堆）
     private static readonly Dictionary<Ball, int> BallRarityRank = new()
     {
@@ -330,7 +332,8 @@ public static class CollectorEngine
         string? forceContainer = null,
         string honorMode = "HighestHonor",
         string? targetTrainerName = null,
-        string? targetLanguage = null)
+        string? targetLanguage = null,
+        bool persistTemplate = true)
     {
         string normalizedHonorMode = string.Equals(honorMode, "ForceShiny", StringComparison.OrdinalIgnoreCase)
             ? "ForceShiny"
@@ -387,7 +390,7 @@ public static class CollectorEngine
             if (!hasExplicitBall &&
                 (MasterTemplateVault.TryLoadTemplate(baseSet.Species, baseSet.Form, containerFormat, vaultHonorMode, out var templatePk, out var meta) ||
                  (lookupForm != baseSet.Form && MasterTemplateVault.TryLoadTemplate(baseSet.Species, lookupForm, containerFormat, vaultHonorMode, out templatePk, out meta))) &&
-                templatePk != null && meta != null &&
+                templatePk != null && meta != null && HomeTrackerPolicy.CanGenerate(templatePk) &&
                 (desiredCompetitiveSet.Shiny || !meta.IsShiny) &&
                 !(normalizedHonorMode == "HighestHonor" && IsCxdOriginEligible(baseSet.Species, baseSet.Form) && meta.OriginVersion != GameVersion.CXD) &&
                 !(normalizedHonorMode == "HighestHonor" && IsNgcFullAttendanceSpecies(baseSet.Species, baseSet.Form) && !meta.HasEarthRibbon) &&
@@ -442,7 +445,7 @@ public static class CollectorEngine
                     .ThenByDescending(c => IsGen7PlusChinese(c.Pokemon))
                     .First();
 
-                if (!hasExplicitBall)
+                if (!hasExplicitBall && persistTemplate)
                 {
                     string saveVaultMode = GetVaultHonorMode(normalizedHonorMode, bestForContainer.Pokemon.IsShiny);
                     MasterTemplateVault.SaveTemplate(
@@ -499,7 +502,7 @@ public static class CollectorEngine
 
         if (fallback != null)
         {
-            if (!hasExplicitBall)
+            if (!hasExplicitBall && persistTemplate)
             {
                 string saveVaultMode = GetVaultHonorMode(normalizedHonorMode, fallback.Pokemon.IsShiny);
                 MasterTemplateVault.SaveTemplate(
@@ -515,7 +518,13 @@ public static class CollectorEngine
             return ScoreCandidate(fallback.Pokemon, fallback.Pokemon.Version, lastFormat, fallback.FromMasterVault);
         }
 
+        if (lastSav.Generation >= 9 && PersonalTable.SWSH.IsPresentInGame(baseSet.Species, baseSet.Form) &&
+            !HasNativeGen9Encounter(baseSet.Species, baseSet.Form))
+            throw new InvalidOperationException("此物种在朱紫没有原生遭遇，PK9 需要真实 HOME 转入记录。请使用 AUTO 或 PK8，在剑盾产出后实际通过 HOME 转入；不能用随机追踪码代替。");
+
         var rawLegalRes = lastSav.GetLegalFromSet(desiredCompetitiveSet);
+        if (rawLegalRes.Created.Species != 0)
+            HomeTrackerPolicy.EnsureCanGenerate(rawLegalRes.Created);
         var la = new LegalityAnalysis(rawLegalRes.Created);
         throw new LegalityFailureException($"无法生成完全合法的个体（状态：{rawLegalRes.Status}）", la);
     }
@@ -827,6 +836,15 @@ public static class CollectorEngine
                 pk = converted;
             }
 
+            if (!HomeTrackerPolicy.CanGenerate(pk))
+            {
+                // Do not replace an established Gen1-6 origin with a later native
+                // encounter just because the authentic HOME transfer is unavailable.
+                if (pk.Generation <= 6)
+                    HomeTrackerPolicy.EnsureCanGenerate(pk);
+                return null;
+            }
+
             // 跨世代进化（伊布->仙子伊布/叶伊布/冰伊布、圈圈熊->月月熊、飞天螳螂->劈斧螳螂、惊角鹿->诡角鹿等）
             bool keepMiniorCoreForm = fullDesiredSet.Species == 774 && fullDesiredSet.Form == 0 && pk.Species == 774 && pk.Form >= 7;
             if (pk.Species != fullDesiredSet.Species || (!keepMiniorCoreForm && pk.Form != fullDesiredSet.Form))
@@ -870,6 +888,10 @@ public static class CollectorEngine
 
             TryPromoteGen7PlusToChineseS(pk);
             return ScoreCandidate(pk, pk.Version, containerFormat, fromMasterVault: false);
+        }
+        catch (HomeTrackerRequiredException)
+        {
+            throw;
         }
         catch
         {
@@ -1258,6 +1280,14 @@ public static class CollectorEngine
             };
         }
 
+        // 这批物种在 SV 个人表中可存放，但没有 Gen9 原生遭遇。
+        // 不能让普通 AUTO 路由在 PK8 失败后退到 PK9 并伪造 HOME Tracker。
+        // 按遭遇数据判断，不能只根据“SV 能存放此物种”就允许跨代回退。
+        bool hasSwshContainer = PersonalTable.SWSH.IsPresentInGame(species, form);
+        bool hasSvContainer = PersonalTable.SV.IsPresentInGame(species, form);
+        if (hasSwshContainer && hasSvContainer && !HasNativeGen9Encounter(species, form))
+            return new() { (CreateFreshNoaSave(GameVersion.SW), "PK8") };
+
         var plans = new List<(SaveFile sav, string format)>();
 
         if (PersonalTable.SWSH.IsPresentInGame(species, form))
@@ -1273,6 +1303,23 @@ public static class CollectorEngine
 
         return plans;
     }
+
+    private static bool HasNativeGen9Encounter(ushort species, byte form)
+        => NativeGen9Encounters.GetOrAdd((species, form), key =>
+        {
+            var sav = CreateFreshNoaSave(GameVersion.SL);
+            var probe = sav.BlankPKM.Clone();
+            probe.Species = key.Species;
+            probe.Form = key.Form;
+            probe.Version = GameVersion.SL;
+
+            // GenerateEncounters is scoped to the supplied SV save. A Gen9 encounter
+            // here means the PK9 can be born natively; an empty result means it can
+            // only arrive in SV through HOME/another game.
+            return EncounterMovesetGenerator
+                .GenerateEncounters(probe, sav, Array.Empty<ushort>(), GameVersion.SL, GameVersion.VL)
+                .Any(e => e.Generation == 9);
+        });
 
     private static SaveFile CreateFreshNoaSave(GameVersion ver, LanguageID language = LanguageID.English)
     {
@@ -1767,6 +1814,8 @@ public static class CollectorEngine
 
     private static void EnsureValidDummyTrackerIfNeeded(PKM pk)
     {
+        // Historical PK8 behavior is retained. PK9 trackers must never be synthesized.
+        if (pk.Format >= 9) return;
         if (pk is IHomeTrack homeTrack && pk.Generation < pk.Format && homeTrack.Tracker == 0)
         {
             homeTrack.Tracker = (ulong)Random.Shared.NextInt64(100_000_000_000, 999_999_999_999);
@@ -1991,6 +2040,7 @@ public static class CollectorEngine
 
     private static CollectorResult ScoreCandidate(PKM pk, GameVersion actualOriginVer, string containerFormat, bool fromMasterVault)
     {
+        HomeTrackerPolicy.EnsureCanGenerate(pk);
         int score = 0;
         var highlights = new List<string>();
 

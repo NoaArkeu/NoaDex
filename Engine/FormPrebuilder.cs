@@ -113,6 +113,7 @@ public sealed class FormPrebuilder(string webRoot)
                                 pk.GetType().Name != source.Container || v.Decoration >= 0 && (pk is not IFormArgument arg || arg.FormArgument != v.Decoration))
                                 throw new InvalidDataException("来源的实际形态／性别／糖饰／闪光与索引不符");
                             var legality = new LegalityAnalysis(pk);
+                            HomeTrackerPolicy.EnsureZeroTracker(pk);
                             if (!legality.Valid) throw new LegalityFailureException("形态来源不合法", legality);
                             if (normalCache)
                             {

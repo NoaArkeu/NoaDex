@@ -3,19 +3,22 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>1.1.1</Version>
+    <Version>1.2.1</Version>
     <Product>NoaDex</Product>
     <Title>NoaDex — 诺亚图鉴</Title>
-    <DefaultItemExcludes>$(DefaultItemExcludes);external/**;android/**;**/bin/**;**/obj/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);external/**;android/**;work/**;outputs/**;scripts/**;packaging/**;**/bin/**;**/obj/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="PKHeX.Core" Version="*" />
+    <Compile Remove="swsh_block.cs" />
+    <PackageReference Include="PKHeX.Core" Version="*" Condition="'$(LocalDependencyDirectory)' == ''" />
+    <Reference Include="PKHeX.Core" Condition="'$(LocalDependencyDirectory)' != ''"><HintPath>$(LocalDependencyDirectory)/PKHeX.Core.dll</HintPath></Reference>
+    <Reference Include="PKHeX.Core.AutoMod" Condition="'$(LocalDependencyDirectory)' != ''"><HintPath>$(LocalDependencyDirectory)/PKHeX.Core.AutoMod.dll</HintPath></Reference>
     <ProjectReference Include="external\PKHeX-Plugins\PKHeX.Core.AutoMod\PKHeX.Core.AutoMod.csproj" Condition="Exists('external\PKHeX-Plugins\PKHeX.Core.AutoMod\PKHeX.Core.AutoMod.csproj')" />
   </ItemGroup>
 
   <!-- 自动拉取 2026 活跃维护版 PKHeX.Core.AutoMod 源码（因为该库不发布在 nuget.org 上） -->
-  <Target Name="EnsureAutoModSource" BeforeTargets="Restore">
+  <Target Name="EnsureAutoModSource" BeforeTargets="Restore" Condition="'$(LocalDependencyDirectory)' == ''">
     <Exec Command="git clone --depth 1 https://github.com/santacrab2/PKHeX-Plugins.git external/PKHeX-Plugins" Condition="!Exists('external/PKHeX-Plugins/PKHeX.Core.AutoMod/PKHeX.Core.AutoMod.csproj')" />
     <Exec Command="dotnet restore external/PKHeX-Plugins/PKHeX.Core.AutoMod/PKHeX.Core.AutoMod.csproj" Condition="Exists('external/PKHeX-Plugins/PKHeX.Core.AutoMod/PKHeX.Core.AutoMod.csproj')" />
   </Target>

@@ -1,6 +1,6 @@
 # Windows 离线分发包
 
-本目录为Windows启动模板，不修改线上树莓派配置。运行包为Windows x64，无需安装Docker、.NET或Python。当前程序版本1.1.1，品牌NoaDex／诺亚图鉴。
+本目录为Windows启动模板，不修改线上树莓派配置。运行包为Windows x64，无需安装Docker、.NET或Python。当前程序版本1.2.1，品牌NoaDex／诺亚图鉴。
 
 打包输入：正式源码、相同Core/AutoMod版本的已发布DLL、仅索引引用母版的干净种子ZIP、微软ASP.NET Core Windows x64完整运行时ZIP、Python 3.12 Windows嵌入包、已解析的Windows Python依赖目录。
 

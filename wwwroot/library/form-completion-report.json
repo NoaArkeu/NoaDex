@@ -3,16 +3,16 @@
   "version": "26.12.2.0",
   "species": 1025,
   "expectedVariants": 1393,
-  "coveredVariants": 1393,
-  "normalFiles": 3595,
-  "shinySpecies": 1001,
-  "shinyVariants": 1331,
-  "shinyFiles": 1756,
+  "coveredVariants": 1281,
+  "normalFiles": 2629,
+  "shinySpecies": 989,
+  "shinyVariants": 1216,
+  "shinyFiles": 1266,
   "unavailableShinyStates": 62,
-  "cherishSpecies": 343,
-  "cherishVariants": 489,
-  "cherishFiles": 586,
-  "mainCacheCount": 3292,
+  "cherishSpecies": 272,
+  "cherishVariants": 363,
+  "cherishFiles": 432,
+  "mainCacheCount": 2494,
   "verificationErrors": 0,
   "unresolvedObtainableNonshinyStates": 0,
   "missing": [
@@ -1772,5 +1772,38 @@
       "Form": 4,
       "reason": "unused internal or riding state"
     }
-  ]
+  ],
+  "historicalBeforeGen9Policy": {
+    "coveredVariants": 1393,
+    "normalFiles": 3595,
+    "shinySpecies": 1001,
+    "shinyVariants": 1331,
+    "shinyFiles": 1756,
+    "cherishSpecies": 343,
+    "cherishVariants": 489,
+    "cherishFiles": 586,
+    "mainCacheCount": 3292
+  },
+  "trackerPolicy": "gen9-zero-v1",
+  "currentCoverage": {
+    "forms": {
+      "entries": 2629,
+      "coveredSpecies": 1016,
+      "coveredVariants": 1281,
+      "blockedByTrackerPolicy": 966
+    },
+    "shiny": {
+      "entries": 1266,
+      "coveredSpecies": 989,
+      "coveredVariants": 1216,
+      "blockedByTrackerPolicy": 490
+    },
+    "cherish": {
+      "entries": 432,
+      "coveredSpecies": 272,
+      "coveredVariants": 363,
+      "blockedByTrackerPolicy": 154
+    }
+  },
+  "note": "Zero-tracker policy quarantines incompatible Gen9 files; historical full coverage is no longer claimed."
 }

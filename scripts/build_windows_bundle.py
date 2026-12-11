@@ -37,8 +37,8 @@ for name in ["app", "runtime/dotnet", "runtime/python", "data/master_vault", "ex
 extract(args.dotnet_zip, root / "runtime/dotnet")
 extract(args.python_zip, root / "runtime/python")
 extract(args.seed, root)
-manifest = json.loads((root / "seed-manifest.json").read_text())
-index = json.loads((root / "data/master_vault/vault_index.json").read_text())
+manifest = json.loads((root / "seed-manifest.json").read_text(encoding="utf-8"))
+index = json.loads((root / "data/master_vault/vault_index.json").read_text(encoding="utf-8"))
 assert len(index) == manifest["entries"] == len(manifest["sha256"])
 for name, digest in manifest["sha256"].items():
     file = (root / "data/master_vault" / name).resolve()

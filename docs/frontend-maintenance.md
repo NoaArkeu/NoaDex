@@ -45,3 +45,8 @@
 ## 2026-12-11: remaining inner-arm fringe
 
 The current rebuild expands only the arm cutouts by half a source pixel, using a 5x5 elliptical kernel on the 4x mask within source coordinates x=55..133, y=78..115. The lantern handle and lawn mask are preserved. The old underarms asset remains available for rollback. Evidence is in `work/edge-refinement/`: enlarged arm comparisons, 390/1440 light/dark screenshots, browser results, and live-resource hashes. All four browser views passed with no page errors or business write requests. Deployment preserved container start times, exchange state and received records; the vault count was 2494 and tracker policy was `gen9-zero-v1`. The source crop is only 186x190 pixels, so enlarged artwork retains the original raster softness.
+
+
+## 1.2.0 中文编辑
+
+第一页新增中文搜索下拉和真实合法性检测，维护与发布见 [中文编辑维护指南](chinese-controls.md)。此功能涉及后端，须按功能发布流程替换程序集；此前“仅静态发布、不重启服务”仅适用于纯视觉改动。

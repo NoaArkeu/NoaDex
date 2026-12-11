@@ -1,0 +1,119 @@
+using System.IO.Compression;
+using System.Text.Json;
+using PKHeX.Core;
+
+var inputs = args.Select(Path.GetFullPath).ToArray();
+var results = new List<Entry>();
+var errors = new List<string>();
+var unique = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+int countZeroWouldStayValid = 0, countZeroWouldBeInvalid = 0, checkedNonzero = 0;
+foreach (var path in inputs)
+{
+    if (Directory.Exists(path))
+    {
+        foreach (var file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)
+                     .Where(IsPk9Name)) InspectFile(file, path);
+    }
+    else if (File.Exists(path))
+    {
+        if (IsPk9Name(path)) InspectFile(path, Path.GetDirectoryName(path)!);
+        else if (IsArchive(path)) InspectArchive(path, path, 0);
+        else errors.Add($"Skip unsupported: {path}");
+    }
+    else errors.Add($"Not found: {path}");
+}
+var grouped = results.GroupBy(e => new { e.Root, e.Generation, e.Version, e.NonzeroTracker, e.Valid })
+    .Select(g => new { g.Key.Root, g.Key.Generation, g.Key.Version, g.Key.NonzeroTracker,
+        g.Key.Valid, count = g.Count(), examples = g.Take(4).Select(e => e.Name).ToArray() }).ToArray();
+var report = new { total = results.Count, nonzeroTracker = results.Count(e => e.NonzeroTracker),
+    uniquePk9Files = unique.Count, checkedNonzero, trackerZeroWouldRemainValid = countZeroWouldStayValid,
+    trackerZeroWouldBecomeInvalid = countZeroWouldBeInvalid,
+    nativeGen9ZeroTrackerValid = results.Count(e => e.Generation == 9 && e.Version is "SL" or "VL" && !e.NonzeroTracker && e.Valid),
+    nonNativeGeneration = results.Count(e => e.Generation is > 0 and < 9), invalid = results.Count(e => !e.Valid),
+    grouped, errors, files = results };
+Console.WriteLine(JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
+return;
+
+void InspectFile(string file, string root)
+{
+    try { InspectBytes(File.ReadAllBytes(file), Path.GetRelativePath(root, file), root); }
+    catch (Exception ex) { errors.Add($"{file}: {ex.GetType().Name}: {ex.Message}"); }
+}
+
+void InspectArchive(string file, string root, int depth)
+{
+    if (depth > 4) { errors.Add($"Nested archive depth exceeded: {file}"); return; }
+    try
+    {
+        using var archive = ZipFile.OpenRead(file);
+        foreach (var entry in archive.Entries)
+        {
+            if (entry.Name.Length == 0) continue;
+            try
+            {
+                using var input = entry.Open(); using var ms = new MemoryStream(); input.CopyTo(ms);
+                var bytes = ms.ToArray();
+                string name = file + "!" + entry.FullName;
+                if (IsPk9Name(entry.FullName)) InspectBytes(bytes, name, root);
+                else if (IsArchive(entry.FullName))
+                {
+                    using var nested = new MemoryStream(bytes);
+                    using var inner = new ZipArchive(nested, ZipArchiveMode.Read);
+                    InspectNested(inner, name, root, depth + 1);
+                }
+            }
+            catch (Exception ex) { errors.Add($"{file}!{entry.FullName}: {ex.GetType().Name}: {ex.Message}"); }
+        }
+    }
+    catch (Exception ex) { errors.Add($"{file}: {ex.GetType().Name}: {ex.Message}"); }
+}
+
+void InspectNested(ZipArchive archive, string label, string root, int depth)
+{
+    if (depth > 4) { errors.Add($"Nested archive depth exceeded: {label}"); return; }
+    foreach (var entry in archive.Entries)
+    {
+        if (entry.Name.Length == 0) continue;
+        try
+        {
+            using var input = entry.Open(); using var ms = new MemoryStream(); input.CopyTo(ms);
+            var bytes = ms.ToArray(); string name = label + "!" + entry.FullName;
+            if (IsPk9Name(entry.FullName)) InspectBytes(bytes, name, root);
+            else if (IsArchive(entry.FullName))
+            {
+                using var nested = new MemoryStream(bytes);
+                using var inner = new ZipArchive(nested, ZipArchiveMode.Read);
+                InspectNested(inner, name, root, depth + 1);
+            }
+        }
+        catch (Exception ex) { errors.Add($"{label}!{entry.FullName}: {ex.GetType().Name}: {ex.Message}"); }
+    }
+}
+
+void InspectBytes(byte[] bytes, string name, string root)
+{
+    try
+    {
+        var pk = EntityFormat.GetFromBytes(bytes) ?? throw new InvalidDataException("PKHeX did not parse entity");
+        if (pk.Format < 9 || pk is not IHomeTrack p9) throw new InvalidDataException($"Expected Gen9 format, got {pk.GetType().Name}");
+        var legality = new LegalityAnalysis(pk);
+        string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
+        unique.Add(hash);
+        bool nonzero = p9.Tracker != 0;
+        bool zeroLegal = legality.Valid;
+        if (nonzero)
+        {
+            checkedNonzero++;
+            var clone = pk.Clone(); ((IHomeTrack)clone).Tracker = 0;
+            zeroLegal = new LegalityAnalysis(clone).Valid;
+            if (zeroLegal) countZeroWouldStayValid++; else countZeroWouldBeInvalid++;
+        }
+        results.Add(new(root, name, pk.Generation, pk.Version.ToString(), nonzero, legality.Valid, zeroLegal, hash));
+    }
+    catch (Exception ex) { errors.Add($"{name}: {ex.GetType().Name}: {ex.Message}"); }
+}
+
+static bool IsPk9Name(string path) => new[]{".pk9", ".pk9.bin", ".pa9", ".pa9.bin"}.Any(e=>path.EndsWith(e,StringComparison.OrdinalIgnoreCase));
+static bool IsArchive(string path) => path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ||
+    path.EndsWith(".apk", StringComparison.OrdinalIgnoreCase);
+record Entry(string Root, string Name, byte Generation, string Version, bool NonzeroTracker, bool Valid, bool ZeroTrackerValid, string Hash);

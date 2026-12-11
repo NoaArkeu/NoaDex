@@ -5,8 +5,8 @@ namespace PkGenerator.Engine;
 
 /// <summary>
 /// 跨世代独立身份重铸器：
-/// 基于全图鉴母版，每次生成都重新铸造全新合法的 PID、EncryptionConstant、TID16、SID16 与 HOME 追踪码，
-/// 确保多只同种宝可梦绝不出现重复身份证号，同时严格遵守各世代 RNG 约束（100% 绿勾）。
+/// 基于母版重铸 PID、EncryptionConstant、TID16、SID16，同时遵守各世代 RNG 约束。
+/// PK9 不伪造 HOME 记录；剑盾原生新身份保持未追踪状态，固定配信身份仍保留。
 /// </summary>
 public static class IdentityReroller
 {
@@ -17,6 +17,7 @@ public static class IdentityReroller
         bool preferZeroAtk = false,
         bool preferZeroSpa = false)
     {
+        if (!HomeTrackerPolicy.TryPrepareForReidentification(pk)) return false;
         // 仅真正配信礼物锁身份；XD 暗黑净化精灵（虽带 FatefulEncounter 标志）仍允许独立重铸 XDRNG 身份
         bool isEventGift = pk.FatefulEncounter && pk.Version != GameVersion.CXD;
         if (isEventGift)
@@ -361,6 +362,7 @@ public static class IdentityReroller
 
     private static void RerollTrackerOnly(PKM pk)
     {
+        if (pk.Format >= 9) return;
         if (pk is IHomeTrack homeTrack && pk.Generation < pk.Format)
         {
             ulong origTracker = homeTrack.Tracker;

@@ -1,0 +1,123 @@
+using System.Reflection;
+using System.Text.Json;
+using PKHeX.Core;
+using PKHeX.Core.AutoMod;
+using PkGenerator.Engine;
+
+// Never touch a running installation's data or overwrite fixture files.
+var root = Directory.GetCurrentDirectory();
+var fixtures = args.Length > 0 ? Path.GetFullPath(args[0]) : Path.Combine(root,
+    "work/noadex-rollout/NoaDex-1.1.1-Windows-x64/data/master_vault");
+var scratch = Path.Combine(Path.GetTempPath(), "NoaDex-tracker-check-" + Guid.NewGuid().ToString("N"));
+Environment.SetEnvironmentVariable("PK_DATA_DIR", scratch);
+APILegality.SetAllLegalRibbons = true;
+APILegality.SetMatchingBalls = true;
+APILegality.ForceSpecifiedBall = true;
+APILegality.AllowTrainerOverride = false;
+APILegality.Timeout = 6;
+var checks = new List<object>();
+int failed = 0;
+void Check(string name, Action action)
+{
+    try { action(); checks.Add(new {name, passed=true}); Console.WriteLine("PASS " + name); }
+    catch(Exception ex) { failed++; checks.Add(new {name, passed=false, error=ex.Message}); Console.WriteLine("FAIL " + name + ": " + ex.Message); }
+}
+void Require(bool value, string message) { if(!value) throw new Exception(message); }
+var resolve = typeof(CollectorEngine).GetMethod("ResolveTargetSaves", BindingFlags.Static | BindingFlags.NonPublic)!;
+string[] Route(ushort sp, byte form=0, string? forced=null) =>
+    ((List<(SaveFile sav, string format)>)resolve.Invoke(null, new object?[]{sp, form, forced, "HighestHonor"})!)
+        .Select(p=>p.format).ToArray();
+PKM Read(string name) => EntityFormat.GetFromBytes(File.ReadAllBytes(Path.Combine(fixtures,name)))!;
+foreach(ushort sp in new ushort[]{895,894,888,898})
+    Check($"Transfer-only #{sp} AUTO stays PK8",()=>Require(Route(sp).SequenceEqual(new[]{"PK8"}),"PK9 fallback still allowed"));
+foreach(ushort sp in new ushort[]{891,892,896,897})
+    Check($"Native SV #{sp} retains PK9 option",()=>Require(Route(sp).Contains("PK9"),"Valid SV route was blocked"));
+Check("Gen9 native route",()=>Require(Route(978).SequenceEqual(new[]{"PK9"}),"Wrong native route"));
+
+foreach(var path in Directory.GetFiles(fixtures,"0895_*.pk*"))
+{
+    var pk=EntityFormat.GetFromBytes(File.ReadAllBytes(path))!;
+    if (!HomeTrackerPolicy.HasZeroTracker(pk)) continue;
+    var key=Path.GetFileNameWithoutExtension(path);
+    var mode=key[(key.IndexOf("_PK",StringComparison.Ordinal)+5)..];
+    MasterTemplateVault.SaveTemplate(pk,pk.GetType().Name,mode,false,0,0);
+}
+Check("Transferred PK9 cache cannot be reidentified",()=>
+{
+    var pk=Read("0895_00_PK9_HIGHESTHONOR_NONSHINY.pk9"); var before=pk.Data.ToArray();
+    Require(!IdentityReroller.RerollUniqueIdentity(pk),"Transferred PK9 accepted");
+    Require(before.SequenceEqual(pk.Data),"Blocked PK9 was mutated");
+});
+var nativeTracked=new PK9{Species=978,Version=GameVersion.SL,Tracker=123456789};
+Check("Tracked native PK9 cannot reuse seed tracker",()=>Require(!IdentityReroller.RerollUniqueIdentity(nativeTracked),"Tracked identity reused"));
+Check("Native PA9 must also have zero tracker",()=>
+{
+    var pk=new PA9{Species=721,Version=GameVersion.ZA,Tracker=1};
+    Require(!HomeTrackerPolicy.CanGenerate(pk),"Nonzero PA9 accepted");pk.Tracker=0;
+    Require(HomeTrackerPolicy.CanGenerate(pk),"Native zero-tracker PA9 incorrectly blocked");
+});
+Check("Saving a nonzero PK9 seed fails",()=>
+{
+    try { MasterTemplateVault.SaveTemplate(nativeTracked,"PK9","HighestHonor",false,0,0); }
+    catch(HomeTrackerRequiredException) { return; }
+    throw new Exception("Saving nonzero PK9 was allowed");
+});
+Check("Existing database upgrade backs up and removes unsafe PK9",()=>
+{
+    var dir=Path.Combine(scratch,"upgrade/master_vault"); Directory.CreateDirectory(dir);
+    var unsafeName="0895_00_PK9_HIGHESTHONOR_NONSHINY.pk9";
+    var original=File.ReadAllBytes(Path.Combine(fixtures,unsafeName)); File.WriteAllBytes(Path.Combine(dir,unsafeName),original);
+    Gen9StorageMigration.Run(dir);
+    Require(!File.Exists(Path.Combine(dir,unsafeName)),"Unsafe file remains in active database");
+    var saved=Path.Combine(scratch,"upgrade/tracker-backup",HomeTrackerPolicy.Revision,"master_vault",unsafeName);
+    Require(File.ReadAllBytes(saved).SequenceEqual(original),"Original backup mismatch");
+    Gen9StorageMigration.Run(dir);
+});
+
+var generated=new List<object>();
+CollectorResult Generate(string name,string text,string? forced,string mode,ushort species,bool shiny,string container)
+{
+    var result=CollectorEngine.GenerateBest(text,forced,mode);
+    // Validate exported bytes too, not just the mutable in-memory object.
+    var pk=EntityFormat.GetFromBytes(result.RawBytes)!;
+    var legality=new LegalityAnalysis(pk);
+    generated.Add(new{name,container=pk.GetType().Name,origin=pk.Version.ToString(),generation=pk.Generation,
+        shiny=pk.IsShiny,tracker=(pk as IHomeTrack)?.Tracker,legal=legality.Valid,result.FromMasterVault,
+        pid=pk.PID.ToString("X8"),tid=pk.TID16,ribbons=result.RibbonAndMarkCount});
+    Require(pk.Species==species && pk.IsShiny==shiny && result.ContainerFormat==container,"Unexpected species/shiny/container");
+    Require(legality.Valid,legality.Report());
+    Require((pk as IHomeTrack)?.Tracker==0,"Generated native file has nonzero HOME tracker");
+    return result;
+}
+Check("Regidrago nonshiny AUTO with existing PK9 seed",()=>Generate("Regidrago AUTO","Regidrago\nLevel: 100\nShiny: No",null,"HighestHonor",895,false,"PK8"));
+Check("Regidrago shiny AUTO ignores unsafe cached history",()=>Generate("Regidrago shiny","Regidrago\nLevel: 100\nShiny: Yes",null,"ForceShiny",895,true,"PK8"));
+Check("Regidrago explicit PK8",()=>Generate("Regidrago PK8","Regidrago\nLevel: 100\nShiny: No","PK8","HighestHonor",895,false,"PK8"));
+Check("Regidrago repeated cache generation stays untracked",()=>Generate("Regidrago repeat","Regidrago\nLevel: 100\nShiny: Yes",null,"ForceShiny",895,true,"PK8"));
+Check("Regidrago explicit PK9 reports HOME requirement",()=>
+{
+    try { CollectorEngine.GenerateBest("Regidrago\nLevel: 100\nShiny: No","PK9"); }
+    catch(InvalidOperationException ex) when(ex.Message.Contains("HOME") && ex.Message.Contains("PK8")) { return; }
+    throw new Exception("Missing explicit HOME/PK8 failure");
+});
+Check("Regieleki fresh generation",()=>Generate("Regieleki","Regieleki\nLevel: 100\nShiny: No",null,"HighestHonor",894,false,"PK8"));
+Check("Native Gen9 still generates",()=>Generate("Dondozo","Dondozo\nLevel: 100\nShiny: No","PK9","HighestHonor",977,false,"PK9"));
+Check("Ancient origin cannot silently fall back to Gen9",()=>
+{
+    try { CollectorEngine.GenerateBest("Farigiraf\nLevel: 100\nShiny: No","PK9"); }
+    catch(HomeTrackerRequiredException) { return; }
+    throw new Exception("Ancient origin was silently replaced");
+});
+Check("Legacy NGC PK8 origin and Earth ribbon retained",()=>
+{
+    var pk=Read("0143_00_PK8_HIGHESTHONOR.pk8");
+    MasterTemplateVault.SaveTemplate(pk,"PK8","HighestHonor_NonShiny",true,0,0);
+    var result=CollectorEngine.GenerateBest("Snorlax\nLevel: 100\nShiny: No");
+    Require(result.Pokemon.Version==GameVersion.CXD && result.HasEarthRibbon && new LegalityAnalysis(result.Pokemon).Valid,"Legacy origin/ribbon changed");
+});
+var report=new{coreVersion=typeof(PKM).Assembly.GetName().Version!.ToString(),passed=checks.Count-failed,failed,
+    checks,generated,scope="Shared engine on Windows .NET 10; no HOME server or physical Switch test"};
+var reportPath=Path.Combine(scratch,"tracker-regression.json");
+Directory.CreateDirectory(scratch);File.WriteAllText(reportPath,JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));
+Console.WriteLine(JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));
+Console.WriteLine("Report: "+reportPath);
+Environment.ExitCode=failed==0?0:1;

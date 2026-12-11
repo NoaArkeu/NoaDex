@@ -27,6 +27,7 @@ internal sealed class MobileApi
         Directory.CreateDirectory(Exports);Directory.CreateDirectory(Path.Combine(Exports,"received"));
         APILegality.SetAllLegalRibbons=true;APILegality.SetMatchingBalls=true;APILegality.ForceSpecifiedBall=true;
         APILegality.UseCompetitiveMarkings=true;APILegality.AllowTrainerOverride=false;APILegality.Timeout=6;
+        Gen9StorageMigration.Run(Path.Combine(root,"data/form_vault"));
         prebuilder=new FormPrebuilder(Site);
     }
     private static JsonElement Body(string text) => JsonDocument.Parse(string.IsNullOrEmpty(text)?"{}":text).RootElement.Clone();
@@ -43,7 +44,15 @@ internal sealed class MobileApi
         {
             switch(path)
             {
-                case "/api/health":return Reply.Json(new {status="healthy",version="1.1.2-alpha1",platform="Android",vaultCount=MasterTemplateVault.Count,offline=true});
+                case "/api/health":return Reply.Json(new {status="healthy",version="1.2.1-alpha1",platform="Android",vaultCount=MasterTemplateVault.Count,offline=true,trackerPolicy=HomeTrackerPolicy.Revision});
+                case "/api/visual/options":
+                    if(method!="POST")return Reply.Json(new{error="请使用 POST 请求"},405);
+                    var options=await VisualEditorOptions.GetAsync(new VisualOptionsRequest(Str(body,"header")??"",Str(body,"forceContainer"),Str(body,"honorMode"),Num(body,"level",100),body.TryGetProperty("shiny",out var optionsShiny)&&optionsShiny.ValueKind==JsonValueKind.True,Str(body,"ball")));
+                    return Reply.Json(options,options.StatusCode);
+                case "/api/legality/check":
+                    if(method!="POST")return Reply.Json(new{error="请使用 POST 请求"},405);
+                    var check=await VisualLegalityChecker.CheckAsync(new VisualLegalityRequest(Str(body,"text")??"",Str(body,"forceContainer"),Str(body,"honorMode"),Str(body,"targetTrainerName"),Str(body,"targetLanguage")));
+                    return Reply.Json(check,check.StatusCode);
                 case "/api/generate":return await Generate(body);
                 case "/api/templates":return Reply.Json(new {vaultCount=MasterTemplateVault.Count,prebuild=prebuilder.State,templates=MasterTemplateVault.GetAll().Take(100)});
                 case "/api/templates/prebuild":

@@ -1,0 +1,14 @@
+using PKHeX.Core;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Security.Cryptography;
+var en=GameInfo.GetStrings("en");var zh=GameInfo.GetStrings("zh-Hans");
+var data=JsonNode.Parse(File.ReadAllText(args[0]))!.AsObject();
+foreach(var node in data["forms"]!.AsArray()) {
+ var f=node!.AsObject();ushort species=(ushort)(int)f["id"]!;byte form=(byte)(int)f["form"]!;
+ if(species is 678 or 876 or 902 or 916) f["formZh"]=form==0?"雄性":"雌性";
+}
+data["moveTypes"]=JsonSerializer.SerializeToNode(Enumerable.Range(0,en.Move.Count).Select(i=>new{id=i,type=(int)MoveInfo.GetType((ushort)i,EntityContext.Gen9)}));
+data["ballNames"]=JsonSerializer.SerializeToNode(Enum.GetValues<Ball>().Where(x=>(int)x>0&&(int)x<zh.balllist.Length).Select(x=>new{id=(int)x,name=x.ToString(),zh=zh.balllist[(int)x]}));
+File.WriteAllText(args[0],data.ToJsonString());
+Console.WriteLine("Exported move types and complete ball names from pinned PKHeX.");

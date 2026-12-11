@@ -129,6 +129,7 @@
   <link rel="stylesheet" href="./preview.css?v=island-1" />
   <link rel="stylesheet" href="./team-review.css?v=island-1" />
   <link rel="stylesheet" href="./island-icons.css?v=woodland-2" />
+  <link rel="stylesheet" href="./chinese-controls.css?v=1.2.0-moves1" />
 </head>
 <body>
   <div class="container">
@@ -885,12 +886,12 @@ DNS        ：8.8.8.8</div>
       return CN_SPECIES_MAP[trimmed] || trimmed;
     }
 
-    function buildShowdownTextFromVisual() {
-      const sp = resolveSpeciesName(document.getElementById("speciesInput").value);
-      const form = document.getElementById("formInput").value.trim();
+    function buildShowdownTextFromVisual(names = {}) {
+      const sp = resolveSpeciesName((names.speciesInput ?? document.getElementById("speciesInput").value));
+      const form = (names.formInput ?? document.getElementById("formInput").value).trim();
       const gender = document.getElementById("genderSelect").value;
-      const item = normalizeEnName(document.getElementById("itemInput").value);
-      const ability = normalizeEnName(document.getElementById("abilityInput").value);
+      const item = normalizeEnName((names.itemInput ?? document.getElementById("itemInput").value));
+      const ability = normalizeEnName((names.abilityInput ?? document.getElementById("abilityInput").value));
       const level = Math.max(1, Math.min(100, parseInt(document.getElementById("levelInput").value, 10) || 100));
       const shiny = document.getElementById("shinyCheck").checked;
       const tera = document.getElementById("teraSelect").value;
@@ -925,7 +926,7 @@ DNS        ：8.8.8.8</div>
       else if (ivPreset === "6V") lines.push("IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe");
 
       ["move1", "move2", "move3", "move4"].forEach(id => {
-        const m = normalizeEnName(document.getElementById(id).value);
+        const m = normalizeEnName(names[id] ?? document.getElementById(id).value);
         if (m) lines.push(`- ${m}`);
       });
 
@@ -1939,5 +1940,6 @@ DNS        ：8.8.8.8</div>
   <script src="./team-review.js?v=forms-1"></script>
   <script src="./vault-forms.js?v=1"></script>
   <script src="./island-icons.js?v=woodland-1"></script>
+  <script src="./chinese-controls.js?v=1.2.0-moves1"></script>
 </body>
 </html>

@@ -10,6 +10,7 @@ var app = builder.Build();
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
+app.MapVisualLegality();
 
 APILegality.SetAllLegalRibbons = true;
 APILegality.SetMatchingBalls = true;
@@ -17,6 +18,8 @@ APILegality.ForceSpecifiedBall = true;
 APILegality.UseCompetitiveMarkings = true;
 APILegality.AllowTrainerOverride = false;
 APILegality.Timeout = 6;
+
+Gen9StorageMigration.Run(Path.Combine(Environment.GetEnvironmentVariable("PK_DATA_DIR") ?? "data", "form_vault"));
 
 var exportDir = Environment.GetEnvironmentVariable("PK_EXPORT_DIR") ?? (Directory.Exists("exports") ? "exports" : null);
 
@@ -840,7 +843,7 @@ app.MapGet("/api/vault/download-zip", async (string? q, int? gen, string? ball, 
     return Results.File(ms.ToArray(), "application/zip", zipName);
 });
 
-app.MapGet("/api/health", () => Results.Ok(new { status = "healthy", version = typeof(CollectorEngine).Assembly.GetName().Version!.ToString(3), vaultCount = MasterTemplateVault.Count, time = DateTime.UtcNow }));
+app.MapGet("/api/health", () => Results.Ok(new { status = "healthy", version = typeof(CollectorEngine).Assembly.GetName().Version!.ToString(3), vaultCount = MasterTemplateVault.Count, trackerPolicy = HomeTrackerPolicy.Revision, time = DateTime.UtcNow }));
 
 app.MapPost("/api/vault/sample-audit", (SampleAuditRequest? req) =>
 {

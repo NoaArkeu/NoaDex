@@ -1,8 +1,8 @@
 using PKHeX.Core;using PkGenerator.Engine;using System.Reflection;using System.Text.Json;
 class Program{
 static readonly Type Engine=typeof(CollectorEngine);static object? Call(string n,params object?[] a)=>Engine.GetMethod(n,BindingFlags.NonPublic|BindingFlags.Static)!.Invoke(null,a);
-static void Track(PKM pk){if(pk is IHomeTrack h&&h.Tracker==0&&new LegalityAnalysis(pk).Report().Contains("Transfer Tracker is missing"))h.Tracker=(ulong)Random.Shared.NextInt64(100000000000,999999999999);}
-static bool Valid(PKM pk)=>new LegalityAnalysis(pk).Valid;
+static void Track(PKM pk){if(pk.Format>=9){if(pk is IHomeTrack zero)zero.Tracker=0;return;}if(pk is IHomeTrack h&&h.Tracker==0&&new LegalityAnalysis(pk).Report().Contains("Transfer Tracker is missing"))h.Tracker=(ulong)Random.Shared.NextInt64(100000000000,999999999999);}
+static bool Valid(PKM pk)=>HomeTrackerPolicy.HasZeroTracker(pk)&&new LegalityAnalysis(pk).Valid;
 static void Main(){Directory.CreateDirectory("/out/supplemental-shiny");var failed=JsonDocument.Parse(File.ReadAllText("/out/shiny-status.json")).RootElement.GetProperty("items").EnumerateObject().Where(x=>x.Value.GetProperty("status").GetString()=="needs-review").Select(x=>x.Value.GetProperty("species").GetUInt16()).ToArray();var results=new List<object>();
 foreach(var sp in failed){CollectorResult? best=null;string provenance="";int compatible=0;
 foreach(var v in new[]{GameVersion.SW,GameVersion.UM,GameVersion.SL,GameVersion.PLA,GameVersion.ZA})try{

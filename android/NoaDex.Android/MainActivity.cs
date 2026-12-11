@@ -81,9 +81,18 @@ public class MainActivity:Activity
             }
         }
         var stamp=Path.Combine(directory,"site-version.txt");
-        if(!File.Exists(stamp)||File.ReadAllText(stamp)!="android-alpha1")
+        if(!File.Exists(stamp)||File.ReadAllText(stamp)!="android-1.2.1-moves-v1")
         {
-            Extract("site.zip");File.WriteAllText(stamp,"android-alpha1");
+            // Replace the entire packaged site so removed library files do not
+            // survive an APK upgrade. User vault/exports/queues live elsewhere.
+            string site=Path.Combine(directory,"site");
+            if(Directory.Exists(site))
+            {
+                string backup=Path.Combine(directory,"data/tracker-backup/site-"+Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(Path.GetDirectoryName(backup)!);
+                Directory.Move(site,backup);
+            }
+            Extract("site.zip");File.WriteAllText(stamp,"android-1.2.1-moves-v1");
         }
         if(!File.Exists(Path.Combine(directory,"data/master_vault/vault_index.json")))Extract("master-vault.zip");
         File.WriteAllText(Path.Combine(directory,"site/android-bridge.js"),BridgeScript);
