@@ -1,0 +1,16 @@
+# Mobile server responsiveness regression
+
+Compile the actual Android `LocalServer`, `MobileApi` and shared engine on .NET 10.
+Only Android logging and the JNI/Python boundary are replaced. The latter waits
+500ms to model a slow exchange status read. The server starts on a dedicated UI
+synchronization context, as it does in `MainActivity`.
+
+Provide an isolated root with `data/master_vault` from the clean seed and a `site`
+directory. Run with `-p:LocalDependencyDirectory=<tested published DLL folder>`.
+The program requests the first vault page, then a slow exchange status together
+with a UI callback and concurrent health read. `--expect-blocked` reproduces the
+old behavior; default mode requires a responsive UI and independent health read.
+`-p:ServerSource=<old LocalServer.cs>` selects a saved baseline source.
+
+This is a synchronization-context regression, not an Android device or actual
+Switch exchange test. It does not start trades or alter queues.

@@ -1,0 +1,27 @@
+using System.Text.Json;
+
+namespace Android.Util
+{
+    internal static class Log
+    {
+        internal static void Error(string tag, string text) => Console.Error.WriteLine(tag + ": " + text);
+    }
+}
+
+namespace NoaDex.Mobile
+{
+    // This test substitutes only the JNI/Python boundary. The actual Android
+    // LocalServer, MobileApi, vault query and engine sources are compiled above.
+    internal static class PythonLan
+    {
+        internal static readonly ManualResetEventSlim StatusEntered = new();
+        internal static int RequestThread;
+        internal static JsonElement Call(string path, string verb = "GET", object? body = null, string? broadcast = null)
+        {
+            RequestThread = Environment.CurrentManagedThreadId;
+            StatusEntered.Set();
+            Thread.Sleep(500);
+            return JsonSerializer.SerializeToElement(new { running = false, logs = Array.Empty<string>(), queue = Array.Empty<string>(), index = 0 });
+        }
+    }
+}

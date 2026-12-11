@@ -39,7 +39,7 @@ public class MainActivity:Activity
                 await Task.Run(()=>Prepare(root));
                 // Chaquopy's AndroidPlatform must be initialized with the app Context.
                 PythonLan.Initialize(ApplicationContext!,root);
-                var api=new MobileApi(root,active=>RunOnUiThread(()=>SetExchangeLifetime(active)));
+                var api=await Task.Run(()=>new MobileApi(root,active=>RunOnUiThread(()=>SetExchangeLifetime(active))));
                 server=new LocalServer(api);server.Start();
                 Android.Util.Log.Info("NoaDex","NOADEX_READY "+server.Port);
                 File.WriteAllText(Path.Combine(root,"mobile-port.txt"),server.Port.ToString());
@@ -171,7 +171,21 @@ public class MainActivity:Activity
     (()=>{'use strict';const objects=new Map(),original=URL.createObjectURL.bind(URL),revoke=URL.revokeObjectURL.bind(URL);URL.createObjectURL=blob=>{const url=original(blob);objects.set(url,blob);return url};URL.revokeObjectURL=url=>{objects.delete(url);return revoke(url)};
     const save=(name,blob)=>{const reader=new FileReader();reader.onload=()=>NoaDexAndroid.save(name,String(reader.result).split(',')[1]);reader.readAsDataURL(blob)};
     const click=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(objects.has(this.href)){save(this.download||'NoaDex.bin',objects.get(this.href));return}return click.call(this)};
-    addEventListener('DOMContentLoaded',()=>{const note=document.createElement('div');note.className='preview-note';note.style.padding='12px';note.textContent='NoaDex Android 实验版：生成与数据库在手机本机运行。先用同一Wi-Fi验证交换，热点模式需实机确认。';document.querySelector('.container')?.prepend(note);
+    addEventListener('DOMContentLoaded',()=>{
+    // Keep slow status reads from accumulating when a user reopens the LAN tab
+    // or a polling interval fires before the previous request has completed.
+    for(const name of ['swshRefresh','swshRefreshReceived','swshInit']){
+      const original=window[name];if(typeof original!=='function')continue;let pending=null;
+      window[name]=function(...args){if(pending)return pending;pending=Promise.resolve().then(()=>original.apply(this,args)).finally(()=>{pending=null});return pending};
+    }
+    const toggle=window.swshToggleAuto;
+    const lanVisible=()=>!document.hidden&&!document.getElementById('lanPanel')?.classList.contains('hidden');
+    if(typeof toggle==='function')window.swshToggleAuto=function(){
+      if(!lanVisible()){if(swshState.timer){clearInterval(swshState.timer);swshState.timer=null}return}
+      return toggle.apply(this,arguments);
+    };
+    document.addEventListener('visibilitychange',()=>{if(lanVisible())window.swshInit();else window.swshToggleAuto()});
+    const note=document.createElement('div');note.className='preview-note';note.style.padding='12px';note.textContent='NoaDex Android 实验版：生成与数据库在手机本机运行。先用同一Wi-Fi验证交换，热点模式需实机确认。';document.querySelector('.container')?.prepend(note);
     const auditDesktop=document.querySelector('button[onclick="runAudit()"]');if(auditDesktop){auditDesktop.disabled=true;auditDesktop.textContent='桌面版45项回归（手机请使用随机抽测）'}
     for(const id of ['lanStartBtn','lanStopBtn']){const control=document.getElementById(id);if(control){control.disabled=true;control.title='Android实验版使用上方局域网直连；不提供Docker公网中继'}}
     const ipInput=document.getElementById('swshOurIp');if(ipInput?.parentElement?.parentElement?.firstChild?.nodeType===3)ipInput.parentElement.parentElement.firstChild.textContent='手机Wi-Fi或热点IP（留空自动探测）';const player=document.getElementById('swshPlayerName');if(player)player.value='NoaDex';

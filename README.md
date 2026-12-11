@@ -14,7 +14,7 @@ Windows包完整解压后双击 `START.cmd`，自带运行环境和2494条干净
 
 NoaDex 的收藏策略、数据库、网页与部署流程由本项目组织；底层宝可梦数据与合法性分析依赖 **PKHeX.Core / AutoMod**，交换功能使用随仓库保留的 **pokeldn / LDN** 组件。依赖源码、致谢和许可证继续保留。
 
-Android 本地实验版：见 [安装、构建与验证边界](docs/android-alpha.md)。手机运行生成引擎与数据库，不依赖树莓派；实体手机热点及 Switch 完整交换仍需实测。Windows当前版本为1.2.1，Android为1.2.1-alpha1。
+Android 本地实验版：见 [安装、构建与验证边界](docs/android-alpha.md)。手机运行生成引擎与数据库，不依赖树莓派；实体手机热点及 Switch 完整交换仍需实测。Windows当前版本为1.2.1，Android为1.2.1-alpha2。[Android 对应源码](https://github.com/NoaArkeu/NoaDex/releases/download/noadex-v1.2.1/NoaDex-1.2.1-alpha2-Android-Sources.zip)。
 
 新版首页保留原生 HTML/CSS/JavaScript，无 Node/Vite 构建链；支持整队输入预览、按形态浏览专题库、元数据索引查询、形态清单预构建与导出防覆盖。剑盾面板提供队列上移/下移/置顶重发/清理已完成，停止交换后操作；只移出队列，不删除文件。
 

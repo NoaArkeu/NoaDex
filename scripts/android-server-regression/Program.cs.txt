@@ -1,0 +1,71 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Text.Json;
+using NoaDex.Mobile;
+
+var root = Path.GetFullPath(args[0]);
+var expectBlocked = args.Contains("--expect-blocked");
+var api = await Task.Run(() => new MobileApi(root, _ => { }));
+using var ui = new UiContext();
+LocalServer? server = null;
+await ui.Invoke(() => { server = new LocalServer(api); server.Start(); });
+using var http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{server!.Port}"), Timeout = TimeSpan.FromSeconds(30) };
+using var health = await http.GetAsync("/api/health"); health.EnsureSuccessStatusCode();
+ui.ResetGap();
+var watch = Stopwatch.StartNew();
+using var vault = await http.GetAsync("/api/vault?limit=50&offset=0"); vault.EnsureSuccessStatusCode();
+var vaultMs = watch.ElapsedMilliseconds;
+using var vaultJson = JsonDocument.Parse(await vault.Content.ReadAsStringAsync());
+if (vaultJson.RootElement.GetProperty("items").GetArrayLength() != 50) throw new Exception("Vault page missing");
+watch.Restart();
+var statusRequest = http.GetAsync("/api/swsh/status");
+if (!await Task.Run(() => PythonLan.StatusEntered.Wait(10000))) throw new Exception("Status handler not reached");
+var uiAck = ui.Invoke(() => { });
+var responsiveDuringStatus = await Task.WhenAny(uiAck, Task.Delay(150)) == uiAck;
+var healthWatch = Stopwatch.StartNew();
+using var concurrentHealth = await http.GetAsync("/api/health"); concurrentHealth.EnsureSuccessStatusCode();
+var concurrentHealthMs = healthWatch.ElapsedMilliseconds;
+using var status = await statusRequest; status.EnsureSuccessStatusCode();
+await uiAck;
+var result = new { expectBlocked, responsiveDuringStatus, concurrentHealthMs, vaultMs,
+    maxUiGapMs = ui.MaxGapMs, uiThread = ui.ThreadId, pythonThread = PythonLan.RequestThread,
+    scope = "Desktop synchronization-context reproduction using actual mobile HTTP/API code; JNI replaced with 500ms status stub" };
+Console.WriteLine(JsonSerializer.Serialize(result));
+if (expectBlocked)
+{
+    if (responsiveDuringStatus || PythonLan.RequestThread != ui.ThreadId) throw new Exception("Old UI blockage not reproduced");
+}
+else if (!responsiveDuringStatus || PythonLan.RequestThread == ui.ThreadId || concurrentHealthMs >= 300)
+    throw new Exception("Request work blocked UI or concurrent reads");
+
+sealed class UiContext : SynchronizationContext, IDisposable
+{
+    private readonly BlockingCollection<(SendOrPostCallback Callback, object? State)> queue = new();
+    private readonly Thread thread;
+    private long maxGap;
+    internal int ThreadId => thread.ManagedThreadId;
+    internal double MaxGapMs => Interlocked.Read(ref maxGap) * 1000d / Stopwatch.Frequency;
+    internal void ResetGap() => Interlocked.Exchange(ref maxGap, 0);
+    internal UiContext()
+    {
+        thread = new Thread(() => {
+            SetSynchronizationContext(this);
+            long last = Stopwatch.GetTimestamp();
+            while (!queue.IsCompleted)
+            {
+                if (queue.TryTake(out var item, 10)) item.Callback(item.State);
+                var now = Stopwatch.GetTimestamp(); var gap = now - last; last = now;
+                if (gap > Interlocked.Read(ref maxGap)) Interlocked.Exchange(ref maxGap, gap);
+            }
+        }) { IsBackground = true, Name = "Simulated Android UI" };
+        thread.Start();
+    }
+    public override void Post(SendOrPostCallback callback, object? state) => queue.Add((callback, state));
+    internal Task Invoke(Action action)
+    {
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Post(_ => { try { action(); done.SetResult(); } catch (Exception error) { done.SetException(error); } }, null);
+        return done.Task;
+    }
+    public void Dispose() { queue.CompleteAdding(); thread.Join(1000); queue.Dispose(); }
+}

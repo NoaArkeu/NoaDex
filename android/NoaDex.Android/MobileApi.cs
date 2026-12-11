@@ -151,16 +151,16 @@ internal sealed class MobileApi
         finally{generate.Release();}
     }
 
-    private VaultBrowseEntry[] Filter(System.Uri uri)
+    private VaultBrowseEntry[] Filter(System.Uri uri,VaultBrowseEntry[]? snapshot=null)
     {
         var q=(Query(uri,"q")??"").Trim();var gen=QueryInt(uri,"gen",0);var ball=Query(uri,"ball");var shiny=Query(uri,"shiny");
-        return VaultBrowseIndex.Snapshot().Where(x=>(gen<=0||x.Gen==gen)&&(string.IsNullOrEmpty(ball)||x.BallEn.Contains(ball,StringComparison.OrdinalIgnoreCase)||x.BallZh.Contains(ball))&&
+        return (snapshot??VaultBrowseIndex.Snapshot()).Where(x=>(gen<=0||x.Gen==gen)&&(string.IsNullOrEmpty(ball)||x.BallEn.Contains(ball,StringComparison.OrdinalIgnoreCase)||x.BallZh.Contains(ball))&&
             (string.IsNullOrEmpty(shiny)||x.IsShiny==(shiny=="1"))&&(q.Length==0||x.SpeciesZh.Contains(q)||x.SpeciesEn.Contains(q,StringComparison.OrdinalIgnoreCase)||x.FileName.Contains(q,StringComparison.OrdinalIgnoreCase)||x.Species.ToString()==q||x.OriginZh.Contains(q)||x.BallZh.Contains(q))).ToArray();
     }
     private Reply Vault(System.Uri uri)
     {
-        var filtered=Filter(uri);var offset=Math.Max(0,QueryInt(uri,"offset",0));var limit=Math.Clamp(QueryInt(uri,"limit",50),1,500);
-        return Reply.Json(new{totalVaultFiles=VaultBrowseIndex.Snapshot().Length,totalMatched=filtered.Length,offset,limit,items=filtered.Skip(offset).Take(limit).Select(x=>new{
+        var snapshot=VaultBrowseIndex.Snapshot();var filtered=Filter(uri,snapshot);var offset=Math.Max(0,QueryInt(uri,"offset",0));var limit=Math.Clamp(QueryInt(uri,"limit",50),1,500);
+        return Reply.Json(new{totalVaultFiles=snapshot.Length,totalMatched=filtered.Length,offset,limit,items=filtered.Skip(offset).Take(limit).Select(x=>new{
             fileName=x.FileName,parseError=x.ParseError,species=x.Species,form=x.Form,gender=x.Gender,speciesName=x.SpeciesZh,speciesNameEn=x.SpeciesEn,gen=x.Gen,originGen=x.OriginGen,
             ball=x.BallEn,ballZh=x.BallZh,originGame=x.OriginEn,originGameZh=x.OriginZh,language=x.Language,isShiny=x.IsShiny,hasEarthRibbon=x.HasEarthRibbon,ribbonsCount=x.RibbonsCount,metLocation=x.MetLocation,sizeBytes=x.SizeBytes})});
     }

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ServerSource Condition="'$(ServerSource)' == ''">../../android/NoaDex.Android/LocalServer.cs</ServerSource>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs.txt" /><Compile Include="Stubs.cs.txt" />
+    <Compile Include="$(ServerSource)" Link="LocalServer.cs" />
+    <Compile Include="../../android/NoaDex.Android/MobileApi.cs" Link="MobileApi.cs" />
+    <Compile Include="../../Engine/*.cs" Exclude="../../Engine/VisualLegalityEndpoint.cs" Link="Engine/%(Filename)%(Extension)" />
+    <Reference Include="PKHeX.Core"><HintPath>$(LocalDependencyDirectory)/PKHeX.Core.dll</HintPath></Reference>
+    <Reference Include="PKHeX.Core.AutoMod"><HintPath>$(LocalDependencyDirectory)/PKHeX.Core.AutoMod.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>
