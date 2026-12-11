@@ -1,0 +1,20 @@
+/* No emoji fonts: original SVG artwork shares the site's wood, paper and leaf palette. */
+.nd-icon{display:inline-block;width:1.25em;height:1.25em;min-width:0;flex:0 0 auto;vertical-align:-.24em;overflow:visible;pointer-events:none;fill:none;stroke:none;filter:drop-shadow(0 1px 0 #fff3d333)}
+button>.nd-icon,a>.nd-icon,summary>.nd-icon{width:1.3em;height:1.3em}
+.studio-nav .tab-btn>.nd-icon{width:29px;height:29px;filter:drop-shadow(0 1px 1px #624b3326)}
+.theme-toggle>.nd-icon{width:24px;height:24px}
+.log-box .nd-icon,#vaultInfo .nd-icon,.queue-select .nd-icon{width:1.15em;height:1.15em;vertical-align:-.2em}
+.preview-shiny .nd-icon,.tag-pill .nd-icon{width:1.1em;height:1.1em}
+select[data-nd-icon]{background-image:var(--nd-select-icon)!important;background-repeat:no-repeat!important;background-size:21px 21px!important;background-position:10px center!important;padding-left:36px!important}
+.settings-label:before{content:"";display:inline-block;width:21px;height:21px;margin-right:7px;vertical-align:-5px;background:url('./assets/icons/settings.svg') center/contain no-repeat}
+.settings-hint:after{content:"";display:inline-block;width:16px;height:16px;margin-left:5px;padding:0;vertical-align:-3px;background:url('./assets/icons/chevron.svg') center/contain no-repeat}
+.preview-settings[open] .settings-hint:after{content:"";transform:rotate(180deg)}
+.prompt-button:after{content:"";display:inline-block;width:19px;height:19px;margin-left:5px;vertical-align:-4px;background:url('./assets/icons/copy.svg') center/contain no-repeat}
+#generateActionPanel .action-bar>div:before{content:"";display:inline-block;width:21px;height:21px;margin-right:7px;vertical-align:-4px;background:url('./assets/icons/flower.svg') center/contain no-repeat}
+#generateActionPanel .primary:before{content:"";display:inline-block;width:23px;height:23px;margin-right:6px;vertical-align:-5px;background:url('./assets/icons/leaf.svg') center/contain no-repeat}
+html:has(link[href*="reference-ui.css"]) #rawPanel input[type="checkbox"]:checked:after{content:"";position:absolute;inset:0;background:url('./assets/icons/success.svg') center/contain no-repeat;pointer-events:none}
+:root[data-theme="dark"] .nd-icon{filter:drop-shadow(0 1px 1px #18221880)}
+@media(max-width:720px){.studio-nav .tab-btn>.nd-icon{width:24px;height:24px}}
+
+/* Keep the cleaned illustration softly lit against the night sky. */
+:root[data-theme="dark"] .studio-intro .island-companion{filter:brightness(.92) saturate(.86);}

@@ -1,0 +1,4 @@
+.static-preview-notice{max-width:1368px;margin:0 auto 10px;padding:8px 14px;background:#f5e4ba;border:1px dashed #aa8859;border-radius:8px;color:#604b30;font:13px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;text-align:center}
+button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:1;cursor:default}
+button:disabled{filter:saturate(.75)}
+@media(max-width:720px){.static-preview-notice{margin:0 0 12px;border-radius:0}}
