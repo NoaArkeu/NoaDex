@@ -126,6 +126,7 @@
     .tag-pill.earth { background: rgba(52, 211, 153, 0.18); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.45); }
     .tag-pill.err { background: rgba(248, 113, 113, 0.2); color: var(--red); }
   </style>
+  <link rel="stylesheet" href="./island-icons.css?v=woodland-1" />
 </head>
 <body>
   <div class="container">
@@ -582,9 +583,7 @@ Champions EVs: 32 HP / 1 Def / 1 SpA / 24 SpD / 8 Spe
 · 收到对方精灵后点「⬇ 下载收到的精灵」可取回 .pk8</div>
         </div>
         <div style="margin-top:12px;font-size:0.84rem;color:var(--muted);line-height:1.7;">
-          说明：本功能使用 <code>swsh-lan</code> 容器（pokeldn 的 Pia 局域网实现），<code>network_mode: host</code> +
-          <code>NET_ADMIN/NET_RAW</code> 权限，直接在宿主网卡上监听 Switch 的局域网广播。
-          不依赖中继服务器，也不需要在 Switch 上安装任何自制程序。
+          感谢 pokeldn。
         </div>
       </div>
 
@@ -1859,5 +1858,6 @@ DNS        ：8.8.8.8</div>
     loadTargetProfile();
     refreshVault();
   </script>
+  <script src="./island-icons.js?v=woodland-1"></script>
 </body>
 </html>
