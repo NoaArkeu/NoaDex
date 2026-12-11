@@ -6,7 +6,7 @@
 
 推荐道具、招式合法/不合法分组、中文选择及合法性检测已同步到网页版、Windows离线版和Android实验版。性格允许合法薄荷达到目标修正；完整报告保留原始性格与配置差异。招式分组按参考来源，配招组合仍需完整检测。维护见 [中文编辑说明](docs/chinese-controls.md)。
 
-[Windows离线完整包](https://github.com/NoaArkeu/NoaDex/releases/download/noadex-v1.2.1/NoaDex-1.2.1-Windows-x64.zip) · [Android实验版APK](https://github.com/NoaArkeu/NoaDex/releases/download/noadex-v1.2.1/NoaDex-1.2.1-alpha1-Android.apk) · [完整对应源码](https://github.com/NoaArkeu/NoaDex/releases/download/noadex-v1.2.1/NoaDex-1.2.1-Sources.zip)
+[Windows离线完整包](https://github.com/NoaArkeu/NoaDex/releases/download/noadex-v1.2.1/NoaDex-1.2.1-Windows-x64.zip) · [Android实验版APK](https://github.com/NoaArkeu/NoaDex/releases/download/noadex-v1.2.1/NoaDex-1.2.1-alpha2-Android.apk) · [完整对应源码](https://github.com/NoaArkeu/NoaDex/releases/download/noadex-v1.2.1/NoaDex-1.2.1-Sources.zip)
 
 Windows包完整解压后双击 `START.cmd`，自带运行环境和2494条干净母版，不依赖作者树莓派。Android安装APK后在手机本地运行。旧版本不会自动更新：Windows升级前停止程序并备份保留个人 `data/exports/logs`；Android同签名覆盖安装保留应用数据。详细说明见 [Windows部署](docs/windows-package.md)、[Android说明](docs/android-alpha.md)。
 
