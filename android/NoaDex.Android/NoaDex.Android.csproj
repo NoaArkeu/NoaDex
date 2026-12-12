@@ -5,8 +5,8 @@
     <ApplicationId>io.noa.noadex</ApplicationId>
     <ApplicationTitle>NoaDex</ApplicationTitle>
     <RootNamespace>NoaDex.Mobile</RootNamespace>
-    <ApplicationVersion>12104</ApplicationVersion>
-    <ApplicationDisplayVersion>1.2.1-alpha4</ApplicationDisplayVersion>
+    <ApplicationVersion>12105</ApplicationVersion>
+    <ApplicationDisplayVersion>1.2.1-alpha5</ApplicationDisplayVersion>
     <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
     <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
     <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>

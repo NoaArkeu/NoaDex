@@ -7,6 +7,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Program.cs.txt" /><Compile Include="Stubs.cs.txt" />
+    <Compile Include="StartupRegression.cs.txt" />
+    <Compile Include="../../android/NoaDex.Android/StartupAssets.cs" Link="StartupAssets.cs" />
+    <Compile Include="../../android/NoaDex.Android/StaticFiles.cs" Link="StaticFiles.cs" />
     <Compile Include="$(ServerSource)" Link="LocalServer.cs" />
     <Compile Include="../../android/NoaDex.Android/MobileApi.cs" Link="MobileApi.cs" />
     <Compile Include="../../Engine/*.cs" Exclude="../../Engine/VisualLegalityEndpoint.cs" Link="Engine/%(Filename)%(Extension)" />

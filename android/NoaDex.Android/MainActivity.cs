@@ -21,10 +21,13 @@ public class MainActivity:Activity
     private string? pendingSave;
     private static LocalServer? server;
     private static string? root;
+    private static readonly object startupGate=new();
+    private static Task<LocalServer>? startup;
     private BackCallback? backCallback;
 
     protected override async void OnCreate(Bundle? savedInstanceState)
     {
+        var launch=System.Diagnostics.Stopwatch.StartNew();
         base.OnCreate(savedInstanceState);
         Window!.DecorView.SystemUiFlags=SystemUiFlags.LightStatusBar|SystemUiFlags.LightNavigationBar;
         var layout=new LinearLayout(this){Orientation=Orientation.Vertical};
@@ -37,21 +40,13 @@ public class MainActivity:Activity
         }
         try
         {
-            if(server==null)
-            {
-                root=FilesDir!.AbsolutePath;
-                await Task.Run(()=>Prepare(root));
-                // Chaquopy's AndroidPlatform must be initialized with the app Context.
-                PythonLan.Initialize(ApplicationContext!,root);
-                var api=await Task.Run(()=>new MobileApi(root,active=>RunOnUiThread(()=>SetExchangeLifetime(active))));
-                server=new LocalServer(api);server.Start();
-                Android.Util.Log.Info("NoaDex","NOADEX_READY "+server.Port);
-                File.WriteAllText(Path.Combine(root,"mobile-port.txt"),server.Port.ToString());
-            }
+            lock(startupGate)startup??=Task.Run(()=>StartRuntime(ApplicationContext!));
+            server=await startup;
+            if(IsDestroyed)return;
             browser.Settings.JavaScriptEnabled=true;browser.Settings.DomStorageEnabled=true;
             browser.Settings.AllowFileAccess=false;browser.Settings.AllowContentAccess=true;
             WebView.SetWebContentsDebuggingEnabled(false);
-            browser.SetWebViewClient(new LocalClient(server.Port));
+            browser.SetWebViewClient(new LocalClient(server.Port,()=>Android.Util.Log.Info("NoaDex",$"NOADEX_STARTUP page-visible elapsedMs={launch.ElapsedMilliseconds}")));
             browser.SetWebChromeClient(new Chrome(this));
             browser.AddJavascriptInterface(new SaveBridge(this),"NoaDexAndroid");
             browser.SetDownloadListener(new Downloads(this));
@@ -68,44 +63,33 @@ public class MainActivity:Activity
         }
     }
 
-    private void Prepare(string directory)
+    private static LocalServer StartRuntime(Context application)
     {
-        void Extract(string asset)
-        {
-            using var stream=Assets!.Open(asset);using var zip=new ZipArchive(stream);
-            foreach(var entry in zip.Entries)
-            {
-                string target=asset=="site.zip"?Path.Combine(directory,"site"):directory;
-                string full=Path.GetFullPath(Path.Combine(target,entry.FullName));
-                if(!full.StartsWith(Path.GetFullPath(target)+Path.DirectorySeparatorChar))throw new InvalidDataException("资源路径越界");
-                if(string.IsNullOrEmpty(entry.Name)){Directory.CreateDirectory(full);continue;}
-                Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-                if(asset!="site.zip"&&File.Exists(full))continue;
-                using var input=entry.Open();using var output=File.Create(full);input.CopyTo(output);
-            }
-        }
-        var stamp=Path.Combine(directory,"site-version.txt");
-        if(!File.Exists(stamp)||File.ReadAllText(stamp)!="android-1.2.1-moves-v1")
-        {
-            // Replace the entire packaged site so removed library files do not
-            // survive an APK upgrade. User vault/exports/queues live elsewhere.
-            string site=Path.Combine(directory,"site");
-            if(Directory.Exists(site))
-            {
-                string backup=Path.Combine(directory,"data/tracker-backup/site-"+Guid.NewGuid().ToString("N"));
-                Directory.CreateDirectory(Path.GetDirectoryName(backup)!);
-                Directory.Move(site,backup);
-            }
-            Extract("site.zip");File.WriteAllText(stamp,"android-1.2.1-moves-v1");
-        }
-        if(!File.Exists(Path.Combine(directory,"data/master_vault/vault_index.json")))Extract("master-vault.zip");
-        using var bridge=Assets!.Open("mobile-ui.js");
-        using var output=File.Create(Path.Combine(directory,"site/android-bridge.js"));bridge.CopyTo(output);
+        var watch=System.Diagnostics.Stopwatch.StartNew();
+        root=application.FilesDir!.AbsolutePath;
+        var assets=new StartupAssets(root,name=>application.Assets!.Open(name));
+        assets.PrepareShell();
+        Android.Util.Log.Info("NoaDex",$"NOADEX_STARTUP shell-ready elapsedMs={watch.ElapsedMilliseconds}");
+        PythonLan.Configure(application,root);
+        var main=new Handler(Looper.MainLooper!);
+        var api=new MobileApi(root,active=>main.Post(()=>{
+            var intent=new Intent(application,typeof(ExchangeService));
+            if(active)application.StartForegroundService(intent);else if(ExchangeService.Active)application.StopService(intent);
+        }),assets.PrepareData);
+        string portFile=Path.Combine(root,"mobile-port.txt");
+        int previous=File.Exists(portFile)&&int.TryParse(File.ReadAllText(portFile),out var saved)&&saved>=1024&&saved<=65535?saved:0;
+        // Reuse the local origin so WebView disk caches and preferences survive
+        // a process restart. A busy port falls back to a new loopback port.
+        var local=new LocalServer(api,previous);local.Start();
+        File.WriteAllText(Path.Combine(root,"mobile-port.txt"),local.Port.ToString());
+        Android.Util.Log.Info("NoaDex","NOADEX_READY "+local.Port);
+        _=ObserveReady(api,watch);
+        return local;
     }
-    private void SetExchangeLifetime(bool active)
+    private static async Task ObserveReady(MobileApi api,System.Diagnostics.Stopwatch watch)
     {
-        var intent=new Intent(this,typeof(ExchangeService));
-        if(active)StartForegroundService(intent);else if(ExchangeService.Active)StopService(intent);
+        try{await api.Ready.ConfigureAwait(false);Android.Util.Log.Info("NoaDex",$"NOADEX_STARTUP data-ready elapsedMs={watch.ElapsedMilliseconds}");}
+        catch(Exception error){Android.Util.Log.Error("NoaDex",error.ToString());}
     }
     private void Save(byte[] bytes,string name)
     {
@@ -161,8 +145,9 @@ public class MainActivity:Activity
             return insets;
         }
     }
-    private sealed class LocalClient(int port):WebViewClient
+    private sealed class LocalClient(int port,Action visible):WebViewClient
     {
+        public override void OnPageCommitVisible(WebView? view,string? url){base.OnPageCommitVisible(view,url);visible();}
         public override bool ShouldOverrideUrlLoading(WebView? view,IWebResourceRequest? request)=>request?.Url?.Host!="127.0.0.1"||request.Url.Port!=port;
         public override WebResourceResponse? ShouldInterceptRequest(WebView? view,IWebResourceRequest? request)
         {

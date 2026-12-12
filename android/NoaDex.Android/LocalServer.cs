@@ -14,13 +14,21 @@ internal sealed record Reply(int Status, string Type, byte[] Data, string? FileN
 /// <summary>Small loopback adapter. The generator and database stay the same C# engine.</summary>
 internal sealed class LocalServer
 {
-    private readonly TcpListener listener = new(IPAddress.Loopback, 0);
+    private TcpListener listener;
+    private readonly int preferredPort;
     private readonly MobileApi api;
     internal int Port { get; private set; }
-    internal LocalServer(MobileApi api) => this.api = api;
+    internal LocalServer(MobileApi api,int preferredPort=0)
+    {
+        this.api=api;this.preferredPort=preferredPort;
+        listener=new(IPAddress.Loopback,preferredPort);
+    }
     internal void Start()
     {
-        listener.Start();
+        try{listener.Start();}
+        catch(SocketException error)when(preferredPort>0&&error.SocketErrorCode==SocketError.AddressAlreadyInUse){
+            listener.Stop();listener=new(IPAddress.Loopback,0);listener.Start();
+        }
         Port = ((IPEndPoint)listener.LocalEndpoint).Port;
         // Start is called by MainActivity on Android's UI synchronization
         // context. Neither accept nor request continuations may inherit it.
@@ -62,8 +70,8 @@ internal sealed class LocalServer
                 var body = new byte[length];
                 await stream.ReadExactlyAsync(body, readDeadline.Token).ConfigureAwait(false);
                 var uri = new System.Uri("http://localhost" + request[1]);
-                var reply = await api.Handle(request[0], uri, Encoding.UTF8.GetString(body)).ConfigureAwait(false);
-                var result = new StringBuilder($"HTTP/1.1 {reply.Status} {(reply.Status == 200 ? "OK" : "Error")}\r\nContent-Type: {reply.Type}\r\nContent-Length: {reply.Data.Length}\r\nConnection: close\r\nX-Content-Type-Options: nosniff\r\n");
+                var reply = await api.Handle(request[0], uri, Encoding.UTF8.GetString(body),headers.GetValueOrDefault("If-None-Match")).ConfigureAwait(false);
+                var result = new StringBuilder($"HTTP/1.1 {reply.Status} {(reply.Status == 200 ? "OK" : reply.Status == 304 ? "Not Modified" : "Error")}\r\nContent-Type: {reply.Type}\r\nContent-Length: {reply.Data.Length}\r\nConnection: close\r\nX-Content-Type-Options: nosniff\r\n");
                 if (reply.FileName != null) result.Append($"Content-Disposition: attachment; filename=\"{reply.FileName.Replace("\"", "_")}\"\r\n");
                 if (reply.Headers != null) foreach (var (key,value) in reply.Headers) result.Append(key).Append(": ").Append(value).Append("\r\n");
                 result.Append("\r\n");

@@ -23,3 +23,11 @@ packaged site (including both library manifests/files) for this mode.
 `verify-ui.cjs` loads `android/mobile-ui.js` and the actual site with isolated API
 responses. It covers navigation, diagnostics pass/failure/busy rendering and the
 previous polling regression. It does not emulate Android system gestures.
+
+`--startup` uses a new, nonexistent isolated root and the current Generated
+archives. It compares complete extraction against shell-first installation,
+checks exact installed bytes, interrupted retries, personal file preservation,
+legacy stamps, unchanged warm resources, API readiness, static ETag cache
+behavior, and stable-port reuse/occupied-port fallback. This is a Windows
+filesystem benchmark, not Android launch timing. Normal server mode also checks
+the 304 response over the real TCP/HTTP adapter.

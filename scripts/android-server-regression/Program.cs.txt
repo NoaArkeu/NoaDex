@@ -3,6 +3,8 @@ using System.Diagnostics;
 using System.Text.Json;
 using NoaDex.Mobile;
 
+if(args.Contains("--startup")){await StartupRegression.Run(args[0]);return;}
+
 var root = Path.GetFullPath(args[0]);
 var expectBlocked = args.Contains("--expect-blocked");
 var api = await Task.Run(() => new MobileApi(root, _ => { }));
@@ -11,6 +13,10 @@ LocalServer? server = null;
 await ui.Invoke(() => { server = new LocalServer(api); server.Start(); });
 using var http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{server!.Port}"), Timeout = TimeSpan.FromSeconds(30) };
 using var health = await http.GetAsync("/api/health"); health.EnsureSuccessStatusCode();
+using var home=await http.GetAsync("/");home.EnsureSuccessStatusCode();
+using var revalidate=new HttpRequestMessage(HttpMethod.Get,"/");revalidate.Headers.IfNoneMatch.Add(home.Headers.ETag!);
+using var unchanged=await http.SendAsync(revalidate);
+if((int)unchanged.StatusCode!=304||(await unchanged.Content.ReadAsByteArrayAsync()).Length!=0)throw new Exception("HTTP static revalidation failed");
 ui.ResetGap();
 var watch = Stopwatch.StartNew();
 using var vault = await http.GetAsync("/api/vault?limit=50&offset=0"); vault.EnsureSuccessStatusCode();

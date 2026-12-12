@@ -19,16 +19,28 @@ internal sealed class MobileApi
     private readonly SemaphoreSlim generate = new(1,1);
     private readonly FormPrebuilder prebuilder;
     private readonly Action<bool> exchangeLifetime;
-    internal MobileApi(string root, Action<bool> exchangeLifetime)
+    private readonly Lazy<Task> initialization;
+    private readonly StaticFiles staticFiles;
+    internal Task Ready=>initialization.Value;
+    internal MobileApi(string root, Action<bool> exchangeLifetime, Action? prepareData=null)
     {
         Root=root;this.exchangeLifetime=exchangeLifetime;
+        staticFiles=new StaticFiles(Site);
         Environment.SetEnvironmentVariable("PK_DATA_DIR",Path.Combine(root,"data"));
         Environment.SetEnvironmentVariable("PK_EXPORT_DIR",Exports);
         Directory.CreateDirectory(Exports);Directory.CreateDirectory(Path.Combine(Exports,"received"));
+        prebuilder=new FormPrebuilder(Site);
+        initialization=new Lazy<Task>(()=>Task.Run(()=>{
+            prepareData?.Invoke();
+            InitializeEngine();
+        }));
+    }
+    private void InitializeEngine()
+    {
         APILegality.SetAllLegalRibbons=true;APILegality.SetMatchingBalls=true;APILegality.ForceSpecifiedBall=true;
         APILegality.UseCompetitiveMarkings=true;APILegality.AllowTrainerOverride=false;APILegality.Timeout=6;
-        Gen9StorageMigration.Run(Path.Combine(root,"data/form_vault"));
-        prebuilder=new FormPrebuilder(Site);
+        Gen9StorageMigration.Run(Path.Combine(Root,"data/form_vault"));
+        _=MasterTemplateVault.Count; // Preserve migration before any API exposes the vault.
     }
     private static JsonElement Body(string text) => JsonDocument.Parse(string.IsNullOrEmpty(text)?"{}":text).RootElement.Clone();
     private static string? Str(JsonElement value,string key) => value.TryGetProperty(key,out var p)&&p.ValueKind==JsonValueKind.String?p.GetString():null;
@@ -36,15 +48,20 @@ internal sealed class MobileApi
     private static string? Query(System.Uri uri,string key) => uri.Query.TrimStart('?').Split('&').Select(x=>x.Split('=',2)).Where(x=>x[0]==key).Select(x=>Uri.UnescapeDataString(x.Length>1?x[1].Replace('+',' '):"")).FirstOrDefault();
     private static int QueryInt(System.Uri uri,string key,int fallback)=>int.TryParse(Query(uri,key),out var n)?n:fallback;
 
-    internal async Task<Reply> Handle(string method,System.Uri uri,string text)
+    internal async Task<Reply> Handle(string method,System.Uri uri,string text,string? ifNoneMatch=null)
     {
         var path=uri.AbsolutePath;var body=Body(text);
-        if(!path.StartsWith("/api/"))return Static(path);
         try
         {
+            if(!path.StartsWith("/api/")){
+                // Home assets remain available while the complete library is installed.
+                if(Uri.UnescapeDataString(path).StartsWith("/library/",StringComparison.Ordinal))await Ready.ConfigureAwait(false);
+                return staticFiles.Read(path,ifNoneMatch);
+            }
+            await Ready.ConfigureAwait(false);
             switch(path)
             {
-                case "/api/health":return Reply.Json(new {status="healthy",version="1.2.1-alpha4",platform="Android",vaultCount=MasterTemplateVault.Count,offline=true,trackerPolicy=HomeTrackerPolicy.Revision});
+                case "/api/health":return Reply.Json(new {status="healthy",version="1.2.1-alpha5",platform="Android",vaultCount=MasterTemplateVault.Count,offline=true,trackerPolicy=HomeTrackerPolicy.Revision});
                 case "/api/visual/options":
                     if(method!="POST")return Reply.Json(new{error="请使用 POST 请求"},405);
                     var options=await VisualEditorOptions.GetAsync(new VisualOptionsRequest(Str(body,"header")??"",Str(body,"forceContainer"),Str(body,"honorMode"),Num(body,"level",100),body.TryGetProperty("shiny",out var optionsShiny)&&optionsShiny.ValueKind==JsonValueKind.True,Str(body,"ball")));
@@ -109,17 +126,6 @@ internal sealed class MobileApi
             Android.Util.Log.Error("NoaDex",ex.ToString());
             return Reply.Json(new{error=ex.Message,summary=ex is LegalityFailureException failure?failure.Reasons:LegalityFeedback.Shorten(ex.Message),legalityReport=ex is LegalityFailureException legal?legal.LegalityReport:null},400);
         }
-    }
-
-    private Reply Static(string path)
-    {
-        if(path=="/")path="/index.html";
-        var file=Path.GetFullPath(Path.Combine(Site,Uri.UnescapeDataString(path.TrimStart('/'))));
-        if(!file.StartsWith(Path.GetFullPath(Site)+Path.DirectorySeparatorChar)||!File.Exists(file))return Reply.Json(new{error="文件不存在"},404);
-        var type=Path.GetExtension(file).ToLowerInvariant() switch{".html"=>"text/html; charset=utf-8",".js"=>"text/javascript; charset=utf-8",".css"=>"text/css; charset=utf-8",".json"=>"application/json",".png"=>"image/png",".svg"=>"image/svg+xml",_=>"application/octet-stream"};
-        var data=File.ReadAllBytes(file);
-        if(type.StartsWith("text/html"))data=Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(data).Replace("</head>","<script src='/android-bridge.js'></script></head>"));
-        return new(200,type,data);
     }
 
     private async Task<Reply> Generate(JsonElement request)

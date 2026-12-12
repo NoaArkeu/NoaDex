@@ -1,0 +1,90 @@
+using System.Diagnostics;
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text.Json;
+using NoaDex.Mobile;
+
+internal static class StartupRegression
+{
+    internal static async Task Run(string directory)
+    {
+        string root=Path.GetFullPath(directory),assets=Path.GetFullPath("android/Generated");
+        if(Directory.Exists(root))throw new Exception("Use a fresh isolated root");
+        Directory.CreateDirectory(root);
+        Stream Open(string name)=>File.OpenRead(name=="mobile-ui.js"?"android/mobile-ui.js":Path.Combine(assets,name));
+        // Baseline has the same site and seed, fully extracted before page load.
+        string baseline=Path.Combine(root,"baseline"),split=Path.Combine(root,"split");
+        var watch=Stopwatch.StartNew();
+        foreach(string name in new[]{"site.zip","master-vault.zip"}){
+            using var stream=Open(name);using var zip=new ZipArchive(stream);
+            string target=name=="site.zip"?Path.Combine(baseline,"site"):baseline;
+            foreach(var e in zip.Entries){if(e.Name.Length==0)continue;string path=Path.Combine(target,e.FullName);Directory.CreateDirectory(Path.GetDirectoryName(path)!);using var input=e.Open();using var output=File.Create(path);input.CopyTo(output);}
+        }
+        long baselineMs=watch.ElapsedMilliseconds;int baselineFiles=Directory.GetFiles(baseline,"*",SearchOption.AllDirectories).Length;
+        var installer=new StartupAssets(split,Open);watch.Restart();installer.PrepareShell();
+        long shellMs=watch.ElapsedMilliseconds;int shellFiles=Directory.GetFiles(Path.Combine(split,"site"),"*",SearchOption.AllDirectories).Length;
+        if(Directory.Exists(Path.Combine(split,"site/library")))throw new Exception("Library extracted before shell");
+        foreach(string file in Directory.GetFiles(Path.Combine(baseline,"site")))if(!File.Exists(Path.Combine(split,"site",Path.GetFileName(file))))throw new Exception("Missing shell file");
+        string personal=Path.Combine(split,"exports/received/personal.pk8");Directory.CreateDirectory(Path.GetDirectoryName(personal)!);File.WriteAllText(personal,"preserve personal data");
+        watch.Restart();installer.PrepareData();long dataMs=watch.ElapsedMilliseconds;
+        foreach(string file in Directory.GetFiles(baseline,"*",SearchOption.AllDirectories)){
+            string target=Path.Combine(split,Path.GetRelativePath(baseline,file));
+            if(!Hash(file).SequenceEqual(Hash(target)))throw new Exception("Installed bytes differ: "+target);
+        }
+        if(File.ReadAllText(personal)!="preserve personal data")throw new Exception("Personal data modified");
+        var modified=Directory.GetFiles(split,"*",SearchOption.AllDirectories).Where(f=>!f.EndsWith("android-bridge.js")).ToDictionary(f=>f,File.GetLastWriteTimeUtc);
+        watch.Restart();installer.PrepareShell();installer.PrepareData();long warmMs=watch.ElapsedMilliseconds;
+        if(modified.Any(x=>File.GetLastWriteTimeUtc(x.Key)!=x.Value))throw new Exception("Warm startup rewrote installed files");
+
+        // An upgrade from alpha4's complete-site stamp must not recopy the site.
+        string legacy=Path.Combine(root,"legacy");Directory.CreateDirectory(Path.Combine(legacy,"site"));
+        File.WriteAllText(Path.Combine(legacy,"site-version.txt"),"android-1.2.1-moves-v1");
+        File.WriteAllText(Path.Combine(legacy,"site/sentinel.txt"),"preserved");
+        new StartupAssets(legacy,name=>{if(name=="site.zip")throw new Exception("Upgrade recopied site");return Open(name);}).PrepareShell();
+        if(!File.Exists(Path.Combine(legacy,"site/sentinel.txt")))throw new Exception("Upgrade lost site");
+
+        // Simulate interruption after the shell, and while seed extraction opens.
+        string interrupted=Path.Combine(root,"interrupted");var retry=new StartupAssets(interrupted,Open);retry.PrepareShell();
+        try{new StartupAssets(interrupted,name=>name=="master-vault.zip"?throw new IOException("simulated interrupted seed"):Open(name)).PrepareData();throw new Exception("Interruption not simulated");}catch(IOException){}
+        if(File.Exists(Path.Combine(interrupted,"data/master_vault/vault_index.json")))throw new Exception("Premature seed index");
+        retry.PrepareShell();retry.PrepareData();
+        foreach(string file in Directory.GetFiles(baseline,"*",SearchOption.AllDirectories))if(!Hash(file).SequenceEqual(Hash(Path.Combine(interrupted,Path.GetRelativePath(baseline,file)))))throw new Exception("Retry differs");
+
+        // Hold background data work: static HTML/catalogs must respond while all
+        // business calls and library files await the same one-time initialization.
+        var entered=new ManualResetEventSlim();var release=new ManualResetEventSlim();int initializes=0;
+        var api=new MobileApi(split,_=>{},()=>{Interlocked.Increment(ref initializes);entered.Set();if(!release.Wait(10000))throw new Exception("Gate timed out");});
+        var ready=api.Ready;
+        if(!entered.Wait(3000))throw new Exception("Background preparation not started");
+        foreach(string path in new[]{"/","/preview.css","/team-catalog.json"}){
+            var request=api.Handle("GET",new Uri("http://localhost"+path),"");
+            if(await Task.WhenAny(request,Task.Delay(1000))!=request||(await request).Status!=200)throw new Exception("Shell blocked by database");
+        }
+        var home=await api.Handle("GET",new Uri("http://localhost/"),"");
+        var cached=await api.Handle("GET",new Uri("http://localhost/"),"",home.Headers!["ETag"]);
+        if(cached.Status!=304||cached.Data.Length!=0)throw new Exception("Static cache sent unchanged body");
+        var homeAgain=await api.Handle("GET",new Uri("http://localhost/"),"");
+        if(!ReferenceEquals(home.Data,homeAgain.Data))throw new Exception("Static bytes not reused in memory");
+        string fixture=Path.Combine(split,"site/cache-test.js");File.WriteAllText(fixture,"initial");
+        var old=await api.Handle("GET",new Uri("http://localhost/cache-test.js"),"");File.WriteAllText(fixture,"updated static content");
+        var updated=await api.Handle("GET",new Uri("http://localhost/cache-test.js"),"",old.Headers!["ETag"]);
+        if(updated.Status!=200||updated.Headers!["ETag"]==old.Headers!["ETag"])throw new Exception("Changed asset remained stale");
+        var requests=new[]{"/api/templates","/api/health","/library/form-index.json"}.Select(p=>api.Handle("GET",new Uri("http://localhost"+p),"")).ToArray();
+        if(requests.Any(t=>t.IsCompleted))throw new Exception("Business or library read bypassed initialization");
+        release.Set();await ready;
+        foreach(var response in await Task.WhenAll(requests))if(response.Status!=200)throw new Exception("Deferred request failed");
+        if(initializes!=1)throw new Exception("Initialization ran twice");
+        var reservation=new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback,0);reservation.Start();
+        int preferred=((System.Net.IPEndPoint)reservation.LocalEndpoint).Port;reservation.Stop();
+        var stable=new LocalServer(api,preferred);stable.Start();
+        if(stable.Port!=preferred)throw new Exception("Preferred local origin not reused");
+        var fallback=new LocalServer(api,preferred);fallback.Start();
+        if(fallback.Port==preferred||fallback.Port==0)throw new Exception("Occupied local port not handled");
+        var bad=new MobileApi(split,_=>{},()=>throw new IOException("simulated setup failure"));
+        if((await bad.Handle("GET",new Uri("http://localhost/"),"")).Status!=200)throw new Exception("Failure blocked shell");
+        if((await bad.Handle("GET",new Uri("http://localhost/api/templates"),"")).Status==200)throw new Exception("Failure exposed business API");
+        var result=new{baselineFiles,shellFiles,baselineMs,shellMs,dataMs,warmMs,scope="Windows filesystem benchmark of actual StartupAssets; not Android device timing",checks=new[]{"split bytes match original archives","personal receipt preserved","warm install skips writes","alpha4 upgrade reuses complete site","interrupted install retries","shell responds during blocked preparation","static bytes reused","unchanged static returns 304 without body","changed asset invalidates cache","APIs and library wait for readiness","one initialization","setup failure keeps shell available and rejects APIs"}};
+        string resultPath=Path.Combine(root,"result.json");File.WriteAllText(resultPath,JsonSerializer.Serialize(result,new JsonSerializerOptions{WriteIndented=true}));Console.WriteLine(File.ReadAllText(resultPath));
+    }
+    private static byte[] Hash(string path)=>SHA256.HashData(File.ReadAllBytes(path));
+}
